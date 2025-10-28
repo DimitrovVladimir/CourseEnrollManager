@@ -1,0 +1,250 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+export default function Children() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    fullName: "",
+    birthDate: "",
+    parentId: "",
+  });
+
+  // TODO: remove mock functionality
+  const children = [
+    {
+      id: "1",
+      fullName: "Петър Иванов Петров",
+      birthDate: "2015-03-15",
+      age: 9,
+      parent: "Иван Петров",
+      courses: ["Математика", "Английски"],
+    },
+    {
+      id: "2",
+      fullName: "Анна Петрова Петрова",
+      birthDate: "2018-07-22",
+      age: 6,
+      parent: "Иван Петров",
+      courses: ["Рисуване"],
+    },
+  ];
+
+  const parents = [
+    { id: "1", name: "Иван Петров" },
+    { id: "2", name: "Мария Георгиева" },
+  ];
+
+  const filteredChildren = children.filter((child) =>
+    child.fullName.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const calculateAge = (birthDate: string) => {
+    if (!birthDate) return "";
+    const today = new Date();
+    const birth = new Date(birthDate);
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Child form submitted:", formData);
+    setIsDialogOpen(false);
+    setFormData({ fullName: "", birthDate: "", parentId: "" });
+  };
+
+  return (
+    <div className="flex-1 space-y-6 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold" data-testid="text-children-title">Деца</h1>
+          <p className="text-sm text-muted-foreground">
+            Управление на деца и техните записвания
+          </p>
+        </div>
+        <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-child">
+          <Plus className="h-4 w-4 mr-2" />
+          Добави Дете
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Търсене по име..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+                data-testid="input-search-children"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Пълно Име</TableHead>
+                <TableHead>Рождена Дата</TableHead>
+                <TableHead>Възраст</TableHead>
+                <TableHead>Родител</TableHead>
+                <TableHead>Курсове</TableHead>
+                <TableHead className="text-right">Действия</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredChildren.map((child) => (
+                <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
+                  <TableCell className="font-medium">{child.fullName}</TableCell>
+                  <TableCell>{child.birthDate}</TableCell>
+                  <TableCell>{child.age} г.</TableCell>
+                  <TableCell>{child.parent}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {child.courses.map((course, idx) => (
+                        <Badge key={idx} variant="secondary">
+                          {course}
+                        </Badge>
+                      ))}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        data-testid={`button-edit-child-${child.id}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        data-testid={`button-delete-child-${child.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Добави Дете</DialogTitle>
+            <DialogDescription>
+              Въведете данните на детето (мин. 50 символа за имената)
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit}>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="fullName">Пълно Име*</Label>
+                <Input
+                  id="fullName"
+                  value={formData.fullName}
+                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  minLength={50}
+                  required
+                  data-testid="input-child-name"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  {formData.fullName.length} / 50 символа
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="birthDate">Рождена Дата*</Label>
+                <Input
+                  id="birthDate"
+                  type="date"
+                  value={formData.birthDate}
+                  onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
+                  required
+                  data-testid="input-child-birthdate"
+                />
+                {formData.birthDate && (
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Възраст: {calculateAge(formData.birthDate)} години
+                  </p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="parent">Родител*</Label>
+                <Select
+                  value={formData.parentId}
+                  onValueChange={(value) => setFormData({ ...formData, parentId: value })}
+                  required
+                >
+                  <SelectTrigger data-testid="select-parent">
+                    <SelectValue placeholder="Изберете родител" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {parents.map((parent) => (
+                      <SelectItem key={parent.id} value={parent.id}>
+                        {parent.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter className="mt-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsDialogOpen(false)}
+                data-testid="button-cancel-child"
+              >
+                Отказ
+              </Button>
+              <Button type="submit" data-testid="button-save-child">
+                Запази
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
