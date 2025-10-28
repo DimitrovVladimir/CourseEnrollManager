@@ -49,10 +49,10 @@ export default function Reports() {
   ];
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold" data-testid="text-reports-title">Справки</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight" data-testid="text-reports-title">Справки</h1>
+        <p className="text-muted-foreground">
           Статистики и отчети за курсове и студенти
         </p>
       </div>
@@ -68,8 +68,8 @@ export default function Reports() {
         </TabsList>
 
         <TabsContent value="teacher-students" className="space-y-4">
-          <Card>
-            <CardHeader>
+          <Card className="border-card-border shadow-sm">
+            <CardHeader className="border-b border-border/50 bg-card/50">
               <div className="flex flex-wrap items-end gap-4">
                 <div className="flex-1 min-w-[200px]">
                   <Label>Филтър по Курс</Label>
@@ -111,7 +111,7 @@ export default function Reports() {
           </Card>
 
           <div className="grid gap-6 md:grid-cols-3">
-            <Card>
+            <Card className="hover-elevate border-card-border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-base">Общо Преподаватели</CardTitle>
               </CardHeader>
@@ -119,7 +119,7 @@ export default function Reports() {
                 <div className="text-3xl font-bold">12</div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="hover-elevate border-card-border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-base">Средно Студенти/Преподавател</CardTitle>
               </CardHeader>
@@ -127,7 +127,7 @@ export default function Reports() {
                 <div className="text-3xl font-bold">26.7</div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="hover-elevate border-card-border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-base">Най-много Студенти</CardTitle>
               </CardHeader>
@@ -140,8 +140,8 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="course-enrollment" className="space-y-4">
-          <Card>
-            <CardHeader>
+          <Card className="border-card-border shadow-sm">
+            <CardHeader className="border-b border-border/50 bg-card/50">
               <div className="flex flex-wrap items-end gap-4">
                 <div className="flex-1 min-w-[200px]">
                   <Label>Филтър по Преподавател</Label>
@@ -183,7 +183,7 @@ export default function Reports() {
           </Card>
 
           <div className="grid gap-6 md:grid-cols-3">
-            <Card>
+            <Card className="hover-elevate border-card-border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-base">Общо Курсове</CardTitle>
               </CardHeader>
@@ -191,7 +191,7 @@ export default function Reports() {
                 <div className="text-3xl font-bold">8</div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="hover-elevate border-card-border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-base">Средно Студенти/Курс</CardTitle>
               </CardHeader>
@@ -199,7 +199,7 @@ export default function Reports() {
                 <div className="text-3xl font-bold">28.3</div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="hover-elevate border-card-border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-base">Най-популярен Курс</CardTitle>
               </CardHeader>

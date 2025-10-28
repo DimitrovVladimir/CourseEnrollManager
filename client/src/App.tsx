@@ -43,7 +43,7 @@ export default function App() {
           <div className="flex h-screen w-full">
             <AppSidebar />
             <div className="flex flex-col flex-1 overflow-hidden">
-              <header className="flex items-center justify-between gap-2 p-4 border-b">
+              <header className="flex items-center justify-between gap-2 px-6 py-4 border-b border-border/50 bg-card/30 backdrop-blur-sm sticky top-0 z-10">
                 <SidebarTrigger data-testid="button-sidebar-toggle" />
                 <ThemeToggle />
               </header>

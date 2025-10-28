@@ -74,11 +74,11 @@ export default function Parents() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-6">
+    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold" data-testid="text-parents-title">Родители</h1>
-          <p className="text-sm text-muted-foreground">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight" data-testid="text-parents-title">Родители</h1>
+          <p className="text-muted-foreground">
             Управление на родители и техните данни
           </p>
         </div>
@@ -88,8 +88,8 @@ export default function Parents() {
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
+      <Card className="border-card-border shadow-sm">
+        <CardHeader className="border-b border-border/50 bg-card/50">
           <div className="flex items-center gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

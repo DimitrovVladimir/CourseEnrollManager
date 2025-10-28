@@ -87,34 +87,34 @@ export default function Payments() {
     .reduce((sum, p) => sum + parseFloat(p.amount), 0);
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold" data-testid="text-payments-title">Плащания</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight" data-testid="text-payments-title">Плащания</h1>
+        <p className="text-muted-foreground">
           Проследяване на месечни плащания
         </p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-4">
-        <Card>
+        <Card className="hover-elevate border-card-border shadow-sm">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-green-600">{paidCount}</div>
+            <div className="text-2xl font-bold text-green-600 dark:text-green-500">{paidCount}</div>
             <p className="text-sm text-muted-foreground">Платени</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="hover-elevate border-card-border shadow-sm">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-red-600">{unpaidCount}</div>
+            <div className="text-2xl font-bold text-red-600 dark:text-red-500">{unpaidCount}</div>
             <p className="text-sm text-muted-foreground">Неплатени</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="hover-elevate border-card-border shadow-sm">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">{paidAmount.toFixed(2)} лв</div>
             <p className="text-sm text-muted-foreground">Събрани</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="hover-elevate border-card-border shadow-sm">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold">{totalAmount.toFixed(2)} лв</div>
             <p className="text-sm text-muted-foreground">Общо Очаквани</p>
@@ -122,8 +122,8 @@ export default function Payments() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
+      <Card className="border-card-border shadow-sm">
+        <CardHeader className="border-b border-border/50 bg-card/50">
           <div className="flex flex-wrap items-center gap-4">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

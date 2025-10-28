@@ -19,10 +19,10 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="flex-1 space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold" data-testid="text-dashboard-title">Табло</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="flex-1 space-y-8 p-8 bg-gradient-to-br from-background to-accent/5">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight" data-testid="text-dashboard-title">Табло</h1>
+        <p className="text-muted-foreground">
           Преглед на системата за управление на курсове
         </p>
       </div>
@@ -54,11 +54,11 @@ export default function Dashboard() {
         />
       </div>
 
-      <Card>
-        <CardHeader>
+      <Card className="border-card-border shadow-sm">
+        <CardHeader className="border-b border-border/50 bg-card/50">
           <CardTitle>Последни Плащания</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="space-y-4">
             {recentPayments.map((payment) => (
               <div
