@@ -34,6 +34,8 @@ export default function Children() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEnrollmentDialogOpen, setIsEnrollmentDialogOpen] = useState(false);
+  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
+  const [selectedChild, setSelectedChild] = useState<any>(null);
   const [formData, setFormData] = useState({
     fullName: "",
     birthDate: "",
@@ -54,8 +56,12 @@ export default function Children() {
       age: 9,
       parent: "Иван Петров",
       enrollments: [
-        { courseName: "S", teacherName: "Ивка" },
-        { courseName: "M", teacherName: "Марианка" },
+        { courseName: "S", teacherName: "Ивка", status: "active" },
+        { courseName: "M", teacherName: "Марианка", status: "active" },
+      ],
+      completedCourses: [
+        { courseName: "A", teacherName: "Нина", completedAt: "2024-06-15" },
+        { courseName: "R", teacherName: "Илиана", completedAt: "2024-03-20" },
       ],
     },
     {
@@ -65,7 +71,10 @@ export default function Children() {
       age: 6,
       parent: "Иван Петров",
       enrollments: [
-        { courseName: "A1", teacherName: "Нина" },
+        { courseName: "A1", teacherName: "Нина", status: "active" },
+      ],
+      completedCourses: [
+        { courseName: "A", teacherName: "Марианка", completedAt: "2024-05-10" },
       ],
     },
   ];
@@ -131,6 +140,11 @@ export default function Children() {
     setEnrollmentFormData({ childId: "", courseId: "", teacherId: "" });
   };
 
+  const handleChildClick = (child: any) => {
+    setSelectedChild(child);
+    setIsDetailsDialogOpen(true);
+  };
+
   return (
     <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -182,7 +196,15 @@ export default function Children() {
             <TableBody>
               {filteredChildren.map((child) => (
                 <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
-                  <TableCell className="font-medium">{child.fullName}</TableCell>
+                  <TableCell className="font-medium">
+                    <button
+                      onClick={() => handleChildClick(child)}
+                      className="text-primary hover:underline hover-elevate active-elevate-2 text-left"
+                      data-testid={`link-child-name-${child.id}`}
+                    >
+                      {child.fullName}
+                    </button>
+                  </TableCell>
                   <TableCell>{formatDate(child.birthDate)}</TableCell>
                   <TableCell>{child.age} г.</TableCell>
                   <TableCell>{child.parent}</TableCell>
@@ -380,6 +402,95 @@ export default function Children() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Информация за дете</DialogTitle>
+            <DialogDescription>
+              Детайли за {selectedChild?.fullName}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedChild && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Пълно име</p>
+                  <p className="font-medium">{selectedChild.fullName}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Възраст</p>
+                  <p className="font-medium">{selectedChild.age} г.</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Рождена дата</p>
+                  <p className="font-medium">{formatDate(selectedChild.birthDate)}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Родител</p>
+                  <p className="font-medium">{selectedChild.parent}</p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-lg font-semibold">Активни записвания</h3>
+                {selectedChild.enrollments && selectedChild.enrollments.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {selectedChild.enrollments.map((enrollment: any, idx: number) => (
+                      <Badge key={idx} variant="default" className="whitespace-nowrap">
+                        {enrollment.courseName} - {enrollment.teacherName}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Няма активни записвания</p>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-lg font-semibold">Завършени курсове</h3>
+                {selectedChild.completedCourses && selectedChild.completedCourses.length > 0 ? (
+                  <div className="space-y-2">
+                    {selectedChild.completedCourses.map((course: any, idx: number) => (
+                      <Card key={idx} className="p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                              <GraduationCap className="h-5 w-5 text-primary" />
+                            </div>
+                            <div>
+                              <p className="font-medium">{course.courseName}</p>
+                              <p className="text-sm text-muted-foreground">
+                                Преподавател: {course.teacherName}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <Badge variant="secondary">Завършен</Badge>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {formatDate(course.completedAt)}
+                            </p>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Няма завършени курсове</p>
+                )}
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              onClick={() => setIsDetailsDialogOpen(false)}
+              data-testid="button-close-details"
+            >
+              Затвори
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
