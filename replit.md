@@ -97,7 +97,7 @@ Preferred communication style: Simple, everyday language.
   - **teachers**: Teacher profiles
   - **courses**: Course definitions with monthly fees
   - **courseTeachers**: Junction table for teacher-course assignments
-  - **enrollments**: Student course enrollments (implied from schema structure)
+  - **enrollments**: Student course enrollments with status tracking (active/completed), start dates (startedAt), completion dates (completedAt), and enrollment timestamps (enrolledAt)
   - **payments**: Payment tracking for enrollments (implied from UI)
 
 **Schema Design Patterns**
