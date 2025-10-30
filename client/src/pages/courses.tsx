@@ -25,10 +25,70 @@ import { Label } from "@/components/ui/label";
 export default function Courses() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isNewStudentsDialogOpen, setIsNewStudentsDialogOpen] = useState(false);
+  const [selectedCourse, setSelectedCourse] = useState<{ id: string; name: string } | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     monthlyFee: "",
   });
+
+  // TODO: remove mock functionality - New students data
+  const newStudentsByCourse: Record<string, Array<{ id: string; name: string; parentName: string; startDate: string }>> = {
+    "1": [
+      { id: "1", name: "Иван Петров", parentName: "Мария Петрова", startDate: "15.10.24" },
+      { id: "2", name: "Елена Стоянова", parentName: "Георги Стоянов", startDate: "18.10.24" },
+      { id: "3", name: "Николай Димитров", parentName: "Ивана Димитрова", startDate: "22.10.24" },
+    ],
+    "2": [
+      { id: "4", name: "София Георгиева", parentName: "Петър Георгиев", startDate: "12.10.24" },
+      { id: "5", name: "Александър Иванов", parentName: "Анна Иванова", startDate: "20.10.24" },
+    ],
+    "3": [
+      { id: "6", name: "Виктория Атанасова", parentName: "Красимир Атанасов", startDate: "05.10.24" },
+      { id: "7", name: "Даниел Христов", parentName: "Мария Христова", startDate: "10.10.24" },
+      { id: "8", name: "Мартин Василев", parentName: "Десислава Василева", startDate: "14.10.24" },
+      { id: "9", name: "Теодора Николова", parentName: "Стоян Николов", startDate: "19.10.24" },
+      { id: "10", name: "Кристиан Петков", parentName: "Елена Петкова", startDate: "25.10.24" },
+    ],
+    "4": [
+      { id: "11", name: "Симона Тодорова", parentName: "Иван Тодоров", startDate: "08.10.24" },
+    ],
+    "5": [
+      { id: "12", name: "Георги Михайлов", parentName: "Светлана Михайлова", startDate: "03.10.24" },
+      { id: "13", name: "Адриана Костова", parentName: "Васил Костов", startDate: "11.10.24" },
+      { id: "14", name: "Йордан Ангелов", parentName: "Диана Ангелова", startDate: "16.10.24" },
+      { id: "15", name: "Радослава Маринова", parentName: "Христо Маринов", startDate: "23.10.24" },
+    ],
+    "6": [
+      { id: "16", name: "Борис Йорданов", parentName: "Нина Йорданова", startDate: "07.10.24" },
+      { id: "17", name: "Калина Славова", parentName: "Димитър Славов", startDate: "21.10.24" },
+    ],
+    "7": [
+      { id: "18", name: "Павел Русев", parentName: "Галина Русева", startDate: "09.10.24" },
+    ],
+    "9": [
+      { id: "19", name: "Моника Иванова", parentName: "Петко Иванов", startDate: "13.10.24" },
+    ],
+    "10": [
+      { id: "20", name: "Виктор Стоев", parentName: "Мая Стоева", startDate: "06.10.24" },
+      { id: "21", name: "Ралица Пенева", parentName: "Боян Пенев", startDate: "17.10.24" },
+    ],
+    "12": [
+      { id: "22", name: "Емил Колев", parentName: "Даниела Колева", startDate: "24.10.24" },
+    ],
+    "13": [
+      { id: "23", name: "Станислав Великов", parentName: "Румяна Великова", startDate: "02.10.24" },
+      { id: "24", name: "Златка Ненова", parentName: "Тодор Ненов", startDate: "15.10.24" },
+      { id: "25", name: "Петя Димова", parentName: "Стефан Димов", startDate: "26.10.24" },
+    ],
+    "14": [
+      { id: "26", name: "Кирил Ташев", parentName: "Елена Ташева", startDate: "04.10.24" },
+      { id: "27", name: "Ваня Петрова", parentName: "Николай Петров", startDate: "19.10.24" },
+    ],
+    "15": [
+      { id: "28", name: "Любомир Георгиев", parentName: "Силвия Георгиева", startDate: "27.10.24" },
+    ],
+  };
 
   // TODO: remove mock functionality
   const courses = [
@@ -165,6 +225,15 @@ export default function Courses() {
     setFormData({ name: "", monthlyFee: "" });
   };
 
+  const handleShowNewStudents = (course: { id: string; name: string }) => {
+    setSelectedCourse(course);
+    setIsNewStudentsDialogOpen(true);
+  };
+
+  const getNewStudentsForCourse = (courseId: string) => {
+    return newStudentsByCourse[courseId] || [];
+  };
+
   return (
     <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -226,7 +295,12 @@ export default function Courses() {
                   </TableCell>
                   <TableCell>{course.enrolledStudents}</TableCell>
                   <TableCell>
-                    <Badge variant="default" className="bg-green-600 hover:bg-green-700">
+                    <Badge 
+                      variant="default" 
+                      className="bg-green-600 hover:bg-green-700 cursor-pointer" 
+                      onClick={() => handleShowNewStudents({ id: course.id, name: course.name })}
+                      data-testid={`badge-new-students-${course.id}`}
+                    >
                       {course.newThisMonth}
                     </Badge>
                   </TableCell>
@@ -303,6 +377,52 @@ export default function Courses() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isNewStudentsDialogOpen} onOpenChange={setIsNewStudentsDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Нови Ученици - {selectedCourse?.name}</DialogTitle>
+            <DialogDescription>
+              Списък на новите ученици записани през този месец
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {selectedCourse && getNewStudentsForCourse(selectedCourse.id).length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Име на Детето</TableHead>
+                    <TableHead>Родител</TableHead>
+                    <TableHead>Дата на Започване</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {getNewStudentsForCourse(selectedCourse.id).map((student) => (
+                    <TableRow key={student.id} data-testid={`row-new-student-${student.id}`}>
+                      <TableCell className="font-medium">{student.name}</TableCell>
+                      <TableCell>{student.parentName}</TableCell>
+                      <TableCell>{student.startDate}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                Няма нови ученици за този курс
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsNewStudentsDialogOpen(false)}
+              data-testid="button-close-new-students"
+            >
+              Затвори
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
