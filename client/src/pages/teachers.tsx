@@ -34,7 +34,7 @@ export default function Teachers() {
   const teachers = [
     {
       id: "1",
-      name: "Д-р Елена Иванова",
+      name: "Ивка",
       studentCount: 3,
       enrollments: [
         { childName: "Петър Иванов Петров", courseName: "S" },
@@ -44,7 +44,7 @@ export default function Teachers() {
     },
     {
       id: "2",
-      name: "Проф. Георги Стоянов",
+      name: "Марианка",
       studentCount: 2,
       enrollments: [
         { childName: "Анна Петрова Петрова", courseName: "A1" },
@@ -53,11 +53,23 @@ export default function Teachers() {
     },
     {
       id: "3",
-      name: "Мария Димитрова",
+      name: "Нина",
       studentCount: 1,
       enrollments: [
         { childName: "Анна Петрова Петрова", courseName: "Красив почерк" },
       ],
+    },
+    {
+      id: "4",
+      name: "Илиана",
+      studentCount: 0,
+      enrollments: [],
+    },
+    {
+      id: "5",
+      name: "Градина",
+      studentCount: 0,
+      enrollments: [],
     },
   ];
 

@@ -54,8 +54,8 @@ export default function Children() {
       age: 9,
       parent: "Иван Петров",
       enrollments: [
-        { courseName: "S", teacherName: "Д-р Елена Иванова" },
-        { courseName: "M", teacherName: "Проф. Георги Стоянов" },
+        { courseName: "S", teacherName: "Ивка" },
+        { courseName: "M", teacherName: "Марианка" },
       ],
     },
     {
@@ -65,7 +65,7 @@ export default function Children() {
       age: 6,
       parent: "Иван Петров",
       enrollments: [
-        { courseName: "A1", teacherName: "Мария Димитрова" },
+        { courseName: "A1", teacherName: "Нина" },
       ],
     },
   ];
@@ -94,9 +94,11 @@ export default function Children() {
   ];
 
   const teachers = [
-    { id: "1", name: "Д-р Елена Иванова" },
-    { id: "2", name: "Проф. Георги Стоянов" },
-    { id: "3", name: "Мария Димитрова" },
+    { id: "1", name: "Ивка" },
+    { id: "2", name: "Марианка" },
+    { id: "3", name: "Нина" },
+    { id: "4", name: "Илиана" },
+    { id: "5", name: "Градина" },
   ];
 
   const filteredChildren = children.filter((child) =>
