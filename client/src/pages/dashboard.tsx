@@ -6,16 +6,15 @@ import { Badge } from "@/components/ui/badge";
 export default function Dashboard() {
   // TODO: remove mock functionality
   const stats = {
-    totalStudents: 156,
-    activeCourses: 8,
-    activeTeachers: 12,
-    paidThisMonth: 142,
+    totalStudents: 2,
+    activeCourses: 15,
+    activeTeachers: 5,
+    paidThisMonth: 0,
   };
 
   const recentPayments = [
-    { id: "1", student: "Иван Петров", course: "Математика", amount: "120 лв", status: "paid" },
-    { id: "2", student: "Мария Георгиева", course: "Английски", amount: "100 лв", status: "paid" },
-    { id: "3", student: "Георги Димитров", course: "Програмиране", amount: "150 лв", status: "unpaid" },
+    { id: "1", student: "Петър Иванов Петров", course: "S", amount: "120 лв", status: "paid" },
+    { id: "2", student: "Анна Петрова Петрова", course: "A1", amount: "100 лв", status: "unpaid" },
   ];
 
   return (
