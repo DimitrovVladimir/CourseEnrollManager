@@ -45,6 +45,8 @@ export default function Children() {
     childId: "",
     courseId: "",
     teacherId: "",
+    status: "active" as "active" | "completed",
+    completedAt: "",
   });
 
   // TODO: remove mock functionality
@@ -137,7 +139,7 @@ export default function Children() {
     e.preventDefault();
     console.log("Enrollment form submitted:", enrollmentFormData);
     setIsEnrollmentDialogOpen(false);
-    setEnrollmentFormData({ childId: "", courseId: "", teacherId: "" });
+    setEnrollmentFormData({ childId: "", courseId: "", teacherId: "", status: "active", completedAt: "" });
   };
 
   const handleChildClick = (child: any) => {
@@ -325,7 +327,7 @@ export default function Children() {
           <DialogHeader>
             <DialogTitle>Добави Записване</DialogTitle>
             <DialogDescription>
-              Запишете дете в курс с конкретен преподавател
+              Запишете дете в курс с конкретен преподавател (активен или завършен)
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleEnrollmentSubmit}>
@@ -387,6 +389,35 @@ export default function Children() {
                   </SelectContent>
                 </Select>
               </div>
+              <div>
+                <Label htmlFor="status">Статус*</Label>
+                <Select
+                  value={enrollmentFormData.status}
+                  onValueChange={(value: "active" | "completed") => setEnrollmentFormData({ ...enrollmentFormData, status: value })}
+                  required
+                >
+                  <SelectTrigger data-testid="select-enrollment-status">
+                    <SelectValue placeholder="Изберете статус" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Активен</SelectItem>
+                    <SelectItem value="completed">Завършен</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {enrollmentFormData.status === "completed" && (
+                <div>
+                  <Label htmlFor="completedAt">Дата на завършване*</Label>
+                  <Input
+                    id="completedAt"
+                    type="date"
+                    value={enrollmentFormData.completedAt}
+                    onChange={(e) => setEnrollmentFormData({ ...enrollmentFormData, completedAt: e.target.value })}
+                    required={enrollmentFormData.status === "completed"}
+                    data-testid="input-enrollment-completed-date"
+                  />
+                </div>
+              )}
             </div>
             <DialogFooter className="mt-6">
               <Button
