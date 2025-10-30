@@ -175,7 +175,7 @@ export default function Children() {
           <DialogHeader>
             <DialogTitle>Добави Дете</DialogTitle>
             <DialogDescription>
-              Въведете данните на детето (мин. 50 символа за имената)
+              Въведете данните на детето
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
@@ -186,12 +186,13 @@ export default function Children() {
                   id="fullName"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  minLength={50}
+                  minLength={2}
+                  maxLength={50}
                   required
                   data-testid="input-child-name"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  {formData.fullName.length} / 50 символа
+                  {formData.fullName.length} / 50 символа (мин. 2)
                 </p>
               </div>
               <div>
