@@ -53,7 +53,9 @@ export const enrollments = pgTable("enrollments", {
   childId: varchar("child_id").notNull().references(() => children.id, { onDelete: "cascade" }),
   courseId: varchar("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
   teacherId: varchar("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("active").$type<"active" | "completed">(),
   enrolledAt: timestamp("enrolled_at").notNull().defaultNow(),
+  completedAt: timestamp("completed_at"),
 });
 
 export const payments = pgTable("payments", {
@@ -96,6 +98,7 @@ export const insertCourseSchema = createInsertSchema(courses).omit({
 export const insertEnrollmentSchema = createInsertSchema(enrollments).omit({
   id: true,
   enrolledAt: true,
+  completedAt: true,
 });
 
 export const insertPaymentSchema = createInsertSchema(payments).omit({
