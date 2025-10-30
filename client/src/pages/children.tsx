@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, GraduationCap } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -33,10 +33,16 @@ import { formatDate } from "@/lib/date-utils";
 export default function Children() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEnrollmentDialogOpen, setIsEnrollmentDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
     birthDate: "",
     parentId: "",
+  });
+  const [enrollmentFormData, setEnrollmentFormData] = useState({
+    childId: "",
+    courseId: "",
+    teacherId: "",
   });
 
   // TODO: remove mock functionality
@@ -69,6 +75,18 @@ export default function Children() {
     { id: "2", name: "Мария Георгиева" },
   ];
 
+  const courses = [
+    { id: "1", name: "Математика" },
+    { id: "2", name: "Английски" },
+    { id: "3", name: "Рисуване" },
+  ];
+
+  const teachers = [
+    { id: "1", name: "Д-р Елена Иванова" },
+    { id: "2", name: "Проф. Георги Стоянов" },
+    { id: "3", name: "Мария Димитрова" },
+  ];
+
   const filteredChildren = children.filter((child) =>
     child.fullName.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -92,6 +110,13 @@ export default function Children() {
     setFormData({ fullName: "", birthDate: "", parentId: "" });
   };
 
+  const handleEnrollmentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Enrollment form submitted:", enrollmentFormData);
+    setIsEnrollmentDialogOpen(false);
+    setEnrollmentFormData({ childId: "", courseId: "", teacherId: "" });
+  };
+
   return (
     <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -101,10 +126,16 @@ export default function Children() {
             Управление на деца и техните записвания
           </p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-child">
-          <Plus className="h-4 w-4 mr-2" />
-          Добави Дете
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setIsEnrollmentDialogOpen(true)} variant="outline" data-testid="button-add-enrollment">
+            <GraduationCap className="h-4 w-4 mr-2" />
+            Добави Записване
+          </Button>
+          <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-child">
+            <Plus className="h-4 w-4 mr-2" />
+            Добави Дете
+          </Button>
+        </div>
       </div>
 
       <Card className="border-card-border shadow-sm">
@@ -247,6 +278,91 @@ export default function Children() {
               </Button>
               <Button type="submit" data-testid="button-save-child">
                 Запази
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEnrollmentDialogOpen} onOpenChange={setIsEnrollmentDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Добави Записване</DialogTitle>
+            <DialogDescription>
+              Запишете дете в курс с конкретен преподавател
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEnrollmentSubmit}>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="child">Дете*</Label>
+                <Select
+                  value={enrollmentFormData.childId}
+                  onValueChange={(value) => setEnrollmentFormData({ ...enrollmentFormData, childId: value })}
+                  required
+                >
+                  <SelectTrigger data-testid="select-enrollment-child">
+                    <SelectValue placeholder="Изберете дете" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {children.map((child) => (
+                      <SelectItem key={child.id} value={child.id}>
+                        {child.fullName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="course">Курс*</Label>
+                <Select
+                  value={enrollmentFormData.courseId}
+                  onValueChange={(value) => setEnrollmentFormData({ ...enrollmentFormData, courseId: value })}
+                  required
+                >
+                  <SelectTrigger data-testid="select-enrollment-course">
+                    <SelectValue placeholder="Изберете курс" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courses.map((course) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="teacher">Преподавател*</Label>
+                <Select
+                  value={enrollmentFormData.teacherId}
+                  onValueChange={(value) => setEnrollmentFormData({ ...enrollmentFormData, teacherId: value })}
+                  required
+                >
+                  <SelectTrigger data-testid="select-enrollment-teacher">
+                    <SelectValue placeholder="Изберете преподавател" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {teachers.map((teacher) => (
+                      <SelectItem key={teacher.id} value={teacher.id}>
+                        {teacher.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter className="mt-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEnrollmentDialogOpen(false)}
+                data-testid="button-cancel-enrollment"
+              >
+                Отказ
+              </Button>
+              <Button type="submit" data-testid="button-save-enrollment">
+                Запиши
               </Button>
             </DialogFooter>
           </form>
