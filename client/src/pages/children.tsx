@@ -47,7 +47,10 @@ export default function Children() {
       birthDate: "2015-03-15",
       age: 9,
       parent: "Иван Петров",
-      courses: ["Математика", "Английски"],
+      enrollments: [
+        { courseName: "Математика", teacherName: "Д-р Елена Иванова" },
+        { courseName: "Английски", teacherName: "Проф. Георги Стоянов" },
+      ],
     },
     {
       id: "2",
@@ -55,7 +58,9 @@ export default function Children() {
       birthDate: "2018-07-22",
       age: 6,
       parent: "Иван Петров",
-      courses: ["Рисуване"],
+      enrollments: [
+        { courseName: "Рисуване", teacherName: "Мария Димитрова" },
+      ],
     },
   ];
 
@@ -125,7 +130,7 @@ export default function Children() {
                 <TableHead>Рождена Дата</TableHead>
                 <TableHead>Възраст</TableHead>
                 <TableHead>Родител</TableHead>
-                <TableHead>Курсове</TableHead>
+                <TableHead>Записвания (Курс - Преподавател)</TableHead>
                 <TableHead className="text-right">Действия</TableHead>
               </TableRow>
             </TableHeader>
@@ -138,9 +143,9 @@ export default function Children() {
                   <TableCell>{child.parent}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
-                      {child.courses.map((course, idx) => (
-                        <Badge key={idx} variant="secondary">
-                          {course}
+                      {child.enrollments.map((enrollment, idx) => (
+                        <Badge key={idx} variant="secondary" className="whitespace-nowrap">
+                          {enrollment.courseName} - {enrollment.teacherName}
                         </Badge>
                       ))}
                     </div>
