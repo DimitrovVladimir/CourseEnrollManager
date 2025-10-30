@@ -38,6 +38,7 @@ export default function Courses() {
       monthlyFee: "80.00",
       teachers: ["Ивка"],
       enrolledStudents: 15,
+      newThisMonth: 3,
     },
     {
       id: "2",
@@ -45,6 +46,7 @@ export default function Courses() {
       monthlyFee: "80.00",
       teachers: ["Ивка"],
       enrolledStudents: 12,
+      newThisMonth: 2,
     },
     {
       id: "3",
@@ -52,6 +54,7 @@ export default function Courses() {
       monthlyFee: "80.00",
       teachers: ["Ивка"],
       enrolledStudents: 18,
+      newThisMonth: 5,
     },
     {
       id: "4",
@@ -59,6 +62,7 @@ export default function Courses() {
       monthlyFee: "80.00",
       teachers: ["Ивка"],
       enrolledStudents: 10,
+      newThisMonth: 1,
     },
     {
       id: "5",
@@ -66,6 +70,7 @@ export default function Courses() {
       monthlyFee: "80.00",
       teachers: ["Ивка"],
       enrolledStudents: 14,
+      newThisMonth: 4,
     },
     {
       id: "6",
@@ -73,6 +78,7 @@ export default function Courses() {
       monthlyFee: "80.00",
       teachers: ["Ивка"],
       enrolledStudents: 8,
+      newThisMonth: 2,
     },
     {
       id: "7",
@@ -80,6 +86,7 @@ export default function Courses() {
       monthlyFee: "85.00",
       teachers: [],
       enrolledStudents: 5,
+      newThisMonth: 1,
     },
     {
       id: "8",
@@ -87,6 +94,7 @@ export default function Courses() {
       monthlyFee: "85.00",
       teachers: [],
       enrolledStudents: 6,
+      newThisMonth: 0,
     },
     {
       id: "9",
@@ -94,6 +102,7 @@ export default function Courses() {
       monthlyFee: "85.00",
       teachers: [],
       enrolledStudents: 4,
+      newThisMonth: 1,
     },
     {
       id: "10",
@@ -101,6 +110,7 @@ export default function Courses() {
       monthlyFee: "90.00",
       teachers: [],
       enrolledStudents: 7,
+      newThisMonth: 2,
     },
     {
       id: "11",
@@ -108,6 +118,7 @@ export default function Courses() {
       monthlyFee: "90.00",
       teachers: [],
       enrolledStudents: 5,
+      newThisMonth: 0,
     },
     {
       id: "12",
@@ -115,6 +126,7 @@ export default function Courses() {
       monthlyFee: "100.00",
       teachers: [],
       enrolledStudents: 8,
+      newThisMonth: 1,
     },
     {
       id: "13",
@@ -122,6 +134,7 @@ export default function Courses() {
       monthlyFee: "75.00",
       teachers: [],
       enrolledStudents: 10,
+      newThisMonth: 3,
     },
     {
       id: "14",
@@ -129,6 +142,7 @@ export default function Courses() {
       monthlyFee: "75.00",
       teachers: [],
       enrolledStudents: 9,
+      newThisMonth: 2,
     },
     {
       id: "15",
@@ -136,6 +150,7 @@ export default function Courses() {
       monthlyFee: "85.00",
       teachers: [],
       enrolledStudents: 6,
+      newThisMonth: 1,
     },
   ];
 
@@ -187,6 +202,7 @@ export default function Courses() {
                 <TableHead>Име на Курса</TableHead>
                 <TableHead>Преподаватели</TableHead>
                 <TableHead>Записани Студенти</TableHead>
+                <TableHead>Нови през този месец</TableHead>
                 <TableHead>Месечна Такса</TableHead>
                 <TableHead className="text-right">Действия</TableHead>
               </TableRow>
@@ -209,6 +225,11 @@ export default function Courses() {
                     </div>
                   </TableCell>
                   <TableCell>{course.enrolledStudents}</TableCell>
+                  <TableCell>
+                    <Badge variant="default" className="bg-green-600 hover:bg-green-700">
+                      {course.newThisMonth}
+                    </Badge>
+                  </TableCell>
                   <TableCell>{course.monthlyFee} лв</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">

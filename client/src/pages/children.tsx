@@ -46,6 +46,7 @@ export default function Children() {
     courseId: "",
     teacherId: "",
     status: "active" as "active" | "completed",
+    startedAt: "",
     completedAt: "",
   });
 
@@ -139,7 +140,7 @@ export default function Children() {
     e.preventDefault();
     console.log("Enrollment form submitted:", enrollmentFormData);
     setIsEnrollmentDialogOpen(false);
-    setEnrollmentFormData({ childId: "", courseId: "", teacherId: "", status: "active", completedAt: "" });
+    setEnrollmentFormData({ childId: "", courseId: "", teacherId: "", status: "active", startedAt: "", completedAt: "" });
   };
 
   const handleChildClick = (child: any) => {
@@ -388,6 +389,17 @@ export default function Children() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+              <div>
+                <Label htmlFor="startedAt">Дата на започване*</Label>
+                <Input
+                  id="startedAt"
+                  type="date"
+                  value={enrollmentFormData.startedAt}
+                  onChange={(e) => setEnrollmentFormData({ ...enrollmentFormData, startedAt: e.target.value })}
+                  required
+                  data-testid="input-enrollment-start-date"
+                />
               </div>
               <div>
                 <Label htmlFor="status">Статус*</Label>
