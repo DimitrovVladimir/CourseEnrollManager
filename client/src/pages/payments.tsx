@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatDate } from "@/lib/date-utils";
 
 export default function Payments() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -199,7 +200,7 @@ export default function Payments() {
                       )}
                     </Badge>
                   </TableCell>
-                  <TableCell>{payment.paidAt || "-"}</TableCell>
+                  <TableCell>{formatDate(payment.paidAt)}</TableCell>
                   <TableCell className="text-right">
                     {!payment.isPaid && (
                       <Button

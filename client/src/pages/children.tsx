@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatDate } from "@/lib/date-utils";
 
 export default function Children() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -132,7 +133,7 @@ export default function Children() {
               {filteredChildren.map((child) => (
                 <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
                   <TableCell className="font-medium">{child.fullName}</TableCell>
-                  <TableCell>{child.birthDate}</TableCell>
+                  <TableCell>{formatDate(child.birthDate)}</TableCell>
                   <TableCell>{child.age} г.</TableCell>
                   <TableCell>{child.parent}</TableCell>
                   <TableCell>
