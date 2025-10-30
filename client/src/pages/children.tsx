@@ -54,8 +54,8 @@ export default function Children() {
       age: 9,
       parent: "Иван Петров",
       enrollments: [
-        { courseName: "Математика", teacherName: "Д-р Елена Иванова" },
-        { courseName: "Английски", teacherName: "Проф. Георги Стоянов" },
+        { courseName: "S", teacherName: "Д-р Елена Иванова" },
+        { courseName: "M", teacherName: "Проф. Георги Стоянов" },
       ],
     },
     {
@@ -65,7 +65,7 @@ export default function Children() {
       age: 6,
       parent: "Иван Петров",
       enrollments: [
-        { courseName: "Рисуване", teacherName: "Мария Димитрова" },
+        { courseName: "A1", teacherName: "Мария Димитрова" },
       ],
     },
   ];
@@ -76,9 +76,21 @@ export default function Children() {
   ];
 
   const courses = [
-    { id: "1", name: "Математика" },
-    { id: "2", name: "Английски" },
-    { id: "3", name: "Рисуване" },
+    { id: "1", name: "S" },
+    { id: "2", name: "M" },
+    { id: "3", name: "A" },
+    { id: "4", name: "R" },
+    { id: "5", name: "T" },
+    { id: "6", name: "Y" },
+    { id: "7", name: "A1" },
+    { id: "8", name: "Sm1" },
+    { id: "9", name: "Sm2" },
+    { id: "10", name: "BCh" },
+    { id: "11", name: "FI" },
+    { id: "12", name: "Hamilton eng" },
+    { id: "13", name: "Красив почерк" },
+    { id: "14", name: "Ч малки приятели" },
+    { id: "15", name: "Неделна З" },
   ];
 
   const teachers = [
