@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 export default function Teachers() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [expandedTeacherId, setExpandedTeacherId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
   });
@@ -34,14 +35,29 @@ export default function Teachers() {
     {
       id: "1",
       name: "Д-р Елена Иванова",
-      courses: ["Математика", "Физика"],
-      studentCount: 45,
+      studentCount: 3,
+      enrollments: [
+        { childName: "Петър Иванов Петров", courseName: "S" },
+        { childName: "Петър Иванов Петров", courseName: "M" },
+        { childName: "Мария Георгиева", courseName: "A" },
+      ],
     },
     {
       id: "2",
       name: "Проф. Георги Стоянов",
-      courses: ["Английски"],
-      studentCount: 38,
+      studentCount: 2,
+      enrollments: [
+        { childName: "Анна Петрова Петрова", courseName: "A1" },
+        { childName: "Иван Димитров", courseName: "Hamilton eng" },
+      ],
+    },
+    {
+      id: "3",
+      name: "Мария Димитрова",
+      studentCount: 1,
+      enrollments: [
+        { childName: "Анна Петрова Петрова", courseName: "Красив почерк" },
+      ],
     },
   ];
 
@@ -90,45 +106,79 @@ export default function Teachers() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-12"></TableHead>
                 <TableHead>Име</TableHead>
-                <TableHead>Курсове</TableHead>
-                <TableHead>Брой Студенти</TableHead>
+                <TableHead>Брой Деца</TableHead>
                 <TableHead className="text-right">Действия</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredTeachers.map((teacher) => (
-                <TableRow key={teacher.id} data-testid={`row-teacher-${teacher.id}`}>
-                  <TableCell className="font-medium">{teacher.name}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {teacher.courses.map((course, idx) => (
-                        <Badge key={idx} variant="secondary">
-                          {course}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell>{teacher.studentCount}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                <Fragment key={teacher.id}>
+                  <TableRow data-testid={`row-teacher-${teacher.id}`}>
+                    <TableCell>
                       <Button
                         variant="ghost"
                         size="icon"
-                        data-testid={`button-edit-teacher-${teacher.id}`}
+                        onClick={() => setExpandedTeacherId(expandedTeacherId === teacher.id ? null : teacher.id)}
+                        data-testid={`button-expand-teacher-${teacher.id}`}
                       >
-                        <Pencil className="h-4 w-4" />
+                        {expandedTeacherId === teacher.id ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" />
+                        )}
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        data-testid={`button-delete-teacher-${teacher.id}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                    </TableCell>
+                    <TableCell 
+                      className="font-medium cursor-pointer hover-elevate"
+                      onClick={() => setExpandedTeacherId(expandedTeacherId === teacher.id ? null : teacher.id)}
+                    >
+                      {teacher.name}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{teacher.studentCount}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          data-testid={`button-edit-teacher-${teacher.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          data-testid={`button-delete-teacher-${teacher.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  {expandedTeacherId === teacher.id && (
+                    <TableRow key={`${teacher.id}-details`}>
+                      <TableCell colSpan={4} className="bg-muted/30">
+                        <div className="py-4 px-6">
+                          <h4 className="font-semibold mb-3 text-sm">Записани деца:</h4>
+                          <div className="space-y-2">
+                            {teacher.enrollments.map((enrollment, idx) => (
+                              <div key={idx} className="flex items-center gap-2 text-sm">
+                                <span className="font-medium">{enrollment.childName}</span>
+                                <span className="text-muted-foreground">—</span>
+                                <Badge variant="outline" className="text-xs">
+                                  {enrollment.courseName}
+                                </Badge>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
               ))}
             </TableBody>
           </Table>
