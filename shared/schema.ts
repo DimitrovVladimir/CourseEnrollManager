@@ -1,7 +1,15 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, boolean, date, integer, decimal, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, boolean, date, integer, decimal, timestamp, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  role: text("role").notNull().$type<"admin" | "teacher">(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
 
 export const parents = pgTable("parents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -60,6 +68,11 @@ export const payments = pgTable("payments", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertParentSchema = createInsertSchema(parents).omit({
   id: true,
   createdAt: true,
@@ -90,6 +103,9 @@ export const insertPaymentSchema = createInsertSchema(payments).omit({
   createdAt: true,
   paidAt: true,
 });
+
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
 
 export type Parent = typeof parents.$inferSelect;
 export type InsertParent = z.infer<typeof insertParentSchema>;

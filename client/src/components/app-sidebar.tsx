@@ -1,5 +1,6 @@
-import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home, Shield } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import {
   Sidebar,
   SidebarContent,
@@ -51,6 +52,9 @@ const menuItems = [
 
 export function AppSidebar() {
   const [location] = useLocation();
+  const { data: user } = useQuery<{ role: string }>({
+    queryKey: ["/api/auth/me"],
+  });
 
   return (
     <Sidebar>
@@ -72,6 +76,24 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        
+        {user?.role === "admin" && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Администрация</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={location === "/users"}>
+                    <Link href="/users" data-testid="link-users">
+                      <Shield className="w-4 h-4" />
+                      <span>Потребители</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
     </Sidebar>
   );
