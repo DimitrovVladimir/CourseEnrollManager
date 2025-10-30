@@ -34,24 +34,108 @@ export default function Courses() {
   const courses = [
     {
       id: "1",
-      name: "Математика",
-      monthlyFee: "120.00",
-      teachers: ["Д-р Елена Иванова"],
-      enrolledStudents: 28,
+      name: "S",
+      monthlyFee: "80.00",
+      teachers: ["Ивка"],
+      enrolledStudents: 15,
     },
     {
       id: "2",
-      name: "Английски",
-      monthlyFee: "100.00",
-      teachers: ["Проф. Георги Стоянов"],
-      enrolledStudents: 35,
+      name: "M",
+      monthlyFee: "80.00",
+      teachers: ["Ивка"],
+      enrolledStudents: 12,
     },
     {
       id: "3",
-      name: "Програмиране",
-      monthlyFee: "150.00",
-      teachers: ["Иван Димитров", "Мария Петрова"],
-      enrolledStudents: 22,
+      name: "A",
+      monthlyFee: "80.00",
+      teachers: ["Ивка"],
+      enrolledStudents: 18,
+    },
+    {
+      id: "4",
+      name: "R",
+      monthlyFee: "80.00",
+      teachers: ["Ивка"],
+      enrolledStudents: 10,
+    },
+    {
+      id: "5",
+      name: "T",
+      monthlyFee: "80.00",
+      teachers: ["Ивка"],
+      enrolledStudents: 14,
+    },
+    {
+      id: "6",
+      name: "Y",
+      monthlyFee: "80.00",
+      teachers: ["Ивка"],
+      enrolledStudents: 8,
+    },
+    {
+      id: "7",
+      name: "A1",
+      monthlyFee: "85.00",
+      teachers: [],
+      enrolledStudents: 5,
+    },
+    {
+      id: "8",
+      name: "Sm1",
+      monthlyFee: "85.00",
+      teachers: [],
+      enrolledStudents: 6,
+    },
+    {
+      id: "9",
+      name: "Sm2",
+      monthlyFee: "85.00",
+      teachers: [],
+      enrolledStudents: 4,
+    },
+    {
+      id: "10",
+      name: "BCh",
+      monthlyFee: "90.00",
+      teachers: [],
+      enrolledStudents: 7,
+    },
+    {
+      id: "11",
+      name: "FI",
+      monthlyFee: "90.00",
+      teachers: [],
+      enrolledStudents: 5,
+    },
+    {
+      id: "12",
+      name: "Hamilton eng",
+      monthlyFee: "100.00",
+      teachers: [],
+      enrolledStudents: 8,
+    },
+    {
+      id: "13",
+      name: "Красив почерк",
+      monthlyFee: "75.00",
+      teachers: [],
+      enrolledStudents: 10,
+    },
+    {
+      id: "14",
+      name: "Ч малки приятели",
+      monthlyFee: "75.00",
+      teachers: [],
+      enrolledStudents: 9,
+    },
+    {
+      id: "15",
+      name: "Неделна З",
+      monthlyFee: "85.00",
+      teachers: [],
+      enrolledStudents: 6,
     },
   ];
 
@@ -113,11 +197,15 @@ export default function Courses() {
                   <TableCell className="font-medium">{course.name}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
-                      {course.teachers.map((teacher, idx) => (
-                        <Badge key={idx} variant="secondary">
-                          {teacher}
-                        </Badge>
-                      ))}
+                      {course.teachers.length > 0 ? (
+                        course.teachers.map((teacher, idx) => (
+                          <Badge key={idx} variant="secondary" data-testid={`badge-teacher-${course.id}-${idx}`}>
+                            {teacher}
+                          </Badge>
+                        ))
+                      ) : (
+                        <span className="text-sm text-muted-foreground" data-testid={`text-no-teachers-${course.id}`}>Няма преподаватели</span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>{course.enrolledStudents}</TableCell>
