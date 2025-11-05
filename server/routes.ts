@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, enrollments } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -150,6 +150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           fullName: children.fullName,
           birthDate: children.birthDate,
           parentId: children.parentId,
+          isTwin: children.isTwin,
           createdAt: children.createdAt,
         })
         .from(children);
@@ -157,6 +158,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(allChildren);
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при зареждане на деца" });
+    }
+  });
+
+  app.post("/api/children", async (req, res) => {
+    try {
+      const validatedData = insertChildSchema.parse(req.body);
+      
+      const [newChild] = await db
+        .insert(children)
+        .values(validatedData as any)
+        .returning();
+
+      res.json(newChild);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на дете" });
+    }
+  });
+
+  app.patch("/api/children/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertChildSchema.partial().parse(req.body);
+      
+      const [updatedChild] = await db
+        .update(children)
+        .set(validatedData as any)
+        .where(eq(children.id, id))
+        .returning();
+
+      if (!updatedChild) {
+        return res.status(404).json({ message: "Детето не е намерено" });
+      }
+
+      res.json(updatedChild);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при редактиране на дете" });
+    }
+  });
+
+  app.delete("/api/children/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(children)
+        .where(eq(children.id, id));
+
+      res.json({ message: "Детето е изтрито успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на дете" });
     }
   });
 
@@ -256,6 +307,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Записът е изтрит успешно" });
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при изтриване на запис" });
+    }
+  });
+
+  // Enrollments routes
+  app.get("/api/enrollments", async (req, res) => {
+    try {
+      const allEnrollments = await db
+        .select({
+          id: enrollments.id,
+          childId: enrollments.childId,
+          courseId: enrollments.courseId,
+          teacherId: enrollments.teacherId,
+          status: enrollments.status,
+          enrolledAt: enrollments.enrolledAt,
+          completedAt: enrollments.completedAt,
+        })
+        .from(enrollments);
+
+      res.json(allEnrollments);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на записвания" });
+    }
+  });
+
+  app.post("/api/enrollments", async (req, res) => {
+    try {
+      const validatedData = insertEnrollmentSchema.parse(req.body);
+      
+      const [newEnrollment] = await db
+        .insert(enrollments)
+        .values(validatedData as any)
+        .returning();
+
+      res.json(newEnrollment);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на записване" });
+    }
+  });
+
+  app.patch("/api/enrollments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertEnrollmentSchema.partial().parse(req.body);
+      
+      const [updatedEnrollment] = await db
+        .update(enrollments)
+        .set(validatedData as any)
+        .where(eq(enrollments.id, id))
+        .returning();
+
+      if (!updatedEnrollment) {
+        return res.status(404).json({ message: "Записването не е намерено" });
+      }
+
+      res.json(updatedEnrollment);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при редактиране на записване" });
+    }
+  });
+
+  app.delete("/api/enrollments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(enrollments)
+        .where(eq(enrollments.id, id));
+
+      res.json({ message: "Записването е изтрито успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на записване" });
+    }
+  });
+
+  // Payments routes
+  app.get("/api/payments", async (req, res) => {
+    try {
+      const allPayments = await db
+        .select({
+          id: payments.id,
+          childId: payments.childId,
+          childName: children.fullName,
+          courseId: payments.courseId,
+          courseName: courses.name,
+          month: payments.month,
+          year: payments.year,
+          amountBGN: payments.amountBGN,
+          amountEUR: payments.amountEUR,
+          paymentType: payments.paymentType,
+          includesTextbooks: payments.includesTextbooks,
+          paidAt: payments.paidAt,
+          notes: payments.notes,
+          createdAt: payments.createdAt,
+        })
+        .from(payments)
+        .leftJoin(children, eq(payments.childId, children.id))
+        .leftJoin(courses, eq(payments.courseId, courses.id))
+        .orderBy(payments.paidAt);
+
+      res.json(allPayments);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на плащания" });
+    }
+  });
+
+  app.post("/api/payments", async (req, res) => {
+    try {
+      const validatedData = insertPaymentSchema.parse(req.body);
+      
+      const [newPayment] = await db
+        .insert(payments)
+        .values(validatedData as any)
+        .returning();
+
+      res.json(newPayment);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на плащане" });
+    }
+  });
+
+  app.patch("/api/payments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertPaymentSchema.partial().parse(req.body);
+      
+      const [updatedPayment] = await db
+        .update(payments)
+        .set(validatedData as any)
+        .where(eq(payments.id, id))
+        .returning();
+
+      if (!updatedPayment) {
+        return res.status(404).json({ message: "Плащането не е намерено" });
+      }
+
+      res.json(updatedPayment);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при редактиране на плащане" });
+    }
+  });
+
+  app.delete("/api/payments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(payments)
+        .where(eq(payments.id, id));
+
+      res.json({ message: "Плащането е изтрито успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на плащане" });
     }
   });
 

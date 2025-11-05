@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -46,6 +49,7 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date-utils";
 
 export default function Children() {
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEnrollmentDialogOpen, setIsEnrollmentDialogOpen] = useState(false);
@@ -61,6 +65,7 @@ export default function Children() {
     fullName: "",
     birthDate: "",
     parentId: "",
+    isTwin: false,
   });
   const [enrollmentFormData, setEnrollmentFormData] = useState({
     childId: "",
@@ -121,18 +126,56 @@ export default function Children() {
     return age;
   };
 
+  const createChildMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      return await apiRequest("POST", "/api/children", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/children"] });
+      toast({
+        title: "Детето е добавено успешно",
+      });
+      setIsDialogOpen(false);
+      setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се добави детето",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Child form submitted:", formData);
-    setIsDialogOpen(false);
-    setFormData({ fullName: "", birthDate: "", parentId: "" });
+    createChildMutation.mutate(formData);
   };
+
+  const createEnrollmentMutation = useMutation({
+    mutationFn: async (data: typeof enrollmentFormData) => {
+      return await apiRequest("POST", "/api/enrollments", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+      toast({
+        title: "Записването е добавено успешно",
+      });
+      setIsEnrollmentDialogOpen(false);
+      setEnrollmentFormData({ childId: "", courseId: "", teacherId: "", status: "active", startedAt: "", completedAt: "" });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се добави записването",
+      });
+    },
+  });
 
   const handleEnrollmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Enrollment form submitted:", enrollmentFormData);
-    setIsEnrollmentDialogOpen(false);
-    setEnrollmentFormData({ childId: "", courseId: "", teacherId: "", status: "active", startedAt: "", completedAt: "" });
+    createEnrollmentMutation.mutate(enrollmentFormData);
   };
 
   const handleChildClick = (child: any) => {
@@ -284,6 +327,22 @@ export default function Children() {
                     Възраст: {calculateAge(formData.birthDate)} години
                   </p>
                 )}
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="isTwin"
+                  checked={formData.isTwin}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, isTwin: checked as boolean })
+                  }
+                  data-testid="checkbox-is-twin"
+                />
+                <Label
+                  htmlFor="isTwin"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                >
+                  Близнак
+                </Label>
               </div>
               <div>
                 <Label htmlFor="parent">Родител*</Label>

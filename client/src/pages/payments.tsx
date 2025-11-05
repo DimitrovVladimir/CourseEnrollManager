@@ -1,8 +1,10 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, CheckCircle2, XCircle } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -11,7 +13,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -19,146 +27,343 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatDate } from "@/lib/date-utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
+import { Plus, Pencil, Trash2, Search, ChevronsUpDown, Check } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+type Child = {
+  id: string;
+  fullName: string;
+  birthDate: string;
+  parentId: string;
+  isTwin: boolean;
+  createdAt: string;
+};
+
+type Course = {
+  id: string;
+  name: string;
+  monthlyFee: string;
+  createdAt: string;
+};
+
+type Payment = {
+  id: string;
+  childId: string;
+  childName: string | null;
+  courseId: string | null;
+  courseName: string | null;
+  month: number;
+  year: number;
+  amountBGN: string;
+  amountEUR: string;
+  paymentType: "monthly" | "quarterly" | "yearly" | "textbooks";
+  includesTextbooks: boolean;
+  paidAt: string;
+  notes: string | null;
+  createdAt: string;
+};
+
+const MONTHS = [
+  { value: 1, label: "Януари" },
+  { value: 2, label: "Февруари" },
+  { value: 3, label: "Март" },
+  { value: 4, label: "Април" },
+  { value: 5, label: "Май" },
+  { value: 6, label: "Юни" },
+  { value: 7, label: "Юли" },
+  { value: 8, label: "Август" },
+  { value: 9, label: "Септември" },
+  { value: 10, label: "Октомври" },
+  { value: 11, label: "Ноември" },
+  { value: 12, label: "Декември" },
+];
+
+const PAYMENT_TYPES = [
+  { value: "monthly", label: "Месечна" },
+  { value: "quarterly", label: "Тримесечие" },
+  { value: "yearly", label: "Годишна" },
+  { value: "textbooks", label: "Учебници" },
+];
+
+// Pricing structure
+const PRICING = {
+  monthly: { bgn: 154, eur: 79 },
+  quarterly: { bgn: 416, eur: 213 },
+  yearly: { bgn: 1114, eur: 570 },
+  textbooks: { bgn: 60, eur: 30 },
+  twin1Course: { bgn: 293, eur: 150 },
+  twin2Courses: { bgn: 555, eur: 284 },
+  twin3Courses: { bgn: 786, eur: 402 },
+  threeCourses: { bgn: 400, eur: 205 },
+};
 
 export default function Payments() {
+  const { toast } = useToast();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedMonth, setSelectedMonth] = useState("11");
-  const [selectedYear, setSelectedYear] = useState("2025");
+  const [childComboboxOpen, setChildComboboxOpen] = useState(false);
+  const [childSearchTerm, setChildSearchTerm] = useState("");
+  const [courseComboboxOpen, setCourseComboboxOpen] = useState(false);
+  const [courseSearchTerm, setCourseSearchTerm] = useState("");
 
-  // TODO: remove mock functionality
-  const payments = [
-    {
-      id: "1",
-      studentName: "Петър Петров",
-      parentName: "Иван Петров",
-      course: "Математика",
-      amount: "120.00",
-      isPaid: true,
-      paidAt: "2025-11-05",
-    },
-    {
-      id: "2",
-      studentName: "Анна Петрова",
-      parentName: "Иван Петров",
-      course: "Рисуване",
-      amount: "80.00",
-      isPaid: false,
-      paidAt: null,
-    },
-    {
-      id: "3",
-      studentName: "Мария Георгиева",
-      parentName: "Мария Георгиева",
-      course: "Английски",
-      amount: "100.00",
-      isPaid: true,
-      paidAt: "2025-11-03",
-    },
-  ];
+  const [formData, setFormData] = useState({
+    childId: "",
+    courseId: "",
+    month: new Date().getMonth() + 1,
+    year: new Date().getFullYear(),
+    amountBGN: "",
+    amountEUR: "",
+    paymentType: "monthly" as "monthly" | "quarterly" | "yearly" | "textbooks",
+    includesTextbooks: false,
+    paidAt: new Date().toISOString().split("T")[0],
+    notes: "",
+  });
 
-  const filteredPayments = payments.filter((payment) =>
-    payment.studentName.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const { data: payments = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
+    queryKey: ["/api/payments"],
+  });
 
-  const handleMarkPaid = (paymentId: string) => {
-    console.log("Marking payment as paid:", paymentId);
+  const { data: children = [] } = useQuery<Child[]>({
+    queryKey: ["/api/children"],
+  });
+
+  const { data: courses = [] } = useQuery<Course[]>({
+    queryKey: ["/api/courses"],
+  });
+
+  const { data: enrollments = [] } = useQuery<any[]>({
+    queryKey: ["/api/enrollments"],
+  });
+
+  // Automatically calculate fees when child or payment type changes
+  useEffect(() => {
+    if (formData.childId && formData.paymentType) {
+      const child = children.find(c => c.id === formData.childId);
+      if (!child) return;
+      
+      const childEnrollments = enrollments.filter(e => e.childId === formData.childId && e.status === 'active');
+      const courseCount = childEnrollments.length;
+      
+      let bgn = 0;
+      let eur = 0;
+      
+      if (formData.paymentType === 'textbooks') {
+        bgn = PRICING.textbooks.bgn;
+        eur = PRICING.textbooks.eur;
+      } else if (formData.paymentType === 'quarterly') {
+        bgn = PRICING.quarterly.bgn;
+        eur = PRICING.quarterly.eur;
+      } else if (formData.paymentType === 'yearly') {
+        bgn = PRICING.yearly.bgn;
+        eur = PRICING.yearly.eur;
+      } else {
+        // monthly
+        if (child.isTwin) {
+          if (courseCount === 1) {
+            bgn = PRICING.twin1Course.bgn;
+            eur = PRICING.twin1Course.eur;
+          } else if (courseCount === 2) {
+            bgn = PRICING.twin2Courses.bgn;
+            eur = PRICING.twin2Courses.eur;
+          } else if (courseCount >= 3) {
+            bgn = PRICING.twin3Courses.bgn;
+            eur = PRICING.twin3Courses.eur;
+          }
+        } else {
+          if (courseCount >= 3) {
+            bgn = PRICING.threeCourses.bgn;
+            eur = PRICING.threeCourses.eur;
+          } else {
+            bgn = PRICING.monthly.bgn * courseCount;
+            eur = PRICING.monthly.eur * courseCount;
+          }
+        }
+      }
+      
+      setFormData(prev => ({
+        ...prev,
+        amountBGN: bgn.toString(),
+        amountEUR: eur.toString(),
+      }));
+    }
+  }, [formData.childId, formData.paymentType, children, enrollments]);
+
+  const createMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      return await apiRequest("POST", "/api/payments", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      toast({
+        title: "Плащането е добавено успешно",
+      });
+      setIsDialogOpen(false);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се добави плащането",
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<typeof formData> }) => {
+      return await apiRequest("PATCH", `/api/payments/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      toast({
+        title: "Плащането е редактирано успешно",
+      });
+      setEditingPayment(null);
+      setIsDialogOpen(false);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се редактира плащането",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/payments/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      toast({
+        title: "Плащането е изтрито успешно",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се изтрие плащането",
+      });
+    },
+  });
+
+  const resetForm = () => {
+    setFormData({
+      childId: "",
+      courseId: "",
+      month: new Date().getMonth() + 1,
+      year: new Date().getFullYear(),
+      amountBGN: "",
+      amountEUR: "",
+      paymentType: "monthly",
+      includesTextbooks: false,
+      paidAt: new Date().toISOString().split("T")[0],
+      notes: "",
+    });
   };
 
-  const months = [
-    { value: "1", label: "Януари" },
-    { value: "2", label: "Февруари" },
-    { value: "3", label: "Март" },
-    { value: "4", label: "Април" },
-    { value: "5", label: "Май" },
-    { value: "6", label: "Юни" },
-    { value: "7", label: "Юли" },
-    { value: "8", label: "Август" },
-    { value: "9", label: "Септември" },
-    { value: "10", label: "Октомври" },
-    { value: "11", label: "Ноември" },
-    { value: "12", label: "Декември" },
-  ];
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingPayment) {
+      updateMutation.mutate({ id: editingPayment.id, data: formData });
+    } else {
+      createMutation.mutate(formData);
+    }
+  };
 
-  const paidCount = payments.filter((p) => p.isPaid).length;
-  const unpaidCount = payments.filter((p) => !p.isPaid).length;
-  const totalAmount = payments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
-  const paidAmount = payments
-    .filter((p) => p.isPaid)
-    .reduce((sum, p) => sum + parseFloat(p.amount), 0);
+  const handleEdit = (payment: Payment) => {
+    setEditingPayment(payment);
+    setFormData({
+      childId: payment.childId,
+      courseId: payment.courseId || "",
+      month: payment.month,
+      year: payment.year,
+      amountBGN: payment.amountBGN,
+      amountEUR: payment.amountEUR,
+      paymentType: payment.paymentType,
+      includesTextbooks: payment.includesTextbooks,
+      paidAt: payment.paidAt,
+      notes: payment.notes || "",
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm("Сигурни ли сте, че искате да изтриете това плащане?")) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  const filteredPayments = payments.filter((payment) => {
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      payment.childName?.toLowerCase().includes(searchLower) ||
+      payment.courseName?.toLowerCase().includes(searchLower) ||
+      MONTHS[payment.month - 1]?.label.toLowerCase().includes(searchLower)
+    );
+  });
+
+  const filteredChildren = children.filter((child) =>
+    child.fullName.toLowerCase().includes(childSearchTerm.toLowerCase())
+  );
+
+  const filteredCourses = courses.filter((course) =>
+    course.name.toLowerCase().includes(courseSearchTerm.toLowerCase())
+  );
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = String(date.getFullYear()).slice(-2);
+    return `${day}.${month}.${year}`;
+  };
+
+  if (paymentsLoading) {
+    return <div className="p-6">Зареждане...</div>;
+  }
 
   return (
-    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
-      <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight" data-testid="text-payments-title">Плащания</h1>
-        <p className="text-muted-foreground">
-          Проследяване на месечни плащания
-        </p>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-4">
-        <Card className="hover-elevate border-card-border shadow-sm">
-          <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-green-600 dark:text-green-500">{paidCount}</div>
-            <p className="text-sm text-muted-foreground">Платени</p>
-          </CardContent>
-        </Card>
-        <Card className="hover-elevate border-card-border shadow-sm">
-          <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-red-600 dark:text-red-500">{unpaidCount}</div>
-            <p className="text-sm text-muted-foreground">Неплатени</p>
-          </CardContent>
-        </Card>
-        <Card className="hover-elevate border-card-border shadow-sm">
-          <CardContent className="pt-6">
-            <div className="text-2xl font-bold">{paidAmount.toFixed(2)} лв</div>
-            <p className="text-sm text-muted-foreground">Събрани</p>
-          </CardContent>
-        </Card>
-        <Card className="hover-elevate border-card-border shadow-sm">
-          <CardContent className="pt-6">
-            <div className="text-2xl font-bold">{totalAmount.toFixed(2)} лв</div>
-            <p className="text-sm text-muted-foreground">Общо Очаквани</p>
-          </CardContent>
-        </Card>
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold">Плащания</h1>
+          <p className="text-muted-foreground mt-1">
+            Управление на плащания за курсове
+          </p>
+        </div>
+        <Button
+          onClick={() => {
+            setEditingPayment(null);
+            resetForm();
+            setIsDialogOpen(true);
+          }}
+          data-testid="button-add-payment"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          Добави Плащане
+        </Button>
       </div>
 
       <Card className="border-card-border shadow-sm">
         <CardHeader className="border-b border-border/50 bg-card/50">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="relative flex-1 min-w-[200px]">
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Търсене по име на студент..."
+                placeholder="Търсене по дете, курс или месец..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
                 data-testid="input-search-payments"
               />
-            </div>
-            <div className="flex gap-2">
-              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[140px]" data-testid="select-month">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {months.map((month) => (
-                    <SelectItem key={month.value} value={month.value}>
-                      {month.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-[100px]" data-testid="select-year">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="2024">2024</SelectItem>
-                  <SelectItem value="2025">2025</SelectItem>
-                  <SelectItem value="2026">2026</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           </div>
         </CardHeader>
@@ -166,58 +371,370 @@ export default function Payments() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Студент</TableHead>
-                <TableHead>Родител</TableHead>
+                <TableHead>Дете</TableHead>
                 <TableHead>Курс</TableHead>
+                <TableHead>Месец</TableHead>
+                <TableHead>Година</TableHead>
                 <TableHead>Сума</TableHead>
-                <TableHead>Статус</TableHead>
-                <TableHead>Дата на Плащане</TableHead>
+                <TableHead>Тип</TableHead>
+                <TableHead>Платено на</TableHead>
                 <TableHead className="text-right">Действия</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredPayments.map((payment) => (
-                <TableRow key={payment.id} data-testid={`row-payment-${payment.id}`}>
-                  <TableCell className="font-medium">{payment.studentName}</TableCell>
-                  <TableCell>{payment.parentName}</TableCell>
-                  <TableCell>{payment.course}</TableCell>
-                  <TableCell>{payment.amount} лв</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={payment.isPaid ? "default" : "secondary"}
-                      data-testid={`badge-payment-status-${payment.id}`}
-                    >
-                      {payment.isPaid ? (
-                        <span className="flex items-center gap-1">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Платено
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1">
-                          <XCircle className="h-3 w-3" />
-                          Неплатено
-                        </span>
-                      )}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{formatDate(payment.paidAt)}</TableCell>
-                  <TableCell className="text-right">
-                    {!payment.isPaid && (
-                      <Button
-                        size="sm"
-                        onClick={() => handleMarkPaid(payment.id)}
-                        data-testid={`button-mark-paid-${payment.id}`}
-                      >
-                        Маркирай Платено
-                      </Button>
-                    )}
+              {filteredPayments.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center text-muted-foreground">
+                    Няма намерени плащания
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredPayments.map((payment) => (
+                  <TableRow key={payment.id} data-testid={`row-payment-${payment.id}`}>
+                    <TableCell className="font-medium">{payment.childName}</TableCell>
+                    <TableCell>{payment.courseName || "—"}</TableCell>
+                    <TableCell>{MONTHS[payment.month - 1]?.label}</TableCell>
+                    <TableCell>{payment.year}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{payment.amountBGN} лв</span>
+                        <span className="text-sm text-muted-foreground">{payment.amountEUR} €</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {PAYMENT_TYPES.find((t) => t.value === payment.paymentType)?.label}
+                    </TableCell>
+                    <TableCell>{formatDate(payment.paidAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(payment)}
+                          data-testid={`button-edit-payment-${payment.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(payment.id)}
+                          data-testid={`button-delete-payment-${payment.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {editingPayment ? "Редактирай Плащане" : "Добави Плащане"}
+            </DialogTitle>
+            <DialogDescription>
+              Въведете данните на плащането
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit}>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="child">Дете*</Label>
+                  <Popover
+                    open={childComboboxOpen}
+                    onOpenChange={(open) => {
+                      setChildComboboxOpen(open);
+                      if (!open) {
+                        setChildSearchTerm("");
+                      }
+                    }}
+                  >
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={childComboboxOpen}
+                        className="w-full justify-between"
+                        data-testid="select-child"
+                      >
+                        {formData.childId
+                          ? children.find((child) => child.id === formData.childId)
+                              ?.fullName
+                          : "Изберете дете..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[400px] p-0">
+                      <Command>
+                        <CommandInput
+                          placeholder="Търсене на дете..."
+                          value={childSearchTerm}
+                          onValueChange={setChildSearchTerm}
+                        />
+                        <CommandEmpty>Няма намерено дете.</CommandEmpty>
+                        <CommandGroup className="max-h-64 overflow-auto">
+                          {filteredChildren.map((child) => (
+                            <CommandItem
+                              key={child.id}
+                              value={child.fullName}
+                              onSelect={() => {
+                                setFormData({ ...formData, childId: child.id });
+                                setChildComboboxOpen(false);
+                                setChildSearchTerm("");
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.childId === child.id
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              {child.fullName}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div>
+                  <Label htmlFor="course">Курс (опционално)</Label>
+                  <Popover
+                    open={courseComboboxOpen}
+                    onOpenChange={(open) => {
+                      setCourseComboboxOpen(open);
+                      if (!open) {
+                        setCourseSearchTerm("");
+                      }
+                    }}
+                  >
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={courseComboboxOpen}
+                        className="w-full justify-between"
+                        data-testid="select-course"
+                      >
+                        {formData.courseId
+                          ? courses.find((course) => course.id === formData.courseId)
+                              ?.name
+                          : "Изберете курс..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[400px] p-0">
+                      <Command>
+                        <CommandInput
+                          placeholder="Търсене на курс..."
+                          value={courseSearchTerm}
+                          onValueChange={setCourseSearchTerm}
+                        />
+                        <CommandEmpty>Няма намерен курс.</CommandEmpty>
+                        <CommandGroup className="max-h-64 overflow-auto">
+                          <CommandItem
+                            value=""
+                            onSelect={() => {
+                              setFormData({ ...formData, courseId: "" });
+                              setCourseComboboxOpen(false);
+                              setCourseSearchTerm("");
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                !formData.courseId ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            (Без курс)
+                          </CommandItem>
+                          {filteredCourses.map((course) => (
+                            <CommandItem
+                              key={course.id}
+                              value={course.name}
+                              onSelect={() => {
+                                setFormData({ ...formData, courseId: course.id });
+                                setCourseComboboxOpen(false);
+                                setCourseSearchTerm("");
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.courseId === course.id
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              {course.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="month">Месец*</Label>
+                  <Select
+                    value={String(formData.month)}
+                    onValueChange={(value) =>
+                      setFormData({ ...formData, month: parseInt(value) })
+                    }
+                  >
+                    <SelectTrigger data-testid="select-month">
+                      <SelectValue placeholder="Изберете месец" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MONTHS.map((month) => (
+                        <SelectItem key={month.value} value={String(month.value)}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="year">Година*</Label>
+                  <Input
+                    id="year"
+                    type="number"
+                    value={formData.year}
+                    onChange={(e) =>
+                      setFormData({ ...formData, year: parseInt(e.target.value) })
+                    }
+                    min={2020}
+                    max={2100}
+                    required
+                    data-testid="input-year"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="amountBGN">Сума BGN*</Label>
+                  <Input
+                    id="amountBGN"
+                    type="number"
+                    step="0.01"
+                    value={formData.amountBGN}
+                    onChange={(e) =>
+                      setFormData({ ...formData, amountBGN: e.target.value })
+                    }
+                    placeholder="0.00"
+                    required
+                    data-testid="input-amount-bgn"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="amountEUR">Сума EUR*</Label>
+                  <Input
+                    id="amountEUR"
+                    type="number"
+                    step="0.01"
+                    value={formData.amountEUR}
+                    onChange={(e) =>
+                      setFormData({ ...formData, amountEUR: e.target.value })
+                    }
+                    placeholder="0.00"
+                    required
+                    data-testid="input-amount-eur"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="paymentType">Тип плащане*</Label>
+                  <Select
+                    value={formData.paymentType}
+                    onValueChange={(value: any) =>
+                      setFormData({ ...formData, paymentType: value })
+                    }
+                  >
+                    <SelectTrigger data-testid="select-payment-type">
+                      <SelectValue placeholder="Изберете тип" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PAYMENT_TYPES.map((type) => (
+                        <SelectItem key={type.value} value={type.value}>
+                          {type.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="paidAt">Дата на плащане*</Label>
+                  <Input
+                    id="paidAt"
+                    type="date"
+                    value={formData.paidAt}
+                    onChange={(e) =>
+                      setFormData({ ...formData, paidAt: e.target.value })
+                    }
+                    required
+                    data-testid="input-paid-at"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="notes">Бележки</Label>
+                <Input
+                  id="notes"
+                  value={formData.notes}
+                  onChange={(e) =>
+                    setFormData({ ...formData, notes: e.target.value })
+                  }
+                  placeholder="Допълнителни бележки..."
+                  data-testid="input-notes"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsDialogOpen(false);
+                    setEditingPayment(null);
+                    resetForm();
+                  }}
+                  data-testid="button-cancel"
+                >
+                  Откажи
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={createMutation.isPending || updateMutation.isPending}
+                  data-testid="button-submit"
+                >
+                  {editingPayment ? "Запази промените" : "Добави"}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -26,6 +26,7 @@ export const children = pgTable("children", {
   parentId: varchar("parent_id").notNull().references(() => parents.id, { onDelete: "cascade" }),
   fullName: text("full_name").notNull(),
   birthDate: date("birth_date").notNull(),
+  isTwin: boolean("is_twin").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -61,12 +62,15 @@ export const enrollments = pgTable("enrollments", {
 export const payments = pgTable("payments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   childId: varchar("child_id").notNull().references(() => children.id, { onDelete: "cascade" }),
-  courseId: varchar("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
+  courseId: varchar("course_id").references(() => courses.id, { onDelete: "cascade" }),
   month: integer("month").notNull(),
   year: integer("year").notNull(),
-  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  isPaid: boolean("is_paid").notNull().default(false),
-  paidAt: timestamp("paid_at"),
+  amountBGN: decimal("amount_bgn", { precision: 10, scale: 2 }).notNull(),
+  amountEUR: decimal("amount_eur", { precision: 10, scale: 2 }).notNull(),
+  paymentType: text("payment_type").notNull().$type<"monthly" | "quarterly" | "yearly" | "textbooks">(),
+  includesTextbooks: boolean("includes_textbooks").notNull().default(false),
+  paidAt: date("paid_at").notNull(),
+  notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -115,7 +119,6 @@ export const insertEnrollmentSchema = createInsertSchema(enrollments).omit({
 export const insertPaymentSchema = createInsertSchema(payments).omit({
   id: true,
   createdAt: true,
-  paidAt: true,
 });
 
 export const insertScheduleSchema = createInsertSchema(schedules).omit({
