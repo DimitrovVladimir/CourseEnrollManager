@@ -220,32 +220,32 @@ export default function Dashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Деца в часа</DialogTitle>
-            <DialogDescription>
-              {selectedClass && (
-                <div className="space-y-2 mt-2">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline">{selectedClass.courseName}</Badge>
-                    <span className="text-sm text-muted-foreground">
-                      {selectedClass.startTime} - {selectedClass.endTime}
-                    </span>
-                  </div>
-                  <div className="text-sm font-medium">{selectedClass.teacherName}</div>
-                </div>
-              )}
-            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            {selectedClass?.children.map((child, idx) => (
-              <div 
-                key={child.id} 
-                className="flex items-center gap-2 p-2 rounded hover-elevate"
-                data-testid={`child-${idx}`}
-              >
-                <Badge variant="secondary">{idx + 1}</Badge>
-                <span className="text-sm">{child.name}</span>
+          {selectedClass && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline">{selectedClass.courseName}</Badge>
+                  <span className="text-sm text-muted-foreground">
+                    {selectedClass.startTime} - {selectedClass.endTime}
+                  </span>
+                </div>
+                <div className="text-sm font-medium">{selectedClass.teacherName}</div>
               </div>
-            ))}
-          </div>
+              <div className="space-y-2">
+                {selectedClass.children.map((child, idx) => (
+                  <div 
+                    key={child.id} 
+                    className="flex items-center gap-2 p-2 rounded hover-elevate"
+                    data-testid={`child-${idx}`}
+                  >
+                    <Badge variant="secondary">{idx + 1}</Badge>
+                    <span className="text-sm">{child.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
