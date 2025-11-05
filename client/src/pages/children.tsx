@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Pencil, Trash2, GraduationCap } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, GraduationCap, Check, ChevronsUpDown } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -28,6 +28,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date-utils";
 
 export default function Children() {
@@ -36,6 +50,8 @@ export default function Children() {
   const [isEnrollmentDialogOpen, setIsEnrollmentDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedChild, setSelectedChild] = useState<any>(null);
+  const [parentComboboxOpen, setParentComboboxOpen] = useState(false);
+  const [parentSearchTerm, setParentSearchTerm] = useState("");
   const [formData, setFormData] = useState({
     fullName: "",
     birthDate: "",
@@ -115,6 +131,10 @@ export default function Children() {
 
   const filteredChildren = children.filter((child) =>
     child.fullName.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const filteredParents = parents.filter((parent) =>
+    parent.name.toLowerCase().includes(parentSearchTerm.toLowerCase())
   );
 
   const calculateAge = (birthDate: string) => {
@@ -288,22 +308,64 @@ export default function Children() {
               </div>
               <div>
                 <Label htmlFor="parent">Родител*</Label>
-                <Select
-                  value={formData.parentId}
-                  onValueChange={(value) => setFormData({ ...formData, parentId: value })}
-                  required
+                <Popover 
+                  open={parentComboboxOpen} 
+                  onOpenChange={(open) => {
+                    setParentComboboxOpen(open);
+                    if (!open) {
+                      setParentSearchTerm("");
+                    }
+                  }}
                 >
-                  <SelectTrigger data-testid="select-parent">
-                    <SelectValue placeholder="Изберете родител" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {parents.map((parent) => (
-                      <SelectItem key={parent.id} value={parent.id}>
-                        {parent.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={parentComboboxOpen}
+                      className="w-full justify-between"
+                      data-testid="select-parent"
+                    >
+                      {formData.parentId
+                        ? parents.find((parent) => parent.id === formData.parentId)?.name
+                        : "Изберете родител..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command shouldFilter={false}>
+                      <CommandInput 
+                        placeholder="Търсене на родител..." 
+                        value={parentSearchTerm}
+                        onValueChange={setParentSearchTerm}
+                      />
+                      <CommandList>
+                        <CommandEmpty>Не е намерен родител.</CommandEmpty>
+                        <CommandGroup>
+                          {filteredParents.map((parent) => (
+                            <CommandItem
+                              key={parent.id}
+                              value={parent.name}
+                              onSelect={() => {
+                                setFormData({ ...formData, parentId: parent.id });
+                                setParentComboboxOpen(false);
+                                setParentSearchTerm("");
+                              }}
+                              data-testid={`option-parent-${parent.id}`}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.parentId === parent.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {parent.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
             <DialogFooter className="mt-6">
