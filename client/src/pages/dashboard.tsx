@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useState } from "react";
 
 const DAYS_OF_WEEK = [
@@ -47,6 +48,7 @@ interface ClassGroup {
 
 export default function Dashboard() {
   const [selectedTeacher, setSelectedTeacher] = useState<string>("all");
+  const [selectedClass, setSelectedClass] = useState<ClassGroup | null>(null);
 
   const { data: schedules = [], isLoading } = useQuery<ScheduleItem[]>({
     queryKey: ["/api/schedules"],
@@ -184,24 +186,17 @@ export default function Dashboard() {
                             {classes.map((classGroup, idx) => (
                               <Card 
                                 key={idx} 
-                                className="hover-elevate p-2"
+                                className="hover-elevate active-elevate-2 p-2 cursor-pointer"
                                 data-testid={`class-${day.value}-${timeSlot}-${idx}`}
+                                onClick={() => setSelectedClass(classGroup)}
                               >
                                 <div className="space-y-1">
-                                  <div className="flex items-center justify-between gap-1">
-                                    <Badge variant="outline" className="text-xs">
-                                      {classGroup.courseName}
-                                    </Badge>
-                                    <span className="text-xs text-muted-foreground">
-                                      {classGroup.endTime}
-                                    </span>
-                                  </div>
+                                  <Badge variant="outline" className="text-xs">
+                                    {classGroup.courseName}
+                                  </Badge>
                                   <div className="text-xs font-medium text-muted-foreground truncate">
                                     {classGroup.teacherName}
                                   </div>
-                                  <Badge variant="secondary" className="text-xs">
-                                    {classGroup.children.length} {classGroup.children.length === 1 ? 'дете' : 'деца'}
-                                  </Badge>
                                 </div>
                               </Card>
                             ))}
@@ -220,6 +215,39 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      <Dialog open={!!selectedClass} onOpenChange={(open) => !open && setSelectedClass(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Деца в часа</DialogTitle>
+            <DialogDescription>
+              {selectedClass && (
+                <div className="space-y-2 mt-2">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">{selectedClass.courseName}</Badge>
+                    <span className="text-sm text-muted-foreground">
+                      {selectedClass.startTime} - {selectedClass.endTime}
+                    </span>
+                  </div>
+                  <div className="text-sm font-medium">{selectedClass.teacherName}</div>
+                </div>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            {selectedClass?.children.map((child, idx) => (
+              <div 
+                key={child.id} 
+                className="flex items-center gap-2 p-2 rounded hover-elevate"
+                data-testid={`child-${idx}`}
+              >
+                <Badge variant="secondary">{idx + 1}</Badge>
+                <span className="text-sm">{child.name}</span>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
