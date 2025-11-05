@@ -164,10 +164,40 @@ export default function Schedule() {
     createScheduleMutation.mutate(formData);
   };
 
+  // Group schedules by time, teacher, and course
+  const groupSchedulesByClass = (schedules: any[]) => {
+    const groups = new Map<string, any>();
+    
+    schedules.forEach((schedule) => {
+      const key = `${schedule.dayOfWeek}-${schedule.startTime}-${schedule.endTime}-${schedule.teacherId}-${schedule.courseId}`;
+      
+      if (!groups.has(key)) {
+        groups.set(key, {
+          id: key,
+          dayOfWeek: schedule.dayOfWeek,
+          startTime: schedule.startTime,
+          endTime: schedule.endTime,
+          teacherId: schedule.teacherId,
+          teacherName: schedule.teacherName,
+          courseId: schedule.courseId,
+          courseName: schedule.courseName,
+          children: [],
+        });
+      }
+      
+      groups.get(key)!.children.push({
+        id: schedule.childId,
+        name: schedule.childName,
+      });
+    });
+    
+    return Array.from(groups.values());
+  };
+
   const groupedSchedules = DAYS_OF_WEEK.map((day) => ({
     day: day.label,
     dayValue: day.value,
-    items: filteredSchedules.filter((s) => s.dayOfWeek === day.value),
+    items: groupSchedulesByClass(filteredSchedules.filter((s) => s.dayOfWeek === day.value)),
   }));
 
   return (
@@ -213,7 +243,7 @@ export default function Schedule() {
                 <Calendar className="h-5 w-5" />
                 {group.day}
                 <Badge variant="secondary" className="ml-2">
-                  {group.items.length} {group.items.length === 1 ? "час" : "часа"}
+                  {group.items.length} {group.items.length === 1 ? "група" : "групи"}
                 </Badge>
               </CardTitle>
             </CardHeader>
@@ -225,7 +255,7 @@ export default function Schedule() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Час</TableHead>
-                      <TableHead>Дете</TableHead>
+                      <TableHead>Деца</TableHead>
                       <TableHead>Преподавател</TableHead>
                       <TableHead>Курс</TableHead>
                     </TableRow>
@@ -233,18 +263,26 @@ export default function Schedule() {
                   <TableBody>
                     {group.items
                       .sort((a, b) => a.startTime.localeCompare(b.startTime))
-                      .map((schedule) => (
-                        <TableRow key={schedule.id} data-testid={`row-schedule-${schedule.id}`}>
+                      .map((classGroup) => (
+                        <TableRow key={classGroup.id} data-testid={`row-schedule-${classGroup.id}`}>
                           <TableCell className="font-medium">
                             <div className="flex items-center gap-2">
                               <Clock className="h-4 w-4 text-muted-foreground" />
-                              {schedule.startTime} - {schedule.endTime}
+                              {classGroup.startTime} - {classGroup.endTime}
                             </div>
                           </TableCell>
-                          <TableCell>{schedule.childName}</TableCell>
-                          <TableCell>{schedule.teacherName}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">{schedule.courseName}</Badge>
+                            <div className="flex flex-wrap gap-1">
+                              {classGroup.children.map((child: any, index: number) => (
+                                <Badge key={child.id} variant="secondary">
+                                  {index + 1}. {child.name}
+                                </Badge>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell>{classGroup.teacherName}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{classGroup.courseName}</Badge>
                           </TableCell>
                         </TableRow>
                       ))}
