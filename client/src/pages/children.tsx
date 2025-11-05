@@ -52,6 +52,10 @@ export default function Children() {
   const [selectedChild, setSelectedChild] = useState<any>(null);
   const [parentComboboxOpen, setParentComboboxOpen] = useState(false);
   const [parentSearchTerm, setParentSearchTerm] = useState("");
+  const [childComboboxOpen, setChildComboboxOpen] = useState(false);
+  const [childSearchTerm, setChildSearchTerm] = useState("");
+  const [courseComboboxOpen, setCourseComboboxOpen] = useState(false);
+  const [courseSearchTerm, setCourseSearchTerm] = useState("");
   const [formData, setFormData] = useState({
     fullName: "",
     birthDate: "",
@@ -135,6 +139,14 @@ export default function Children() {
 
   const filteredParents = parents.filter((parent) =>
     parent.name.toLowerCase().includes(parentSearchTerm.toLowerCase())
+  );
+
+  const filteredChildrenForEnrollment = children.filter((child) =>
+    child.fullName.toLowerCase().includes(childSearchTerm.toLowerCase())
+  );
+
+  const filteredCourses = courses.filter((course) =>
+    course.name.toLowerCase().includes(courseSearchTerm.toLowerCase())
   );
 
   const calculateAge = (birthDate: string) => {
@@ -397,41 +409,125 @@ export default function Children() {
             <div className="space-y-4">
               <div>
                 <Label htmlFor="child">Дете*</Label>
-                <Select
-                  value={enrollmentFormData.childId}
-                  onValueChange={(value) => setEnrollmentFormData({ ...enrollmentFormData, childId: value })}
-                  required
+                <Popover 
+                  open={childComboboxOpen} 
+                  onOpenChange={(open) => {
+                    setChildComboboxOpen(open);
+                    if (!open) {
+                      setChildSearchTerm("");
+                    }
+                  }}
                 >
-                  <SelectTrigger data-testid="select-enrollment-child">
-                    <SelectValue placeholder="Изберете дете" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {children.map((child) => (
-                      <SelectItem key={child.id} value={child.id}>
-                        {child.fullName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={childComboboxOpen}
+                      className="w-full justify-between"
+                      data-testid="select-enrollment-child"
+                    >
+                      {enrollmentFormData.childId
+                        ? children.find((child) => child.id === enrollmentFormData.childId)?.fullName
+                        : "Изберете дете..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command shouldFilter={false}>
+                      <CommandInput 
+                        placeholder="Търсене на дете..." 
+                        value={childSearchTerm}
+                        onValueChange={setChildSearchTerm}
+                      />
+                      <CommandList>
+                        <CommandEmpty>Не е намерено дете.</CommandEmpty>
+                        <CommandGroup>
+                          {filteredChildrenForEnrollment.map((child) => (
+                            <CommandItem
+                              key={child.id}
+                              value={child.fullName}
+                              onSelect={() => {
+                                setEnrollmentFormData({ ...enrollmentFormData, childId: child.id });
+                                setChildComboboxOpen(false);
+                                setChildSearchTerm("");
+                              }}
+                              data-testid={`option-enrollment-child-${child.id}`}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  enrollmentFormData.childId === child.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {child.fullName}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
               <div>
                 <Label htmlFor="course">Курс*</Label>
-                <Select
-                  value={enrollmentFormData.courseId}
-                  onValueChange={(value) => setEnrollmentFormData({ ...enrollmentFormData, courseId: value })}
-                  required
+                <Popover 
+                  open={courseComboboxOpen} 
+                  onOpenChange={(open) => {
+                    setCourseComboboxOpen(open);
+                    if (!open) {
+                      setCourseSearchTerm("");
+                    }
+                  }}
                 >
-                  <SelectTrigger data-testid="select-enrollment-course">
-                    <SelectValue placeholder="Изберете курс" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courses.map((course) => (
-                      <SelectItem key={course.id} value={course.id}>
-                        {course.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={courseComboboxOpen}
+                      className="w-full justify-between"
+                      data-testid="select-enrollment-course"
+                    >
+                      {enrollmentFormData.courseId
+                        ? courses.find((course) => course.id === enrollmentFormData.courseId)?.name
+                        : "Изберете курс..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command shouldFilter={false}>
+                      <CommandInput 
+                        placeholder="Търсене на курс..." 
+                        value={courseSearchTerm}
+                        onValueChange={setCourseSearchTerm}
+                      />
+                      <CommandList>
+                        <CommandEmpty>Не е намерен курс.</CommandEmpty>
+                        <CommandGroup>
+                          {filteredCourses.map((course) => (
+                            <CommandItem
+                              key={course.id}
+                              value={course.name}
+                              onSelect={() => {
+                                setEnrollmentFormData({ ...enrollmentFormData, courseId: course.id });
+                                setCourseComboboxOpen(false);
+                                setCourseSearchTerm("");
+                              }}
+                              data-testid={`option-enrollment-course-${course.id}`}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  enrollmentFormData.courseId === course.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {course.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
               <div>
                 <Label htmlFor="teacher">Преподавател*</Label>
