@@ -524,6 +524,7 @@ export default function Schedule() {
                   value={formData.startTime}
                   onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
                   required
+                  step="60"
                   data-testid="input-schedule-start-time"
                 />
               </div>
@@ -536,6 +537,7 @@ export default function Schedule() {
                   value={formData.endTime}
                   onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
                   required
+                  step="60"
                   data-testid="input-schedule-end-time"
                 />
               </div>
