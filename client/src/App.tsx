@@ -14,6 +14,7 @@ import Courses from "@/pages/courses";
 import Payments from "@/pages/payments";
 import Reports from "@/pages/reports";
 import Users from "@/pages/users";
+import Schedule from "@/pages/schedule";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
 
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/children" component={Children} />
       <Route path="/teachers" component={Teachers} />
       <Route path="/courses" component={Courses} />
+      <Route path="/schedule" component={Schedule} />
       <Route path="/payments" component={Payments} />
       <Route path="/reports" component={Reports} />
       <Route path="/users" component={Users} />

@@ -70,6 +70,13 @@ Preferred communication style: Simple, everyday language.
 - User management endpoints (Admin only):
   - POST /api/users - Create new user (admin or teacher)
   - GET /api/users - List all users
+- Data management endpoints:
+  - GET /api/children - List all children
+  - GET /api/teachers - List all teachers
+  - GET /api/courses - List all courses
+  - GET /api/schedules - List all schedules with joined child, teacher, and course data
+  - POST /api/schedules - Create new schedule entry
+  - DELETE /api/schedules/:id - Delete schedule entry
 - Protected routes using requireAuth and requireAdmin middleware
 - Consistent error handling with appropriate HTTP status codes
 - Duplicate username detection with 409 Conflict response
@@ -99,6 +106,7 @@ Preferred communication style: Simple, everyday language.
   - **courseTeachers**: Junction table for teacher-course assignments
   - **enrollments**: Student course enrollments with status tracking (active/completed), start dates (startedAt), completion dates (completedAt), and enrollment timestamps (enrolledAt)
   - **payments**: Payment tracking for enrollments (implied from UI)
+  - **schedules**: Weekly schedule entries linking child, teacher, course with day of week (1-7) and time slots (startTime, endTime)
 
 **Schema Design Patterns**
 - UUID primary keys using gen_random_uuid()

@@ -1,0 +1,517 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Plus, Calendar, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+
+const DAYS_OF_WEEK = [
+  { value: 1, label: "Понеделник" },
+  { value: 2, label: "Вторник" },
+  { value: 3, label: "Сряда" },
+  { value: 4, label: "Четвъртък" },
+  { value: 5, label: "Петък" },
+  { value: 6, label: "Събота" },
+  { value: 7, label: "Неделя" },
+];
+
+export default function Schedule() {
+  const { toast } = useToast();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<number | "all">("all");
+  const [childComboboxOpen, setChildComboboxOpen] = useState(false);
+  const [childSearchTerm, setChildSearchTerm] = useState("");
+  const [teacherComboboxOpen, setTeacherComboboxOpen] = useState(false);
+  const [teacherSearchTerm, setTeacherSearchTerm] = useState("");
+  const [courseComboboxOpen, setCourseComboboxOpen] = useState(false);
+  const [courseSearchTerm, setCourseSearchTerm] = useState("");
+  const [formData, setFormData] = useState({
+    childId: "",
+    teacherId: "",
+    courseId: "",
+    dayOfWeek: "",
+    startTime: "",
+    endTime: "",
+  });
+
+  const { data: schedules = [], isLoading: schedulesLoading } = useQuery<any[]>({
+    queryKey: ["/api/schedules"],
+  });
+
+  const { data: childrenData = [] } = useQuery<any[]>({
+    queryKey: ["/api/children"],
+  });
+
+  const { data: teachersData = [] } = useQuery<any[]>({
+    queryKey: ["/api/teachers"],
+  });
+
+  const { data: coursesData = [] } = useQuery<any[]>({
+    queryKey: ["/api/courses"],
+  });
+
+  const children = childrenData;
+  const teachers = teachersData;
+  const courses = coursesData;
+
+  const createScheduleMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest("POST", "/api/schedules", {
+        childId: data.childId,
+        teacherId: data.teacherId,
+        courseId: data.courseId,
+        dayOfWeek: parseInt(data.dayOfWeek),
+        startTime: data.startTime,
+        endTime: data.endTime,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/schedules"] });
+      toast({
+        title: "Успех",
+        description: "Записът в графика беше добавен успешно",
+      });
+      setIsDialogOpen(false);
+      setFormData({
+        childId: "",
+        teacherId: "",
+        courseId: "",
+        dayOfWeek: "",
+        startTime: "",
+        endTime: "",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Неуспешно добавяне в графика",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const filteredChildren = children.filter((child) =>
+    child.fullName.toLowerCase().includes(childSearchTerm.toLowerCase())
+  );
+
+  const filteredTeachers = teachers.filter((teacher) =>
+    teacher.name.toLowerCase().includes(teacherSearchTerm.toLowerCase())
+  );
+
+  const filteredCourses = courses.filter((course) =>
+    course.name.toLowerCase().includes(courseSearchTerm.toLowerCase())
+  );
+
+  const filteredSchedules =
+    selectedDay === "all"
+      ? schedules
+      : schedules.filter((s) => s.dayOfWeek === selectedDay);
+
+  const getDayLabel = (dayValue: number) => {
+    return DAYS_OF_WEEK.find((d) => d.value === dayValue)?.label || "";
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createScheduleMutation.mutate(formData);
+  };
+
+  const groupedSchedules = DAYS_OF_WEEK.map((day) => ({
+    day: day.label,
+    dayValue: day.value,
+    items: filteredSchedules.filter((s) => s.dayOfWeek === day.value),
+  }));
+
+  return (
+    <div className="p-8 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">График</h1>
+          <p className="text-muted-foreground mt-2">
+            Седмичен график на учениците и преподавателите
+          </p>
+        </div>
+        <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-schedule">
+          <Plus className="mr-2 h-4 w-4" />
+          Добави в График
+        </Button>
+      </div>
+
+      <div className="flex gap-4 items-center">
+        <Label htmlFor="day-filter">Филтър по ден:</Label>
+        <Select
+          value={selectedDay.toString()}
+          onValueChange={(value) => setSelectedDay(value === "all" ? "all" : parseInt(value))}
+        >
+          <SelectTrigger className="w-[200px]" data-testid="select-day-filter">
+            <SelectValue placeholder="Всички дни" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Всички дни</SelectItem>
+            {DAYS_OF_WEEK.map((day) => (
+              <SelectItem key={day.value} value={day.value.toString()}>
+                {day.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-6">
+        {groupedSchedules.map((group) => (
+          <Card key={group.dayValue}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                {group.day}
+                <Badge variant="secondary" className="ml-2">
+                  {group.items.length} {group.items.length === 1 ? "час" : "часа"}
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {group.items.length === 0 ? (
+                <p className="text-muted-foreground text-sm">Няма записи за този ден</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Час</TableHead>
+                      <TableHead>Дете</TableHead>
+                      <TableHead>Преподавател</TableHead>
+                      <TableHead>Курс</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {group.items
+                      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                      .map((schedule) => (
+                        <TableRow key={schedule.id} data-testid={`row-schedule-${schedule.id}`}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-2">
+                              <Clock className="h-4 w-4 text-muted-foreground" />
+                              {schedule.startTime} - {schedule.endTime}
+                            </div>
+                          </TableCell>
+                          <TableCell>{schedule.childName}</TableCell>
+                          <TableCell>{schedule.teacherName}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{schedule.courseName}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Добави в График</DialogTitle>
+            <DialogDescription>
+              Добавете нов запис в седмичния график
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit}>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="child">Дете*</Label>
+                <Popover
+                  open={childComboboxOpen}
+                  onOpenChange={(open) => {
+                    setChildComboboxOpen(open);
+                    if (!open) {
+                      setChildSearchTerm("");
+                    }
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={childComboboxOpen}
+                      className="w-full justify-between"
+                      data-testid="select-schedule-child"
+                    >
+                      {formData.childId
+                        ? children.find((child) => child.id === formData.childId)?.fullName
+                        : "Изберете дете..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command shouldFilter={false}>
+                      <CommandInput
+                        placeholder="Търсене на дете..."
+                        value={childSearchTerm}
+                        onValueChange={setChildSearchTerm}
+                      />
+                      <CommandList>
+                        <CommandEmpty>Не е намерено дете.</CommandEmpty>
+                        <CommandGroup>
+                          {filteredChildren.map((child) => (
+                            <CommandItem
+                              key={child.id}
+                              value={child.fullName}
+                              onSelect={() => {
+                                setFormData({ ...formData, childId: child.id });
+                                setChildComboboxOpen(false);
+                                setChildSearchTerm("");
+                              }}
+                              data-testid={`option-schedule-child-${child.id}`}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.childId === child.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {child.fullName}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div>
+                <Label htmlFor="teacher">Преподавател*</Label>
+                <Popover
+                  open={teacherComboboxOpen}
+                  onOpenChange={(open) => {
+                    setTeacherComboboxOpen(open);
+                    if (!open) {
+                      setTeacherSearchTerm("");
+                    }
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={teacherComboboxOpen}
+                      className="w-full justify-between"
+                      data-testid="select-schedule-teacher"
+                    >
+                      {formData.teacherId
+                        ? teachers.find((teacher) => teacher.id === formData.teacherId)?.name
+                        : "Изберете преподавател..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command shouldFilter={false}>
+                      <CommandInput
+                        placeholder="Търсене на преподавател..."
+                        value={teacherSearchTerm}
+                        onValueChange={setTeacherSearchTerm}
+                      />
+                      <CommandList>
+                        <CommandEmpty>Не е намерен преподавател.</CommandEmpty>
+                        <CommandGroup>
+                          {filteredTeachers.map((teacher) => (
+                            <CommandItem
+                              key={teacher.id}
+                              value={teacher.name}
+                              onSelect={() => {
+                                setFormData({ ...formData, teacherId: teacher.id });
+                                setTeacherComboboxOpen(false);
+                                setTeacherSearchTerm("");
+                              }}
+                              data-testid={`option-schedule-teacher-${teacher.id}`}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.teacherId === teacher.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {teacher.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div>
+                <Label htmlFor="course">Курс*</Label>
+                <Popover
+                  open={courseComboboxOpen}
+                  onOpenChange={(open) => {
+                    setCourseComboboxOpen(open);
+                    if (!open) {
+                      setCourseSearchTerm("");
+                    }
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={courseComboboxOpen}
+                      className="w-full justify-between"
+                      data-testid="select-schedule-course"
+                    >
+                      {formData.courseId
+                        ? courses.find((course) => course.id === formData.courseId)?.name
+                        : "Изберете курс..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0" align="start">
+                    <Command shouldFilter={false}>
+                      <CommandInput
+                        placeholder="Търсене на курс..."
+                        value={courseSearchTerm}
+                        onValueChange={setCourseSearchTerm}
+                      />
+                      <CommandList>
+                        <CommandEmpty>Не е намерен курс.</CommandEmpty>
+                        <CommandGroup>
+                          {filteredCourses.map((course) => (
+                            <CommandItem
+                              key={course.id}
+                              value={course.name}
+                              onSelect={() => {
+                                setFormData({ ...formData, courseId: course.id });
+                                setCourseComboboxOpen(false);
+                                setCourseSearchTerm("");
+                              }}
+                              data-testid={`option-schedule-course-${course.id}`}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.courseId === course.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {course.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div>
+                <Label htmlFor="dayOfWeek">Ден от седмицата*</Label>
+                <Select
+                  value={formData.dayOfWeek}
+                  onValueChange={(value) => setFormData({ ...formData, dayOfWeek: value })}
+                  required
+                >
+                  <SelectTrigger data-testid="select-schedule-day">
+                    <SelectValue placeholder="Изберете ден" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DAYS_OF_WEEK.map((day) => (
+                      <SelectItem key={day.value} value={day.value.toString()}>
+                        {day.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="startTime">Час на започване*</Label>
+                <Input
+                  id="startTime"
+                  type="time"
+                  value={formData.startTime}
+                  onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                  required
+                  data-testid="input-schedule-start-time"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="endTime">Час на приключване*</Label>
+                <Input
+                  id="endTime"
+                  type="time"
+                  value={formData.endTime}
+                  onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                  required
+                  data-testid="input-schedule-end-time"
+                />
+              </div>
+            </div>
+            <DialogFooter className="mt-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsDialogOpen(false)}
+                data-testid="button-cancel-schedule"
+              >
+                Отказ
+              </Button>
+              <Button type="submit" data-testid="button-save-schedule">
+                Запази
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

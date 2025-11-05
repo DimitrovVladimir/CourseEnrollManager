@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword } from "./auth";
 import { db } from "./db";
-import { users } from "@shared/schema";
-import { insertUserSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -119,6 +119,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // All other routes require authentication
   app.use("/api/*", requireAuth);
+
+  // Children routes
+  app.get("/api/children", async (req, res) => {
+    try {
+      const allChildren = await db
+        .select({
+          id: children.id,
+          fullName: children.fullName,
+          birthDate: children.birthDate,
+          parentId: children.parentId,
+          createdAt: children.createdAt,
+        })
+        .from(children);
+
+      res.json(allChildren);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на деца" });
+    }
+  });
+
+  // Teachers routes
+  app.get("/api/teachers", async (req, res) => {
+    try {
+      const allTeachers = await db
+        .select({
+          id: teachers.id,
+          name: teachers.name,
+          createdAt: teachers.createdAt,
+        })
+        .from(teachers);
+
+      res.json(allTeachers);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на преподаватели" });
+    }
+  });
+
+  // Courses routes
+  app.get("/api/courses", async (req, res) => {
+    try {
+      const allCourses = await db
+        .select({
+          id: courses.id,
+          name: courses.name,
+          monthlyFee: courses.monthlyFee,
+          createdAt: courses.createdAt,
+        })
+        .from(courses);
+
+      res.json(allCourses);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на курсове" });
+    }
+  });
+
+  // Schedule routes
+  app.get("/api/schedules", async (req, res) => {
+    try {
+      const allSchedules = await db
+        .select({
+          id: schedules.id,
+          childId: schedules.childId,
+          childName: children.fullName,
+          teacherId: schedules.teacherId,
+          teacherName: teachers.name,
+          courseId: schedules.courseId,
+          courseName: courses.name,
+          dayOfWeek: schedules.dayOfWeek,
+          startTime: schedules.startTime,
+          endTime: schedules.endTime,
+          createdAt: schedules.createdAt,
+        })
+        .from(schedules)
+        .leftJoin(children, eq(schedules.childId, children.id))
+        .leftJoin(teachers, eq(schedules.teacherId, teachers.id))
+        .leftJoin(courses, eq(schedules.courseId, courses.id));
+
+      res.json(allSchedules);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на график" });
+    }
+  });
+
+  app.post("/api/schedules", async (req, res) => {
+    try {
+      const validatedData = insertScheduleSchema.parse(req.body);
+      
+      const [newSchedule] = await db
+        .insert(schedules)
+        .values(validatedData)
+        .returning();
+
+      res.json(newSchedule);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на запис в график" });
+    }
+  });
+
+  app.delete("/api/schedules/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(schedules)
+        .where(eq(schedules.id, id));
+
+      res.json({ message: "Записът е изтрит успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на запис" });
+    }
+  });
 
   const httpServer = createServer(app);
 
