@@ -52,6 +52,7 @@ import {
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { TimePicker } from "@/components/ui/time-picker";
 
 const DAYS_OF_WEEK = [
   { value: 1, label: "Понеделник" },
@@ -518,12 +519,10 @@ export default function Schedule() {
 
               <div>
                 <Label htmlFor="startTime">Час на започване*</Label>
-                <Input
+                <TimePicker
                   id="startTime"
-                  type="time"
-                  lang="bg"
                   value={formData.startTime}
-                  onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                  onChange={(value) => setFormData({ ...formData, startTime: value })}
                   required
                   data-testid="input-schedule-start-time"
                 />
@@ -531,12 +530,10 @@ export default function Schedule() {
 
               <div>
                 <Label htmlFor="endTime">Час на приключване*</Label>
-                <Input
+                <TimePicker
                   id="endTime"
-                  type="time"
-                  lang="bg"
                   value={formData.endTime}
-                  onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                  onChange={(value) => setFormData({ ...formData, endTime: value })}
                   required
                   data-testid="input-schedule-end-time"
                 />
