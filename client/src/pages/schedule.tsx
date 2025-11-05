@@ -262,7 +262,13 @@ export default function Schedule() {
                   </TableHeader>
                   <TableBody>
                     {group.items
-                      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                      .sort((a, b) => {
+                        // First sort by teacher name
+                        const teacherCompare = a.teacherName.localeCompare(b.teacherName, 'bg');
+                        if (teacherCompare !== 0) return teacherCompare;
+                        // Then by time
+                        return a.startTime.localeCompare(b.startTime);
+                      })
                       .map((classGroup) => (
                         <TableRow key={classGroup.id} data-testid={`row-schedule-${classGroup.id}`}>
                           <TableCell className="font-medium">
