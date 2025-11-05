@@ -124,126 +124,102 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold" data-testid="text-dashboard-title">Табло</h1>
-          <p className="text-muted-foreground mt-2">
-            Визуализация на седмичния график
-          </p>
+          <h1 className="text-2xl font-bold" data-testid="text-dashboard-title">Седмичен график</h1>
         </div>
-        <div className="flex items-center gap-4">
-          <Select
-            value={selectedTeacher}
-            onValueChange={setSelectedTeacher}
-          >
-            <SelectTrigger className="w-[200px]" data-testid="select-teacher-filter">
-              <SelectValue placeholder="Всички преподаватели" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Всички преподаватели</SelectItem>
-              {uniqueTeachers.map((teacher) => (
-                <SelectItem key={teacher.id} value={teacher.id}>
-                  {teacher.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <Select
+          value={selectedTeacher}
+          onValueChange={setSelectedTeacher}
+        >
+          <SelectTrigger className="w-[180px]" data-testid="select-teacher-filter">
+            <SelectValue placeholder="Преподавател" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Всички</SelectItem>
+            {uniqueTeachers.map((teacher) => (
+              <SelectItem key={teacher.id} value={teacher.id}>
+                {teacher.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Седмичен график
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <div className="min-w-[1200px]">
-              {/* Header row with days */}
-              <div className="grid grid-cols-8 gap-2 mb-4">
-                <div className="font-semibold text-sm text-muted-foreground p-2">Час</div>
-                {DAYS_OF_WEEK.map(day => (
-                  <div key={day.value} className="font-semibold text-sm text-center p-2 bg-muted rounded-md">
-                    {day.label}
-                  </div>
-                ))}
+      <div className="overflow-x-auto">
+        <div className="min-w-[1000px]">
+          {/* Header row with days - sticky */}
+          <div className="grid grid-cols-8 gap-2 mb-3 sticky top-0 bg-background z-10 pb-2">
+            <div className="font-semibold text-sm text-muted-foreground px-2 py-1">Час</div>
+            {DAYS_OF_WEEK.map(day => (
+              <div key={day.value} className="font-semibold text-sm text-center px-2 py-1 bg-muted rounded">
+                {day.label}
               </div>
-
-              {/* Time slots */}
-              <div className="space-y-2">
-                {TIME_SLOTS.map(timeSlot => {
-                  // Check if this time slot has any classes
-                  const hasClasses = DAYS_OF_WEEK.some(day => 
-                    weeklyGrid[day.value][timeSlot]?.length > 0
-                  );
-                  
-                  if (!hasClasses) return null;
-
-                  return (
-                    <div key={timeSlot} className="grid grid-cols-8 gap-2">
-                      <div className="font-medium text-sm p-2 flex items-center text-muted-foreground">
-                        {timeSlot}
-                      </div>
-                      {DAYS_OF_WEEK.map(day => {
-                        const classes = weeklyGrid[day.value][timeSlot] || [];
-                        
-                        return (
-                          <div key={day.value} className="min-h-[60px]">
-                            {classes.length > 0 ? (
-                              <div className="space-y-1">
-                                {classes.map((classGroup, idx) => (
-                                  <Card 
-                                    key={idx} 
-                                    className="hover-elevate p-2"
-                                    data-testid={`class-${day.value}-${timeSlot}-${idx}`}
-                                  >
-                                    <div className="space-y-1">
-                                      <div className="flex items-center justify-between gap-1">
-                                        <Badge variant="outline" className="text-xs">
-                                          {classGroup.courseName}
-                                        </Badge>
-                                        <span className="text-xs text-muted-foreground">
-                                          {classGroup.endTime}
-                                        </span>
-                                      </div>
-                                      <div className="text-xs font-medium text-muted-foreground">
-                                        {classGroup.teacherName}
-                                      </div>
-                                      <div className="flex flex-wrap gap-1">
-                                        {classGroup.children.slice(0, 3).map((child, childIdx) => (
-                                          <Badge key={child.id} variant="secondary" className="text-xs">
-                                            {childIdx + 1}. {child.name}
-                                          </Badge>
-                                        ))}
-                                        {classGroup.children.length > 3 && (
-                                          <Badge variant="secondary" className="text-xs">
-                                            +{classGroup.children.length - 3}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </Card>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="h-full flex items-center justify-center text-muted-foreground/20">
-                                -
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            ))}
           </div>
-        </CardContent>
-      </Card>
+
+          {/* Time slots */}
+          <div className="space-y-2">
+            {TIME_SLOTS.map(timeSlot => {
+              // Check if this time slot has any classes
+              const hasClasses = DAYS_OF_WEEK.some(day => 
+                weeklyGrid[day.value][timeSlot]?.length > 0
+              );
+              
+              if (!hasClasses) return null;
+
+              return (
+                <div key={timeSlot} className="grid grid-cols-8 gap-2">
+                  <div className="font-medium text-sm px-2 py-1 flex items-center text-muted-foreground">
+                    {timeSlot}
+                  </div>
+                  {DAYS_OF_WEEK.map(day => {
+                    const classes = weeklyGrid[day.value][timeSlot] || [];
+                    
+                    return (
+                      <div key={day.value} className="min-h-[60px]">
+                        {classes.length > 0 ? (
+                          <div className="space-y-1.5">
+                            {classes.map((classGroup, idx) => (
+                              <Card 
+                                key={idx} 
+                                className="hover-elevate p-2"
+                                data-testid={`class-${day.value}-${timeSlot}-${idx}`}
+                              >
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between gap-1">
+                                    <Badge variant="outline" className="text-xs">
+                                      {classGroup.courseName}
+                                    </Badge>
+                                    <span className="text-xs text-muted-foreground">
+                                      {classGroup.endTime}
+                                    </span>
+                                  </div>
+                                  <div className="text-xs font-medium text-muted-foreground truncate">
+                                    {classGroup.teacherName}
+                                  </div>
+                                  <Badge variant="secondary" className="text-xs">
+                                    {classGroup.children.length} {classGroup.children.length === 1 ? 'дете' : 'деца'}
+                                  </Badge>
+                                </div>
+                              </Card>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="h-full flex items-center justify-center text-muted-foreground/20">
+                            -
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
