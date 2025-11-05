@@ -196,7 +196,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .leftJoin(teachers, eq(schedules.teacherId, teachers.id))
         .leftJoin(courses, eq(schedules.courseId, courses.id));
 
-      res.json(allSchedules);
+      // Format times to HH:MM (remove seconds)
+      const formattedSchedules = allSchedules.map(schedule => ({
+        ...schedule,
+        startTime: schedule.startTime?.substring(0, 5) || schedule.startTime,
+        endTime: schedule.endTime?.substring(0, 5) || schedule.endTime,
+      }));
+
+      res.json(formattedSchedules);
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при зареждане на график" });
     }
