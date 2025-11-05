@@ -172,14 +172,22 @@ export default function Payments() {
           } else if (courseCount >= 3) {
             bgn = PRICING.twin3Courses.bgn;
             eur = PRICING.twin3Courses.eur;
+          } else {
+            // No enrollments, use base price
+            bgn = PRICING.monthly.bgn;
+            eur = PRICING.monthly.eur;
           }
         } else {
           if (courseCount >= 3) {
             bgn = PRICING.threeCourses.bgn;
             eur = PRICING.threeCourses.eur;
-          } else {
+          } else if (courseCount > 0) {
             bgn = PRICING.monthly.bgn * courseCount;
             eur = PRICING.monthly.eur * courseCount;
+          } else {
+            // No enrollments, use base price
+            bgn = PRICING.monthly.bgn;
+            eur = PRICING.monthly.eur;
           }
         }
       }

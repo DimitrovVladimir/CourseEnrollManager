@@ -71,9 +71,20 @@ Preferred communication style: Simple, everyday language.
   - POST /api/users - Create new user (admin or teacher)
   - GET /api/users - List all users
 - Data management endpoints:
-  - GET /api/children - List all children
+  - GET /api/children - List all children (includes isTwin field)
+  - POST /api/children - Create new child
+  - PATCH /api/children/:id - Update child
+  - DELETE /api/children/:id - Delete child
   - GET /api/teachers - List all teachers
   - GET /api/courses - List all courses
+  - GET /api/enrollments - List all enrollments
+  - POST /api/enrollments - Create new enrollment
+  - PATCH /api/enrollments/:id - Update enrollment
+  - DELETE /api/enrollments/:id - Delete enrollment
+  - GET /api/payments - List all payments
+  - POST /api/payments - Create new payment
+  - PATCH /api/payments/:id - Update payment
+  - DELETE /api/payments/:id - Delete payment
   - GET /api/schedules - List all schedules with joined child, teacher, and course data
   - POST /api/schedules - Create new schedule entry
   - DELETE /api/schedules/:id - Delete schedule entry
@@ -100,12 +111,12 @@ Preferred communication style: Simple, everyday language.
 - Database schema includes:
   - **users**: System users with role-based access (admin/teacher)
   - **parents**: Parent contact information with consent tracking
-  - **children**: Student records linked to parents
+  - **children**: Student records linked to parents with isTwin boolean flag for twin discount pricing
   - **teachers**: Teacher profiles
   - **courses**: Course definitions with monthly fees
   - **courseTeachers**: Junction table for teacher-course assignments
   - **enrollments**: Student course enrollments with status tracking (active/completed), start dates (startedAt), completion dates (completedAt), and enrollment timestamps (enrolledAt)
-  - **payments**: Payment tracking for enrollments (implied from UI)
+  - **payments**: Payment records with dual currency (amountBGN/amountEUR), payment types (monthly/quarterly/yearly/textbooks), child and optional course references, month/year tracking, textbook flag, payment date (paidAt), and notes
   - **schedules**: Weekly schedule entries linking child, teacher, course with day of week (1-7) and time slots (startTime, endTime)
 
 **Schema Design Patterns**
@@ -160,3 +171,51 @@ Preferred communication style: Simple, everyday language.
 - Full TypeScript coverage across client and server
 - Shared types between frontend and backend via @shared namespace
 - Path aliases configured for clean imports (@/, @shared/, @assets/)
+
+## Payment System
+
+### Automatic Fee Calculation
+
+The payments page features automatic fee calculation based on:
+- Child's twin status (isTwin boolean flag)
+- Number of active course enrollments
+- Selected payment type (monthly, quarterly, yearly, textbooks)
+
+**Calculation Logic**
+
+When a child is selected in the payment form, the system:
+1. Fetches child data from /api/children (includes isTwin field)
+2. Filters active enrollments where childId matches and status === 'active'
+3. Counts the number of active enrollments
+4. Applies pricing based on the pricing matrix below
+
+**Pricing Structure (BGN / EUR)**
+
+Monthly fees based on twin status and course count:
+- **Twins with 1 course**: 293 BGN / 150 EUR
+- **Twins with 2 courses**: 555 BGN / 284 EUR
+- **Twins with 3+ courses**: 786 BGN / 402 EUR
+- **Non-twin with 1 course**: 154 BGN / 79 EUR
+- **Non-twin with 2 courses**: 308 BGN / 158 EUR (154 × 2)
+- **Non-twin with 3+ courses**: 400 BGN / 205 EUR (discounted rate)
+
+Other payment types (fixed, not affected by twin status or course count):
+- **Quarterly**: 416 BGN / 213 EUR
+- **Yearly**: 1114 BGN / 570 EUR
+- **Textbooks**: 60 BGN / 30 EUR
+
+**Implementation**
+
+The calculation is implemented in `client/src/pages/payments.tsx` using a React useEffect hook that:
+- Depends on: formData.childId, formData.paymentType, children array, enrollments array
+- Updates: formData.amountBGN and formData.amountEUR automatically
+- Provides fallback to base price (154/79) when no enrollments exist
+
+**UI Flow**
+
+1. User opens "Add Payment" dialog
+2. User selects a child from dropdown
+3. System automatically calculates and populates BGN/EUR amounts
+4. User can override amounts if needed (manual entry allowed)
+5. User completes other fields (month, year, date, notes)
+6. Submit creates payment record with both currencies
