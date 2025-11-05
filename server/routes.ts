@@ -120,6 +120,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // All other routes require authentication
   app.use("/api/*", requireAuth);
 
+  // Parents routes
+  app.get("/api/parents", async (req, res) => {
+    try {
+      const allParents = await db
+        .select({
+          id: parents.id,
+          name: parents.name,
+          phone: parents.phone,
+          email: parents.email,
+          personalDataConsent: parents.personalDataConsent,
+          photographyConsent: parents.photographyConsent,
+          createdAt: parents.createdAt,
+        })
+        .from(parents);
+
+      res.json(allParents);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на родители" });
+    }
+  });
+
   // Children routes
   app.get("/api/children", async (req, res) => {
     try {

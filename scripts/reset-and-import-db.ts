@@ -16,11 +16,14 @@ import { eq } from 'drizzle-orm';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Convert Excel date number to year
-function excelDateToYear(excelDate: number): number {
+// Convert Excel date number to date string
+function excelDateToDateString(excelDate: number): string {
   // Excel dates start from 1900-01-01 as day 1
   const date = new Date((excelDate - 25569) * 86400 * 1000);
-  return date.getFullYear();
+  const year = date.getFullYear();
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const day = date.getDate().toString().padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 // Clean phone number
@@ -79,6 +82,13 @@ async function main() {
   
   console.log('=== STEP 3: IMPORT DATA ===\n');
   
+  // Create default teacher for enrollments
+  console.log('Creating default teacher...');
+  const [defaultTeacher] = await db.insert(teachers).values({
+    name: 'Неизвестен',
+  }).returning();
+  console.log(`✓ Created default teacher: ${defaultTeacher.name}\n`);
+  
   // Skip header row
   const rows = data.slice(1);
   
@@ -107,21 +117,24 @@ async function main() {
     
     if (!childName) continue;
     
-    // Convert birth year
-    let birthYear: number | null = null;
+    // Convert birth date
+    let birthDate: string;
     if (typeof birthYearExcel === 'number') {
-      birthYear = excelDateToYear(birthYearExcel);
+      birthDate = excelDateToDateString(birthYearExcel);
+    } else {
+      // Default to 2010-01-01 if no date provided
+      birthDate = '2010-01-01';
     }
     
     // Create or get parent
     let parentId: string;
     if (!parentMap.has(parentName)) {
       const [newParent] = await db.insert(parents).values({
-        fullName: parentName || 'Неизвестен',
+        name: parentName || 'Неизвестен',
         phone: cleanPhone(phone),
         email: cleanEmail(email),
         personalDataConsent: personalDataConsent === true,
-        photoConsent: photoConsent === true,
+        photographyConsent: photoConsent === true,
       }).returning();
       
       parentId = newParent.id;
@@ -135,7 +148,7 @@ async function main() {
     // Create child
     const [newChild] = await db.insert(children).values({
       fullName: childName,
-      birthYear,
+      birthDate,
       parentId,
     }).returning();
     
@@ -165,6 +178,7 @@ async function main() {
       await db.insert(enrollments).values({
         childId: newChild.id,
         courseId,
+        teacherId: defaultTeacher.id,
         status: 'active',
       });
       

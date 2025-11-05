@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -70,68 +71,27 @@ export default function Children() {
     completedAt: "",
   });
 
-  // TODO: remove mock functionality
-  const children = [
-    {
-      id: "1",
-      fullName: "Петър Иванов Петров",
-      birthDate: "2015-03-15",
-      age: 9,
-      parent: "Иван Петров",
-      enrollments: [
-        { courseName: "S", teacherName: "Ивка", status: "active" },
-        { courseName: "M", teacherName: "Марианка", status: "active" },
-      ],
-      completedCourses: [
-        { courseName: "A", teacherName: "Нина", completedAt: "2024-06-15" },
-        { courseName: "R", teacherName: "Илиана", completedAt: "2024-03-20" },
-      ],
-    },
-    {
-      id: "2",
-      fullName: "Анна Петрова Петрова",
-      birthDate: "2018-07-22",
-      age: 6,
-      parent: "Иван Петров",
-      enrollments: [
-        { courseName: "A1", teacherName: "Нина", status: "active" },
-      ],
-      completedCourses: [
-        { courseName: "A", teacherName: "Марианка", completedAt: "2024-05-10" },
-      ],
-    },
-  ];
+  // Fetch data from API
+  const { data: childrenData = [], isLoading: childrenLoading } = useQuery<any[]>({
+    queryKey: ["/api/children"],
+  });
 
-  const parents = [
-    { id: "1", name: "Иван Петров" },
-    { id: "2", name: "Мария Георгиева" },
-  ];
+  const { data: parentsData = [], isLoading: parentsLoading } = useQuery<any[]>({
+    queryKey: ["/api/parents"],
+  });
 
-  const courses = [
-    { id: "1", name: "S" },
-    { id: "2", name: "M" },
-    { id: "3", name: "A" },
-    { id: "4", name: "R" },
-    { id: "5", name: "T" },
-    { id: "6", name: "Y" },
-    { id: "7", name: "A1" },
-    { id: "8", name: "Sm1" },
-    { id: "9", name: "Sm2" },
-    { id: "10", name: "BCh" },
-    { id: "11", name: "FI" },
-    { id: "12", name: "Hamilton eng" },
-    { id: "13", name: "Красив почерк" },
-    { id: "14", name: "Ч малки приятели" },
-    { id: "15", name: "Неделна З" },
-  ];
+  const { data: coursesData = [], isLoading: coursesLoading } = useQuery<any[]>({
+    queryKey: ["/api/courses"],
+  });
 
-  const teachers = [
-    { id: "1", name: "Ивка" },
-    { id: "2", name: "Марианка" },
-    { id: "3", name: "Нина" },
-    { id: "4", name: "Илиана" },
-    { id: "5", name: "Градина" },
-  ];
+  const { data: teachersData = [], isLoading: teachersLoading } = useQuery<any[]>({
+    queryKey: ["/api/teachers"],
+  });
+
+  const children = childrenData;
+  const parents = parentsData;
+  const courses = coursesData;
+  const teachers = teachersData;
 
   const filteredChildren = children.filter((child) =>
     child.fullName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -229,49 +189,56 @@ export default function Children() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredChildren.map((child) => (
-                <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
-                  <TableCell className="font-medium">
-                    <button
-                      onClick={() => handleChildClick(child)}
-                      className="text-primary hover:underline hover-elevate active-elevate-2 text-left"
-                      data-testid={`link-child-name-${child.id}`}
-                    >
-                      {child.fullName}
-                    </button>
-                  </TableCell>
-                  <TableCell>{formatDate(child.birthDate)}</TableCell>
-                  <TableCell>{child.age} г.</TableCell>
-                  <TableCell>{child.parent}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {child.enrollments.map((enrollment, idx) => (
-                        <Badge key={idx} variant="secondary" className="whitespace-nowrap">
-                          {enrollment.courseName} - {enrollment.teacherName}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+              {filteredChildren.map((child) => {
+                const parent = parents.find(p => p.id === child.parentId);
+                const age = calculateAge(child.birthDate);
+                
+                return (
+                  <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
+                    <TableCell className="font-medium">
+                      <button
+                        onClick={() => handleChildClick(child)}
+                        className="text-primary hover:underline hover-elevate active-elevate-2 text-left"
+                        data-testid={`link-child-name-${child.id}`}
+                      >
+                        {child.fullName}
+                      </button>
+                    </TableCell>
+                    <TableCell>{formatDate(child.birthDate)}</TableCell>
+                    <TableCell>{age} г.</TableCell>
+                    <TableCell>{parent?.name || 'Неизвестен'}</TableCell>
+                    <TableCell>
                       <Button
                         variant="ghost"
-                        size="icon"
-                        data-testid={`button-edit-child-${child.id}`}
+                        size="sm"
+                        onClick={() => handleChildClick(child)}
+                        data-testid={`button-view-enrollments-${child.id}`}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <GraduationCap className="h-4 w-4 mr-2" />
+                        Виж записвания
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        data-testid={`button-delete-child-${child.id}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          data-testid={`button-edit-child-${child.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          data-testid={`button-delete-child-${child.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>
