@@ -139,14 +139,19 @@ export default function Payments() {
     queryKey: ["/api/enrollments"],
   });
 
-  // Automatically calculate fees when child or payment type changes
+  // Get courses for selected child (only active enrollments)
+  const childCourses = formData.childId
+    ? enrollments
+        .filter(e => e.childId === formData.childId && e.status === 'active')
+        .map(e => courses.find(c => c.id === e.courseId))
+        .filter(Boolean)
+    : [];
+
+  // Automatically calculate fees when child, course, or payment type changes
   useEffect(() => {
     if (formData.childId && formData.paymentType) {
       const child = children.find(c => c.id === formData.childId);
       if (!child) return;
-      
-      const childEnrollments = enrollments.filter(e => e.childId === formData.childId && e.status === 'active');
-      const courseCount = childEnrollments.length;
       
       let bgn = 0;
       let eur = 0;
@@ -161,34 +166,13 @@ export default function Payments() {
         bgn = PRICING.yearly.bgn;
         eur = PRICING.yearly.eur;
       } else {
-        // monthly
+        // monthly - individual course price based on twin status
         if (child.isTwin) {
-          if (courseCount === 1) {
-            bgn = PRICING.twin1Course.bgn;
-            eur = PRICING.twin1Course.eur;
-          } else if (courseCount === 2) {
-            bgn = PRICING.twin2Courses.bgn;
-            eur = PRICING.twin2Courses.eur;
-          } else if (courseCount >= 3) {
-            bgn = PRICING.twin3Courses.bgn;
-            eur = PRICING.twin3Courses.eur;
-          } else {
-            // No enrollments, use base price
-            bgn = PRICING.monthly.bgn;
-            eur = PRICING.monthly.eur;
-          }
+          bgn = PRICING.twin1Course.bgn;
+          eur = PRICING.twin1Course.eur;
         } else {
-          if (courseCount >= 3) {
-            bgn = PRICING.threeCourses.bgn;
-            eur = PRICING.threeCourses.eur;
-          } else if (courseCount > 0) {
-            bgn = PRICING.monthly.bgn * courseCount;
-            eur = PRICING.monthly.eur * courseCount;
-          } else {
-            // No enrollments, use base price
-            bgn = PRICING.monthly.bgn;
-            eur = PRICING.monthly.eur;
-          }
+          bgn = PRICING.monthly.bgn;
+          eur = PRICING.monthly.eur;
         }
       }
       
@@ -198,7 +182,7 @@ export default function Payments() {
         amountEUR: eur.toString(),
       }));
     }
-  }, [formData.childId, formData.paymentType, children, enrollments]);
+  }, [formData.childId, formData.courseId, formData.paymentType, children, enrollments, courses]);
 
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
@@ -322,8 +306,8 @@ export default function Payments() {
     child.fullName.toLowerCase().includes(childSearchTerm.toLowerCase())
   );
 
-  const filteredCourses = courses.filter((course) =>
-    course.name.toLowerCase().includes(courseSearchTerm.toLowerCase())
+  const filteredChildCourses = childCourses.filter((course: any) =>
+    course?.name.toLowerCase().includes(courseSearchTerm.toLowerCase())
   );
 
   const formatDate = (dateString: string) => {
@@ -517,7 +501,7 @@ export default function Payments() {
                 </div>
 
                 <div>
-                  <Label htmlFor="course">Курс (опционално)</Label>
+                  <Label htmlFor="course">Курс*</Label>
                   <Popover
                     open={courseComboboxOpen}
                     onOpenChange={(open) => {
@@ -534,11 +518,16 @@ export default function Payments() {
                         aria-expanded={courseComboboxOpen}
                         className="w-full justify-between"
                         data-testid="select-course"
+                        disabled={!formData.childId}
                       >
                         {formData.courseId
-                          ? courses.find((course) => course.id === formData.courseId)
+                          ? childCourses.find((course: any) => course?.id === formData.courseId)
                               ?.name
-                          : "Изберете курс..."}
+                          : formData.childId 
+                            ? childCourses.length > 0 
+                              ? "Изберете курс..." 
+                              : "Детето няма активни записвания"
+                            : "Първо изберете дете"}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -551,23 +540,7 @@ export default function Payments() {
                         />
                         <CommandEmpty>Няма намерен курс.</CommandEmpty>
                         <CommandGroup className="max-h-64 overflow-auto">
-                          <CommandItem
-                            value=""
-                            onSelect={() => {
-                              setFormData({ ...formData, courseId: "" });
-                              setCourseComboboxOpen(false);
-                              setCourseSearchTerm("");
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                !formData.courseId ? "opacity-100" : "opacity-0"
-                              )}
-                            />
-                            (Без курс)
-                          </CommandItem>
-                          {filteredCourses.map((course) => (
+                          {filteredChildCourses.map((course: any) => (
                             <CommandItem
                               key={course.id}
                               value={course.name}
