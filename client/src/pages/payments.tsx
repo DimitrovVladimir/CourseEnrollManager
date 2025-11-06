@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -318,6 +319,32 @@ export default function Payments() {
     return `${day}.${month}.${year}`;
   };
 
+  // Calculate monthly statistics
+  const calculateMonthStats = (month: number, year: number) => {
+    const totalEnrollments = enrollments.filter(e => e.status === 'active').length;
+    const paidCount = payments.filter(
+      p => p.month === month && p.year === year && p.paymentType === 'monthly'
+    ).length;
+    const remaining = totalEnrollments - paidCount;
+    const percentage = totalEnrollments > 0 ? Math.round((paidCount / totalEnrollments) * 100) : 0;
+    
+    return { totalEnrollments, paidCount, remaining, percentage };
+  };
+
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+
+  const previousMonth = currentMonth === 1 ? 12 : currentMonth - 1;
+  const previousYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+
+  const nextMonth = currentMonth === 12 ? 1 : currentMonth + 1;
+  const nextYear = currentMonth === 12 ? currentYear + 1 : currentYear;
+
+  const previousStats = calculateMonthStats(previousMonth, previousYear);
+  const currentStats = calculateMonthStats(currentMonth, currentYear);
+  const nextStats = calculateMonthStats(nextMonth, nextYear);
+
   if (paymentsLoading) {
     return <div className="p-6">Зареждане...</div>;
   }
@@ -342,6 +369,117 @@ export default function Payments() {
           <Plus className="h-4 w-4 mr-2" />
           Добави Плащане
         </Button>
+      </div>
+
+      {/* Monthly Statistics */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Previous Month */}
+        <Card className="border-card-border">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium text-muted-foreground">
+                {MONTHS[previousMonth - 1]?.label} {previousYear}
+              </h3>
+              <Badge variant={previousStats.percentage >= 80 ? "default" : previousStats.percentage >= 50 ? "secondary" : "destructive"}>
+                {previousStats.percentage}%
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Платени:</span>
+                <span className="font-semibold text-green-600 dark:text-green-400">{previousStats.paidCount}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Остават:</span>
+                <span className="font-semibold text-orange-600 dark:text-orange-400">{previousStats.remaining}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Общо:</span>
+                <span className="font-semibold">{previousStats.totalEnrollments}</span>
+              </div>
+            </div>
+            <div className="w-full bg-muted rounded-full h-2">
+              <div
+                className="bg-primary h-2 rounded-full transition-all"
+                style={{ width: `${previousStats.percentage}%` }}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Current Month */}
+        <Card className="border-primary/50 shadow-md">
+          <CardHeader className="pb-3 bg-primary/5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold">
+                {MONTHS[currentMonth - 1]?.label} {currentYear}
+              </h3>
+              <Badge variant={currentStats.percentage >= 80 ? "default" : currentStats.percentage >= 50 ? "secondary" : "destructive"}>
+                {currentStats.percentage}%
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Платени:</span>
+                <span className="font-semibold text-green-600 dark:text-green-400">{currentStats.paidCount}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Остават:</span>
+                <span className="font-semibold text-orange-600 dark:text-orange-400">{currentStats.remaining}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Общо:</span>
+                <span className="font-semibold">{currentStats.totalEnrollments}</span>
+              </div>
+            </div>
+            <div className="w-full bg-muted rounded-full h-2">
+              <div
+                className="bg-primary h-2 rounded-full transition-all"
+                style={{ width: `${currentStats.percentage}%` }}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Next Month */}
+        <Card className="border-card-border">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium text-muted-foreground">
+                {MONTHS[nextMonth - 1]?.label} {nextYear}
+              </h3>
+              <Badge variant={nextStats.percentage >= 80 ? "default" : nextStats.percentage >= 50 ? "secondary" : "destructive"}>
+                {nextStats.percentage}%
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Платени:</span>
+                <span className="font-semibold text-green-600 dark:text-green-400">{nextStats.paidCount}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Остават:</span>
+                <span className="font-semibold text-orange-600 dark:text-orange-400">{nextStats.remaining}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Общо:</span>
+                <span className="font-semibold">{nextStats.totalEnrollments}</span>
+              </div>
+            </div>
+            <div className="w-full bg-muted rounded-full h-2">
+              <div
+                className="bg-primary h-2 rounded-full transition-all"
+                style={{ width: `${nextStats.percentage}%` }}
+              />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Card className="border-card-border shadow-sm">
