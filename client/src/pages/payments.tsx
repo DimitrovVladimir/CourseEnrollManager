@@ -376,7 +376,7 @@ export default function Payments() {
         {/* Previous Month */}
         <Card className="border-card-border">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-muted-foreground">
                 {MONTHS[previousMonth - 1]?.label} {previousYear}
               </h3>
@@ -412,7 +412,7 @@ export default function Payments() {
         {/* Current Month */}
         <Card className="border-primary/50 shadow-md">
           <CardHeader className="pb-3 bg-primary/5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">
                 {MONTHS[currentMonth - 1]?.label} {currentYear}
               </h3>
@@ -448,7 +448,7 @@ export default function Payments() {
         {/* Next Month */}
         <Card className="border-card-border">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-muted-foreground">
                 {MONTHS[nextMonth - 1]?.label} {nextYear}
               </h3>
