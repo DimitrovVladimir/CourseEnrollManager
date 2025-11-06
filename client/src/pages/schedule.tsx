@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Plus, Calendar, Clock } from "lucide-react";
+import { Plus, Calendar, Clock, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -145,6 +145,38 @@ export default function Schedule() {
     },
   });
 
+  const deleteGroupMutation = useMutation({
+    mutationFn: async (group: any) => {
+      return apiRequest("POST", "/api/schedules/group/delete", {
+        dayOfWeek: group.dayOfWeek,
+        startTime: group.startTime,
+        endTime: group.endTime,
+        teacherId: group.teacherId,
+        courseId: group.courseId,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/schedules"] });
+      toast({
+        title: "Успех",
+        description: "Групата беше изтрита успешно",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Неуспешно изтриване на група",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteGroup = (group: any) => {
+    if (window.confirm(`Сигурни ли сте, че искате да изтриете тази група?\n\nЩе бъдат изтрити ${group.children.length} деца от този график.`)) {
+      deleteGroupMutation.mutate(group);
+    }
+  };
+
   const filteredChildren = children.filter((child) =>
     child.fullName.toLowerCase().includes(childSearchTerm.toLowerCase())
   );
@@ -265,6 +297,7 @@ export default function Schedule() {
                       <TableHead>Деца</TableHead>
                       <TableHead>Преподавател</TableHead>
                       <TableHead>Курс</TableHead>
+                      <TableHead className="text-right">Действия</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -296,6 +329,16 @@ export default function Schedule() {
                           <TableCell>{classGroup.teacherName}</TableCell>
                           <TableCell>
                             <Badge variant="outline">{classGroup.courseName}</Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDeleteGroup(classGroup)}
+                              data-testid={`button-delete-group-${classGroup.id}`}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
                           </TableCell>
                         </TableRow>
                       ))}

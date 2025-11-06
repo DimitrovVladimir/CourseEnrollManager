@@ -416,19 +416,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { dayOfWeek, startTime, endTime, teacherId, courseId } = req.body;
       
-      await db
+      // Normalize time format: append ":00" if not present (HH:MM -> HH:MM:SS)
+      const normalizedStartTime = startTime.length === 5 ? `${startTime}:00` : startTime;
+      const normalizedEndTime = endTime.length === 5 ? `${endTime}:00` : endTime;
+      
+      const deletedRows = await db
         .delete(schedules)
         .where(
           and(
             eq(schedules.dayOfWeek, dayOfWeek),
-            eq(schedules.startTime, startTime),
-            eq(schedules.endTime, endTime),
+            eq(schedules.startTime, normalizedStartTime),
+            eq(schedules.endTime, normalizedEndTime),
             eq(schedules.teacherId, teacherId),
             eq(schedules.courseId, courseId)
           )
-        );
+        )
+        .returning();
 
-      res.json({ message: "Групата е изтрита успешно" });
+      if (deletedRows.length === 0) {
+        return res.status(404).json({ message: "Групата не е намерена" });
+      }
+
+      res.json({ message: "Групата е изтрита успешно", deletedCount: deletedRows.length });
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при изтриване на група" });
     }
