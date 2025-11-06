@@ -101,6 +101,16 @@ const PRICING = {
   threeCourses: { bgn: 400, eur: 205 },
 };
 
+type UnpaidFee = {
+  childId: string;
+  childName: string;
+  courseId: string;
+  courseName: string;
+  isTwin: boolean;
+  amountBGN: number;
+  amountEUR: number;
+};
+
 export default function Payments() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -110,6 +120,8 @@ export default function Payments() {
   const [childSearchTerm, setChildSearchTerm] = useState("");
   const [courseComboboxOpen, setCourseComboboxOpen] = useState(false);
   const [courseSearchTerm, setCourseSearchTerm] = useState("");
+  const [unpaidDialogOpen, setUnpaidDialogOpen] = useState(false);
+  const [selectedMonthForUnpaid, setSelectedMonthForUnpaid] = useState<{ month: number; year: number } | null>(null);
 
   const [formData, setFormData] = useState({
     childId: "",
@@ -319,6 +331,50 @@ export default function Payments() {
     return `${day}.${month}.${year}`;
   };
 
+  // Get unpaid fees for a specific month
+  const getUnpaidFees = (month: number, year: number): UnpaidFee[] => {
+    const unpaidFees: UnpaidFee[] = [];
+    
+    // Get all active enrollments (each enrollment = one fee)
+    const activeEnrollments = enrollments.filter(e => e.status === 'active');
+    
+    // Check each enrollment
+    activeEnrollments.forEach((enrollment: any) => {
+      const child = children.find(c => c.id === enrollment.childId);
+      const course = courses.find(c => c.id === enrollment.courseId);
+      
+      if (!child || !course) return;
+      
+      // Check if payment exists for this child-course-month combination
+      const hasPaid = payments.some(
+        p => 
+          p.childId === enrollment.childId &&
+          p.courseId === enrollment.courseId &&
+          p.month === month &&
+          p.year === year &&
+          p.paymentType === 'monthly'
+      );
+      
+      if (!hasPaid) {
+        // Calculate amount based on twin status
+        const amountBGN = child.isTwin ? PRICING.twin1Course.bgn : PRICING.monthly.bgn;
+        const amountEUR = child.isTwin ? PRICING.twin1Course.eur : PRICING.monthly.eur;
+        
+        unpaidFees.push({
+          childId: child.id,
+          childName: child.fullName,
+          courseId: course.id,
+          courseName: course.name,
+          isTwin: child.isTwin,
+          amountBGN,
+          amountEUR,
+        });
+      }
+    });
+    
+    return unpaidFees;
+  };
+
   // Calculate monthly statistics
   const calculateMonthStats = (month: number, year: number) => {
     const totalEnrollments = enrollments.filter(e => e.status === 'active').length;
@@ -393,7 +449,18 @@ export default function Payments() {
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Остават:</span>
-                <span className="font-semibold text-orange-600 dark:text-orange-400">{previousStats.remaining}</span>
+                <Button
+                  variant="ghost"
+                  className="h-auto p-0 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-transparent"
+                  onClick={() => {
+                    setSelectedMonthForUnpaid({ month: previousMonth, year: previousYear });
+                    setUnpaidDialogOpen(true);
+                  }}
+                  disabled={previousStats.remaining === 0}
+                  data-testid="button-unpaid-previous"
+                >
+                  {previousStats.remaining}
+                </Button>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Общо:</span>
@@ -429,7 +496,18 @@ export default function Payments() {
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Остават:</span>
-                <span className="font-semibold text-orange-600 dark:text-orange-400">{currentStats.remaining}</span>
+                <Button
+                  variant="ghost"
+                  className="h-auto p-0 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-transparent"
+                  onClick={() => {
+                    setSelectedMonthForUnpaid({ month: currentMonth, year: currentYear });
+                    setUnpaidDialogOpen(true);
+                  }}
+                  disabled={currentStats.remaining === 0}
+                  data-testid="button-unpaid-current"
+                >
+                  {currentStats.remaining}
+                </Button>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Общо:</span>
@@ -465,7 +543,18 @@ export default function Payments() {
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Остават:</span>
-                <span className="font-semibold text-orange-600 dark:text-orange-400">{nextStats.remaining}</span>
+                <Button
+                  variant="ghost"
+                  className="h-auto p-0 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-transparent"
+                  onClick={() => {
+                    setSelectedMonthForUnpaid({ month: nextMonth, year: nextYear });
+                    setUnpaidDialogOpen(true);
+                  }}
+                  disabled={nextStats.remaining === 0}
+                  data-testid="button-unpaid-next"
+                >
+                  {nextStats.remaining}
+                </Button>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Общо:</span>
@@ -852,6 +941,88 @@ export default function Payments() {
               </div>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Unpaid Fees Dialog */}
+      <Dialog open={unpaidDialogOpen} onOpenChange={setUnpaidDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Неплатени такси</DialogTitle>
+            <DialogDescription>
+              {selectedMonthForUnpaid && (
+                <>
+                  {MONTHS[selectedMonthForUnpaid.month - 1]?.label} {selectedMonthForUnpaid.year}
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedMonthForUnpaid && (() => {
+            const unpaidFees = getUnpaidFees(selectedMonthForUnpaid.month, selectedMonthForUnpaid.year);
+            const totalBGN = unpaidFees.reduce((sum, fee) => sum + fee.amountBGN, 0);
+            const totalEUR = unpaidFees.reduce((sum, fee) => sum + fee.amountEUR, 0);
+            
+            return (
+              <div className="space-y-4">
+                {unpaidFees.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    Всички такси са платени! 🎉
+                  </p>
+                ) : (
+                  <>
+                    <div className="border rounded-lg overflow-hidden">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Дете</TableHead>
+                            <TableHead>Курс</TableHead>
+                            <TableHead>Статус</TableHead>
+                            <TableHead className="text-right">Дължима сума BGN</TableHead>
+                            <TableHead className="text-right">Дължима сума EUR</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {unpaidFees.map((fee, index) => (
+                            <TableRow key={`${fee.childId}-${fee.courseId}-${index}`}>
+                              <TableCell className="font-medium">{fee.childName}</TableCell>
+                              <TableCell>{fee.courseName}</TableCell>
+                              <TableCell>
+                                {fee.isTwin && (
+                                  <Badge variant="secondary">Близнак</Badge>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right font-semibold">
+                                {fee.amountBGN} лв
+                              </TableCell>
+                              <TableCell className="text-right font-semibold">
+                                {fee.amountEUR} €
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                          <TableRow className="bg-muted/50 font-semibold">
+                            <TableCell colSpan={3}>Общо</TableCell>
+                            <TableCell className="text-right">{totalBGN} лв</TableCell>
+                            <TableCell className="text-right">{totalEUR} €</TableCell>
+                          </TableRow>
+                        </TableBody>
+                      </Table>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Общо {unpaidFees.length} {unpaidFees.length === 1 ? 'неплатена такса' : 'неплатени такси'}
+                    </p>
+                  </>
+                )}
+                <div className="flex justify-end">
+                  <Button
+                    onClick={() => setUnpaidDialogOpen(false)}
+                    data-testid="button-close-unpaid"
+                  >
+                    Затвори
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </div>
