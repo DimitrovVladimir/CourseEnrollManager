@@ -55,6 +55,7 @@ export default function Children() {
   const [isEnrollmentDialogOpen, setIsEnrollmentDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedChild, setSelectedChild] = useState<any>(null);
+  const [editingChild, setEditingChild] = useState<any>(null);
   const [parentComboboxOpen, setParentComboboxOpen] = useState(false);
   const [parentSearchTerm, setParentSearchTerm] = useState("");
   const [childComboboxOpen, setChildComboboxOpen] = useState(false);
@@ -136,6 +137,7 @@ export default function Children() {
         title: "Детето е добавено успешно",
       });
       setIsDialogOpen(false);
+      setEditingChild(null);
       setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
     },
     onError: (error: any) => {
@@ -147,9 +149,54 @@ export default function Children() {
     },
   });
 
+  const updateChildMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
+      return await apiRequest("PATCH", `/api/children/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/children"] });
+      toast({
+        title: "Детето е обновено успешно",
+      });
+      setIsDialogOpen(false);
+      setEditingChild(null);
+      setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се обнови детето",
+      });
+    },
+  });
+
+  const deleteChildMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/children/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/children"] });
+      toast({
+        title: "Детето е изтрито успешно",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се изтрие детето",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createChildMutation.mutate(formData);
+    if (editingChild) {
+      updateChildMutation.mutate({ id: editingChild.id, data: formData });
+    } else {
+      createChildMutation.mutate(formData);
+    }
   };
 
   const createEnrollmentMutation = useMutation({
@@ -178,8 +225,37 @@ export default function Children() {
     createEnrollmentMutation.mutate(enrollmentFormData);
   };
 
+  const handleEdit = (child: any) => {
+    setEditingChild(child);
+    setFormData({
+      fullName: child.fullName,
+      birthDate: child.birthDate,
+      parentId: child.parentId,
+      isTwin: child.isTwin,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = (child: any) => {
+    if (window.confirm(`Сигурни ли сте, че искате да изтриете ${child.fullName}?`)) {
+      deleteChildMutation.mutate(child.id);
+    }
+  };
+
+  const resetForm = () => {
+    setEditingChild(null);
+    setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
+  };
+
   const handleChildClick = (child: any) => {
-    setSelectedChild(child);
+    const parent = parents.find((p) => p.id === child.parentId);
+    const age = calculateAge(child.birthDate);
+    
+    setSelectedChild({
+      ...child,
+      age,
+      parent: parent?.name || 'Неизвестен',
+    });
     setIsDetailsDialogOpen(true);
   };
 
@@ -197,7 +273,7 @@ export default function Children() {
             <GraduationCap className="h-4 w-4 mr-2" />
             Добави Записване
           </Button>
-          <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-child">
+          <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} data-testid="button-add-child">
             <Plus className="h-4 w-4 mr-2" />
             Добави Дете
           </Button>
@@ -266,6 +342,7 @@ export default function Children() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          onClick={() => handleEdit(child)}
                           data-testid={`button-edit-child-${child.id}`}
                         >
                           <Pencil className="h-4 w-4" />
@@ -273,6 +350,7 @@ export default function Children() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          onClick={() => handleDelete(child)}
                           data-testid={`button-delete-child-${child.id}`}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -290,9 +368,9 @@ export default function Children() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Добави Дете</DialogTitle>
+            <DialogTitle>{editingChild ? "Редактирай Дете" : "Добави Дете"}</DialogTitle>
             <DialogDescription>
-              Въведете данните на детето
+              {editingChild ? "Променете данните на детето" : "Въведете данните на детето"}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
