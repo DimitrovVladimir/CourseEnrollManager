@@ -331,6 +331,55 @@ export default function Payments() {
     return `${day}.${month}.${year}`;
   };
 
+  // Helper function to check if a payment covers a specific month
+  const paymentCoversMonth = (payment: Payment, targetMonth: number, targetYear: number): boolean => {
+    const paymentMonth = payment.month;
+    const paymentYear = payment.year;
+    
+    if (payment.paymentType === 'monthly') {
+      return paymentMonth === targetMonth && paymentYear === targetYear;
+    }
+    
+    if (payment.paymentType === 'quarterly') {
+      // Quarterly payment covers 3 months starting from payment month
+      for (let i = 0; i < 3; i++) {
+        let coveredMonth = paymentMonth + i;
+        let coveredYear = paymentYear;
+        
+        if (coveredMonth > 12) {
+          coveredMonth -= 12;
+          coveredYear += 1;
+        }
+        
+        if (coveredMonth === targetMonth && coveredYear === targetYear) {
+          return true;
+        }
+      }
+      return false;
+    }
+    
+    if (payment.paymentType === 'yearly') {
+      // Yearly payment covers 12 months starting from payment month
+      for (let i = 0; i < 12; i++) {
+        let coveredMonth = paymentMonth + i;
+        let coveredYear = paymentYear;
+        
+        if (coveredMonth > 12) {
+          coveredMonth -= 12;
+          coveredYear += 1;
+        }
+        
+        if (coveredMonth === targetMonth && coveredYear === targetYear) {
+          return true;
+        }
+      }
+      return false;
+    }
+    
+    // Textbooks don't count as monthly fee payment
+    return false;
+  };
+
   // Get unpaid fees for a specific month
   const getUnpaidFees = (month: number, year: number): UnpaidFee[] => {
     const unpaidFees: UnpaidFee[] = [];
@@ -345,14 +394,12 @@ export default function Payments() {
       
       if (!child || !course) return;
       
-      // Check if payment exists for this child-course-month combination
+      // Check if ANY payment (monthly/quarterly/yearly) covers this child-course-month combination
       const hasPaid = payments.some(
         p => 
           p.childId === enrollment.childId &&
           p.courseId === enrollment.courseId &&
-          p.month === month &&
-          p.year === year &&
-          p.paymentType === 'monthly'
+          paymentCoversMonth(p, month, year)
       );
       
       if (!hasPaid) {
@@ -378,9 +425,21 @@ export default function Payments() {
   // Calculate monthly statistics
   const calculateMonthStats = (month: number, year: number) => {
     const totalEnrollments = enrollments.filter(e => e.status === 'active').length;
-    const paidCount = payments.filter(
-      p => p.month === month && p.year === year && p.paymentType === 'monthly'
-    ).length;
+    
+    // Count how many enrollments are covered by any payment (monthly/quarterly/yearly)
+    let paidCount = 0;
+    enrollments.filter(e => e.status === 'active').forEach((enrollment: any) => {
+      const hasPaid = payments.some(
+        p => 
+          p.childId === enrollment.childId &&
+          p.courseId === enrollment.courseId &&
+          paymentCoversMonth(p, month, year)
+      );
+      if (hasPaid) {
+        paidCount++;
+      }
+    });
+    
     const remaining = totalEnrollments - paidCount;
     const percentage = totalEnrollments > 0 ? Math.round((paidCount / totalEnrollments) * 100) : 0;
     
