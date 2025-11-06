@@ -510,7 +510,8 @@ export default function Payments() {
                 <span className="text-muted-foreground">Остават:</span>
                 <Button
                   variant="ghost"
-                  className="h-auto p-0 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-transparent"
+                  size="sm"
+                  className="h-auto p-1 px-2 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 underline decoration-dashed underline-offset-2 hover:decoration-solid cursor-pointer"
                   onClick={() => {
                     setSelectedMonthForUnpaid({ month: previousMonth, year: previousYear });
                     setUnpaidDialogOpen(true);
@@ -557,7 +558,8 @@ export default function Payments() {
                 <span className="text-muted-foreground">Остават:</span>
                 <Button
                   variant="ghost"
-                  className="h-auto p-0 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-transparent"
+                  size="sm"
+                  className="h-auto p-1 px-2 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 underline decoration-dashed underline-offset-2 hover:decoration-solid cursor-pointer"
                   onClick={() => {
                     setSelectedMonthForUnpaid({ month: currentMonth, year: currentYear });
                     setUnpaidDialogOpen(true);
@@ -604,7 +606,8 @@ export default function Payments() {
                 <span className="text-muted-foreground">Остават:</span>
                 <Button
                   variant="ghost"
-                  className="h-auto p-0 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-transparent"
+                  size="sm"
+                  className="h-auto p-1 px-2 font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 underline decoration-dashed underline-offset-2 hover:decoration-solid cursor-pointer"
                   onClick={() => {
                     setSelectedMonthForUnpaid({ month: nextMonth, year: nextYear });
                     setUnpaidDialogOpen(true);

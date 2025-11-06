@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import {
@@ -20,12 +23,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
 export default function Parents() {
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [parentToDelete, setParentToDelete] = useState<any>(null);
+  const [editingParent, setEditingParent] = useState<any>(null);
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -34,36 +51,26 @@ export default function Parents() {
     photographyConsent: false,
   });
 
-  // TODO: remove mock functionality
-  const parents = [
-    {
-      id: "1",
-      name: "Иван Петров",
-      phone: "+359 888 123 456",
-      email: "ivan.petrov@example.com",
-      childrenCount: 2,
-      personalDataConsent: true,
-      photographyConsent: true,
-    },
-    {
-      id: "2",
-      name: "Мария Георгиева",
-      phone: "+359 887 654 321",
-      email: "maria.g@example.com",
-      childrenCount: 1,
-      personalDataConsent: true,
-      photographyConsent: false,
-    },
-  ];
+  const { data: parentsData = [], isLoading: parentsLoading } = useQuery<any[]>({
+    queryKey: ["/api/parents"],
+  });
+
+  const { data: childrenData = [] } = useQuery<any[]>({
+    queryKey: ["/api/children"],
+  });
+
+  const parents = parentsData;
+  const children = childrenData;
 
   const filteredParents = parents.filter((parent) =>
     parent.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Parent form submitted:", formData);
-    setIsDialogOpen(false);
+  const getChildrenCount = (parentId: string) => {
+    return children.filter(child => child.parentId === parentId).length;
+  };
+
+  const resetForm = () => {
     setFormData({
       name: "",
       phone: "",
@@ -73,16 +80,128 @@ export default function Parents() {
     });
   };
 
+  const createParentMutation = useMutation({
+    mutationFn: async (data: typeof formData) => {
+      return await apiRequest("POST", "/api/parents", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      toast({
+        title: "Родителят е добавен успешно",
+      });
+      setIsDialogOpen(false);
+      setEditingParent(null);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се добави родителят",
+      });
+    },
+  });
+
+  const updateParentMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
+      return await apiRequest("PATCH", `/api/parents/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      toast({
+        title: "Родителят е обновен успешно",
+      });
+      setIsDialogOpen(false);
+      setEditingParent(null);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се обнови родителят",
+      });
+    },
+  });
+
+  const deleteParentMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/parents/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/children"] });
+      toast({
+        title: "Родителят е изтрит успешно",
+      });
+      setIsDeleteDialogOpen(false);
+      setParentToDelete(null);
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се изтрие родителят",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (editingParent) {
+      updateParentMutation.mutate({ id: editingParent.id, data: formData });
+    } else {
+      createParentMutation.mutate(formData);
+    }
+  };
+
+  const handleEdit = (parent: any) => {
+    setEditingParent(parent);
+    setFormData({
+      name: parent.name,
+      phone: parent.phone,
+      email: parent.email,
+      personalDataConsent: parent.personalDataConsent,
+      photographyConsent: parent.photographyConsent,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = (parent: any) => {
+    setParentToDelete(parent);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (parentToDelete) {
+      deleteParentMutation.mutate(parentToDelete.id);
+    }
+  };
+
+  if (parentsLoading) {
+    return <div className="p-6">Зареждане...</div>;
+  }
+
   return (
-    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight" data-testid="text-parents-title">Родители</h1>
-          <p className="text-muted-foreground">
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold" data-testid="text-parents-title">
+            Родители
+          </h1>
+          <p className="text-muted-foreground mt-1">
             Управление на родители и техните данни
           </p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-parent">
+        <Button
+          onClick={() => {
+            setEditingParent(null);
+            resetForm();
+            setIsDialogOpen(true);
+          }}
+          data-testid="button-add-parent"
+        >
           <Plus className="h-4 w-4 mr-2" />
           Добави Родител
         </Button>
@@ -116,51 +235,70 @@ export default function Parents() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredParents.map((parent) => (
-                <TableRow key={parent.id} data-testid={`row-parent-${parent.id}`}>
-                  <TableCell className="font-medium">{parent.name}</TableCell>
-                  <TableCell>{parent.phone}</TableCell>
-                  <TableCell>{parent.email}</TableCell>
-                  <TableCell>{parent.childrenCount}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Badge variant={parent.personalDataConsent ? "default" : "secondary"}>
-                        {parent.personalDataConsent ? "GDPR ✓" : "GDPR ✗"}
-                      </Badge>
-                      <Badge variant={parent.photographyConsent ? "default" : "secondary"}>
-                        {parent.photographyConsent ? "Фото ✓" : "Фото ✗"}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        data-testid={`button-edit-parent-${parent.id}`}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        data-testid={`button-delete-parent-${parent.id}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+              {filteredParents.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                    Няма намерени родители
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredParents.map((parent) => (
+                  <TableRow key={parent.id} data-testid={`row-parent-${parent.id}`}>
+                    <TableCell className="font-medium">{parent.name}</TableCell>
+                    <TableCell>{parent.phone}</TableCell>
+                    <TableCell>{parent.email}</TableCell>
+                    <TableCell>{getChildrenCount(parent.id)}</TableCell>
+                    <TableCell>
+                      <div className="flex gap-2">
+                        <Badge variant={parent.personalDataConsent ? "default" : "secondary"} className="text-xs">
+                          {parent.personalDataConsent ? "GDPR ✓" : "GDPR ✗"}
+                        </Badge>
+                        <Badge variant={parent.photographyConsent ? "default" : "secondary"} className="text-xs">
+                          {parent.photographyConsent ? "Фото ✓" : "Фото ✗"}
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(parent)}
+                          data-testid={`button-edit-parent-${parent.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(parent)}
+                          data-testid={`button-delete-parent-${parent.id}`}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      {/* Add/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={(open) => {
+        setIsDialogOpen(open);
+        if (!open) {
+          setEditingParent(null);
+          resetForm();
+        }
+      }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Добави Родител</DialogTitle>
+            <DialogTitle>
+              {editingParent ? "Редактирай Родител" : "Добави Родител"}
+            </DialogTitle>
             <DialogDescription>
               Въведете данните на родителя
             </DialogDescription>
@@ -234,18 +372,52 @@ export default function Parents() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setIsDialogOpen(false)}
+                onClick={() => {
+                  setIsDialogOpen(false);
+                  setEditingParent(null);
+                  resetForm();
+                }}
                 data-testid="button-cancel-parent"
               >
                 Отказ
               </Button>
-              <Button type="submit" data-testid="button-save-parent">
-                Запази
+              <Button
+                type="submit"
+                disabled={createParentMutation.isPending || updateParentMutation.isPending}
+                data-testid="button-save-parent"
+              >
+                {createParentMutation.isPending || updateParentMutation.isPending
+                  ? "Запазване..."
+                  : "Запази"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Сигурни ли сте?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Това действие не може да бъде отменено. Родителят "{parentToDelete?.name}" 
+              и всички свързани деца ще бъдат изтрити завинаги.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Отказ</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              disabled={deleteParentMutation.isPending}
+              data-testid="button-confirm-delete"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteParentMutation.isPending ? "Изтриване..." : "Изтрий"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

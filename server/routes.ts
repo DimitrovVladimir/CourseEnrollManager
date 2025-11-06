@@ -5,7 +5,7 @@ import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword } from "./auth";
 import { db } from "./db";
 import { users, schedules, children, teachers, courses, parents, payments, enrollments } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -138,6 +138,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(allParents);
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при зареждане на родители" });
+    }
+  });
+
+  app.post("/api/parents", async (req, res) => {
+    try {
+      const parentData = insertParentSchema.parse(req.body);
+      
+      const [newParent] = await db
+        .insert(parents)
+        .values(parentData)
+        .returning();
+
+      res.status(201).json(newParent);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при добавяне на родител" });
+    }
+  });
+
+  app.patch("/api/parents/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const parentData = insertParentSchema.partial().parse(req.body);
+      
+      const [updatedParent] = await db
+        .update(parents)
+        .set(parentData as any)
+        .where(eq(parents.id, id))
+        .returning();
+
+      if (!updatedParent) {
+        return res.status(404).json({ message: "Родителят не е намерен" });
+      }
+
+      res.json(updatedParent);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при редактиране на родител" });
+    }
+  });
+
+  app.delete("/api/parents/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(parents)
+        .where(eq(parents.id, id));
+
+      res.json({ message: "Родителят е изтрит успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на родител" });
     }
   });
 
