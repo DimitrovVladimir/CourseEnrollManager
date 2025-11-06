@@ -5,7 +5,7 @@ import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword } from "./auth";
 import { db } from "./db";
 import { users, schedules, children, teachers, courses, parents, payments, enrollments } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -225,6 +225,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(allTeachers);
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при зареждане на преподаватели" });
+    }
+  });
+
+  app.post("/api/teachers", async (req, res) => {
+    try {
+      const teacherData = insertTeacherSchema.parse(req.body);
+      
+      const [newTeacher] = await db
+        .insert(teachers)
+        .values(teacherData)
+        .returning();
+
+      res.status(201).json(newTeacher);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при добавяне на преподавател" });
+    }
+  });
+
+  app.patch("/api/teachers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const teacherData = insertTeacherSchema.partial().parse(req.body);
+      
+      const [updatedTeacher] = await db
+        .update(teachers)
+        .set(teacherData)
+        .where(eq(teachers.id, id))
+        .returning();
+
+      if (!updatedTeacher) {
+        return res.status(404).json({ message: "Преподавателят не е намерен" });
+      }
+
+      res.json(updatedTeacher);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при редактиране на преподавател" });
+    }
+  });
+
+  app.delete("/api/teachers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(teachers)
+        .where(eq(teachers.id, id));
+
+      res.json({ message: "Преподавателят е изтрит успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на преподавател" });
     }
   });
 
