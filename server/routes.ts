@@ -412,6 +412,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/schedules/group/delete", async (req, res) => {
+    try {
+      const { dayOfWeek, startTime, endTime, teacherId, courseId } = req.body;
+      
+      await db
+        .delete(schedules)
+        .where(
+          and(
+            eq(schedules.dayOfWeek, dayOfWeek),
+            eq(schedules.startTime, startTime),
+            eq(schedules.endTime, endTime),
+            eq(schedules.teacherId, teacherId),
+            eq(schedules.courseId, courseId)
+          )
+        );
+
+      res.json({ message: "Групата е изтрита успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на група" });
+    }
+  });
+
   // Enrollments routes
   app.get("/api/enrollments", async (req, res) => {
     try {
