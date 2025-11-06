@@ -81,6 +81,8 @@ export default function Schedule() {
     dayOfWeek: "",
     startTime: "",
     endTime: "",
+    courseStartDate: "",
+    status: "active" as "active" | "completed" | "unfinished",
   });
 
   const { data: schedules = [], isLoading: schedulesLoading } = useQuery<any[]>({
@@ -112,6 +114,8 @@ export default function Schedule() {
         dayOfWeek: parseInt(data.dayOfWeek),
         startTime: data.startTime,
         endTime: data.endTime,
+        courseStartDate: data.courseStartDate,
+        status: data.status,
       });
     },
     onSuccess: () => {
@@ -128,6 +132,8 @@ export default function Schedule() {
         dayOfWeek: "",
         startTime: "",
         endTime: "",
+        courseStartDate: "",
+        status: "active",
       });
     },
     onError: (error: any) => {
@@ -537,6 +543,36 @@ export default function Schedule() {
                   required
                   data-testid="input-schedule-end-time"
                 />
+              </div>
+
+              <div>
+                <Label htmlFor="courseStartDate">Дата на започване на курс*</Label>
+                <Input
+                  id="courseStartDate"
+                  type="date"
+                  value={formData.courseStartDate}
+                  onChange={(e) => setFormData({ ...formData, courseStartDate: e.target.value })}
+                  required
+                  data-testid="input-schedule-course-start-date"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="status">Статус*</Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={(value: "active" | "completed" | "unfinished") => setFormData({ ...formData, status: value })}
+                  required
+                >
+                  <SelectTrigger data-testid="select-schedule-status">
+                    <SelectValue placeholder="Изберете статус" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Активен</SelectItem>
+                    <SelectItem value="completed">Завършен</SelectItem>
+                    <SelectItem value="unfinished">Незавършен</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <DialogFooter className="mt-6">

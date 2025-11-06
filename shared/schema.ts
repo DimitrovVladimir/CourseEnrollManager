@@ -54,7 +54,8 @@ export const enrollments = pgTable("enrollments", {
   childId: varchar("child_id").notNull().references(() => children.id, { onDelete: "cascade" }),
   courseId: varchar("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
   teacherId: varchar("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
-  status: text("status").notNull().default("active").$type<"active" | "completed">(),
+  status: text("status").notNull().default("active").$type<"active" | "completed" | "unfinished">(),
+  startedAt: date("started_at"),
   enrolledAt: timestamp("enrolled_at").notNull().defaultNow(),
   completedAt: timestamp("completed_at"),
 });

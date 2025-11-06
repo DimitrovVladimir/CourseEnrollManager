@@ -6,7 +6,7 @@ import { requireAuth, requireAdmin, hashPassword } from "./auth";
 import { db } from "./db";
 import { users, schedules, children, teachers, courses, parents, payments, enrollments } from "@shared/schema";
 import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -283,11 +283,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/schedules", async (req, res) => {
     try {
-      const validatedData = insertScheduleSchema.parse(req.body);
+      const { childId, teacherId, courseId, dayOfWeek, startTime, endTime, courseStartDate, status } = req.body;
+      
+      // Check if enrollment already exists for this child-course-teacher combination
+      const existingEnrollment = await db
+        .select()
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.childId, childId),
+            eq(enrollments.courseId, courseId),
+            eq(enrollments.teacherId, teacherId)
+          )
+        )
+        .limit(1);
+
+      // Create or update enrollment
+      if (existingEnrollment.length === 0) {
+        await db
+          .insert(enrollments)
+          .values({
+            childId,
+            teacherId,
+            courseId,
+            status: status || "active",
+            startedAt: courseStartDate || null,
+          });
+      } else {
+        // Update existing enrollment with new startedAt and status if provided
+        const updateData: any = {};
+        if (courseStartDate) {
+          updateData.startedAt = courseStartDate;
+        }
+        if (status) {
+          updateData.status = status;
+        }
+        
+        if (Object.keys(updateData).length > 0) {
+          await db
+            .update(enrollments)
+            .set(updateData)
+            .where(eq(enrollments.id, existingEnrollment[0].id));
+        }
+      }
+
+      // Create schedule entry
+      const scheduleData = insertScheduleSchema.parse({
+        childId,
+        teacherId,
+        courseId,
+        dayOfWeek: parseInt(dayOfWeek),
+        startTime,
+        endTime,
+      });
       
       const [newSchedule] = await db
         .insert(schedules)
-        .values(validatedData)
+        .values(scheduleData)
         .returning();
 
       res.json(newSchedule);
@@ -320,6 +372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           courseId: enrollments.courseId,
           teacherId: enrollments.teacherId,
           status: enrollments.status,
+          startedAt: enrollments.startedAt,
           enrolledAt: enrollments.enrolledAt,
           completedAt: enrollments.completedAt,
         })

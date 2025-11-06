@@ -6,6 +6,8 @@ This is a comprehensive course management system designed for educational instit
 
 The system handles complex relationships between parents, children (students), teachers, courses, and payment tracking. It provides administrative interfaces for managing all aspects of course operations, including enrollment tracking, payment status monitoring, and reporting capabilities.
 
+**Enrollment Creation Workflow**: Enrollments are created automatically when adding a schedule entry (not from the Children section). The Schedule page includes fields for course start date and enrollment status, which automatically create the enrollment record when a new schedule is added.
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -115,7 +117,7 @@ Preferred communication style: Simple, everyday language.
   - **teachers**: Teacher profiles
   - **courses**: Course definitions with monthly fees
   - **courseTeachers**: Junction table for teacher-course assignments
-  - **enrollments**: Student course enrollments with status tracking (active/completed), start dates (startedAt), completion dates (completedAt), and enrollment timestamps (enrolledAt)
+  - **enrollments**: Student course enrollments with status tracking (active/completed/unfinished), course start dates (startedAt), completion dates (completedAt), and enrollment timestamps (enrolledAt)
   - **payments**: Payment records with dual currency (amountBGN/amountEUR), payment types (monthly/quarterly/yearly/textbooks), child and optional course references, month/year tracking, textbook flag, payment date (paidAt), and notes
   - **schedules**: Weekly schedule entries linking child, teacher, course with day of week (1-7) and time slots (startTime, endTime)
 

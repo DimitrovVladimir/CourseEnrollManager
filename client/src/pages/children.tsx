@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Pencil, Trash2, GraduationCap, Check, ChevronsUpDown } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Check, ChevronsUpDown, GraduationCap } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -52,29 +52,16 @@ export default function Children() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isEnrollmentDialogOpen, setIsEnrollmentDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [selectedChild, setSelectedChild] = useState<any>(null);
   const [editingChild, setEditingChild] = useState<any>(null);
   const [parentComboboxOpen, setParentComboboxOpen] = useState(false);
   const [parentSearchTerm, setParentSearchTerm] = useState("");
-  const [childComboboxOpen, setChildComboboxOpen] = useState(false);
-  const [childSearchTerm, setChildSearchTerm] = useState("");
-  const [courseComboboxOpen, setCourseComboboxOpen] = useState(false);
-  const [courseSearchTerm, setCourseSearchTerm] = useState("");
   const [formData, setFormData] = useState({
     fullName: "",
     birthDate: "",
     parentId: "",
     isTwin: false,
-  });
-  const [enrollmentFormData, setEnrollmentFormData] = useState({
-    childId: "",
-    courseId: "",
-    teacherId: "",
-    status: "active" as "active" | "completed",
-    startedAt: "",
-    completedAt: "",
   });
 
   // Fetch data from API
@@ -86,18 +73,8 @@ export default function Children() {
     queryKey: ["/api/parents"],
   });
 
-  const { data: coursesData = [], isLoading: coursesLoading } = useQuery<any[]>({
-    queryKey: ["/api/courses"],
-  });
-
-  const { data: teachersData = [], isLoading: teachersLoading } = useQuery<any[]>({
-    queryKey: ["/api/teachers"],
-  });
-
   const children = childrenData;
   const parents = parentsData;
-  const courses = coursesData;
-  const teachers = teachersData;
 
   const filteredChildren = children.filter((child) =>
     child.fullName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -105,14 +82,6 @@ export default function Children() {
 
   const filteredParents = parents.filter((parent) =>
     parent.name.toLowerCase().includes(parentSearchTerm.toLowerCase())
-  );
-
-  const filteredChildrenForEnrollment = children.filter((child) =>
-    child.fullName.toLowerCase().includes(childSearchTerm.toLowerCase())
-  );
-
-  const filteredCourses = courses.filter((course) =>
-    course.name.toLowerCase().includes(courseSearchTerm.toLowerCase())
   );
 
   const calculateAge = (birthDate: string) => {
@@ -199,31 +168,6 @@ export default function Children() {
     }
   };
 
-  const createEnrollmentMutation = useMutation({
-    mutationFn: async (data: typeof enrollmentFormData) => {
-      return await apiRequest("POST", "/api/enrollments", data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
-      toast({
-        title: "Записването е добавено успешно",
-      });
-      setIsEnrollmentDialogOpen(false);
-      setEnrollmentFormData({ childId: "", courseId: "", teacherId: "", status: "active", startedAt: "", completedAt: "" });
-    },
-    onError: (error: any) => {
-      toast({
-        variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се добави записването",
-      });
-    },
-  });
-
-  const handleEnrollmentSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    createEnrollmentMutation.mutate(enrollmentFormData);
-  };
 
   const handleEdit = (child: any) => {
     setEditingChild(child);
@@ -268,16 +212,10 @@ export default function Children() {
             Управление на деца и техните записвания
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setIsEnrollmentDialogOpen(true)} variant="outline" data-testid="button-add-enrollment">
-            <GraduationCap className="h-4 w-4 mr-2" />
-            Добави Записване
-          </Button>
-          <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} data-testid="button-add-child">
-            <Plus className="h-4 w-4 mr-2" />
-            Добави Дете
-          </Button>
-        </div>
+        <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} data-testid="button-add-child">
+          <Plus className="h-4 w-4 mr-2" />
+          Добави Дете
+        </Button>
       </div>
 
       <Card className="border-card-border shadow-sm">
@@ -495,215 +433,6 @@ export default function Children() {
               </Button>
               <Button type="submit" data-testid="button-save-child">
                 Запази
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isEnrollmentDialogOpen} onOpenChange={setIsEnrollmentDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Добави Записване</DialogTitle>
-            <DialogDescription>
-              Запишете дете в курс с конкретен преподавател (активен или завършен)
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleEnrollmentSubmit}>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="child">Дете*</Label>
-                <Popover 
-                  open={childComboboxOpen} 
-                  onOpenChange={(open) => {
-                    setChildComboboxOpen(open);
-                    if (!open) {
-                      setChildSearchTerm("");
-                    }
-                  }}
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={childComboboxOpen}
-                      className="w-full justify-between"
-                      data-testid="select-enrollment-child"
-                    >
-                      {enrollmentFormData.childId
-                        ? children.find((child) => child.id === enrollmentFormData.childId)?.fullName
-                        : "Изберете дете..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-full p-0" align="start">
-                    <Command shouldFilter={false}>
-                      <CommandInput 
-                        placeholder="Търсене на дете..." 
-                        value={childSearchTerm}
-                        onValueChange={setChildSearchTerm}
-                      />
-                      <CommandList>
-                        <CommandEmpty>Не е намерено дете.</CommandEmpty>
-                        <CommandGroup>
-                          {filteredChildrenForEnrollment.map((child) => (
-                            <CommandItem
-                              key={child.id}
-                              value={child.fullName}
-                              onSelect={() => {
-                                setEnrollmentFormData({ ...enrollmentFormData, childId: child.id });
-                                setChildComboboxOpen(false);
-                                setChildSearchTerm("");
-                              }}
-                              data-testid={`option-enrollment-child-${child.id}`}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  enrollmentFormData.childId === child.id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              {child.fullName}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-              </div>
-              <div>
-                <Label htmlFor="course">Курс*</Label>
-                <Popover 
-                  open={courseComboboxOpen} 
-                  onOpenChange={(open) => {
-                    setCourseComboboxOpen(open);
-                    if (!open) {
-                      setCourseSearchTerm("");
-                    }
-                  }}
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={courseComboboxOpen}
-                      className="w-full justify-between"
-                      data-testid="select-enrollment-course"
-                    >
-                      {enrollmentFormData.courseId
-                        ? courses.find((course) => course.id === enrollmentFormData.courseId)?.name
-                        : "Изберете курс..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-full p-0" align="start">
-                    <Command shouldFilter={false}>
-                      <CommandInput 
-                        placeholder="Търсене на курс..." 
-                        value={courseSearchTerm}
-                        onValueChange={setCourseSearchTerm}
-                      />
-                      <CommandList>
-                        <CommandEmpty>Не е намерен курс.</CommandEmpty>
-                        <CommandGroup>
-                          {filteredCourses.map((course) => (
-                            <CommandItem
-                              key={course.id}
-                              value={course.name}
-                              onSelect={() => {
-                                setEnrollmentFormData({ ...enrollmentFormData, courseId: course.id });
-                                setCourseComboboxOpen(false);
-                                setCourseSearchTerm("");
-                              }}
-                              data-testid={`option-enrollment-course-${course.id}`}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  enrollmentFormData.courseId === course.id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              {course.name}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-              </div>
-              <div>
-                <Label htmlFor="teacher">Преподавател*</Label>
-                <Select
-                  value={enrollmentFormData.teacherId}
-                  onValueChange={(value) => setEnrollmentFormData({ ...enrollmentFormData, teacherId: value })}
-                  required
-                >
-                  <SelectTrigger data-testid="select-enrollment-teacher">
-                    <SelectValue placeholder="Изберете преподавател" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {teachers.map((teacher) => (
-                      <SelectItem key={teacher.id} value={teacher.id}>
-                        {teacher.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="startedAt">Дата на започване*</Label>
-                <Input
-                  id="startedAt"
-                  type="date"
-                  value={enrollmentFormData.startedAt}
-                  onChange={(e) => setEnrollmentFormData({ ...enrollmentFormData, startedAt: e.target.value })}
-                  required
-                  data-testid="input-enrollment-start-date"
-                />
-              </div>
-              <div>
-                <Label htmlFor="status">Статус*</Label>
-                <Select
-                  value={enrollmentFormData.status}
-                  onValueChange={(value: "active" | "completed") => setEnrollmentFormData({ ...enrollmentFormData, status: value })}
-                  required
-                >
-                  <SelectTrigger data-testid="select-enrollment-status">
-                    <SelectValue placeholder="Изберете статус" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Активен</SelectItem>
-                    <SelectItem value="completed">Завършен</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {enrollmentFormData.status === "completed" && (
-                <div>
-                  <Label htmlFor="completedAt">Дата на завършване*</Label>
-                  <Input
-                    id="completedAt"
-                    type="date"
-                    value={enrollmentFormData.completedAt}
-                    onChange={(e) => setEnrollmentFormData({ ...enrollmentFormData, completedAt: e.target.value })}
-                    required={enrollmentFormData.status === "completed"}
-                    data-testid="input-enrollment-completed-date"
-                  />
-                </div>
-              )}
-            </div>
-            <DialogFooter className="mt-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsEnrollmentDialogOpen(false)}
-                data-testid="button-cancel-enrollment"
-              >
-                Отказ
-              </Button>
-              <Button type="submit" data-testid="button-save-enrollment">
-                Запиши
               </Button>
             </DialogFooter>
           </form>
