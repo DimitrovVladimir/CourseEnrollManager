@@ -41,7 +41,9 @@ export default function Parents() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isChildrenDialogOpen, setIsChildrenDialogOpen] = useState(false);
   const [parentToDelete, setParentToDelete] = useState<any>(null);
+  const [selectedParent, setSelectedParent] = useState<any>(null);
   const [editingParent, setEditingParent] = useState<any>(null);
   const [formData, setFormData] = useState({
     name: "",
@@ -59,8 +61,18 @@ export default function Parents() {
     queryKey: ["/api/children"],
   });
 
+  const { data: enrollmentsData = [] } = useQuery<any[]>({
+    queryKey: ["/api/enrollments"],
+  });
+
+  const { data: coursesData = [] } = useQuery<any[]>({
+    queryKey: ["/api/courses"],
+  });
+
   const parents = parentsData;
   const children = childrenData;
+  const enrollments = enrollmentsData;
+  const courses = coursesData;
 
   const filteredParents = parents.filter((parent) =>
     parent.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -68,6 +80,25 @@ export default function Parents() {
 
   const getChildrenCount = (parentId: string) => {
     return children.filter(child => child.parentId === parentId).length;
+  };
+
+  const getParentChildren = (parentId: string) => {
+    return children.filter(child => child.parentId === parentId);
+  };
+
+  const getChildCourses = (childId: string) => {
+    const childEnrollments = enrollments.filter(
+      (e: any) => e.childId === childId && e.status === 'active'
+    );
+    return childEnrollments.map((e: any) => {
+      const course = courses.find((c: any) => c.id === e.courseId);
+      return course?.name || 'Непознат курс';
+    });
+  };
+
+  const handleShowChildren = (parent: any) => {
+    setSelectedParent(parent);
+    setIsChildrenDialogOpen(true);
   };
 
   const resetForm = () => {
@@ -247,7 +278,18 @@ export default function Parents() {
                     <TableCell className="font-medium">{parent.name}</TableCell>
                     <TableCell>{parent.phone}</TableCell>
                     <TableCell>{parent.email}</TableCell>
-                    <TableCell>{getChildrenCount(parent.id)}</TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto p-1 px-2 font-semibold text-primary underline decoration-dashed underline-offset-2 hover:decoration-solid cursor-pointer"
+                        onClick={() => handleShowChildren(parent)}
+                        disabled={getChildrenCount(parent.id) === 0}
+                        data-testid={`button-show-children-${parent.id}`}
+                      >
+                        {getChildrenCount(parent.id)}
+                      </Button>
+                    </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
                         <Badge variant={parent.personalDataConsent ? "default" : "secondary"} className="text-xs">
@@ -418,6 +460,74 @@ export default function Parents() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Children Info Dialog */}
+      <Dialog open={isChildrenDialogOpen} onOpenChange={setIsChildrenDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              Деца на {selectedParent?.name}
+            </DialogTitle>
+            <DialogDescription>
+              Списък на децата и техните курсове
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {selectedParent && getParentChildren(selectedParent.id).length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">
+                Този родител няма регистрирани деца
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {selectedParent && getParentChildren(selectedParent.id).map((child: any) => {
+                  const childCourses = getChildCourses(child.id);
+                  return (
+                    <Card key={child.id} className="border-card-border">
+                      <CardContent className="pt-4">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <h4 className="font-semibold text-lg">{child.fullName}</h4>
+                            {child.isTwin && (
+                              <Badge variant="secondary" className="text-xs">
+                                Близнак
+                              </Badge>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-sm text-muted-foreground mb-2">Курсове:</p>
+                            {childCourses.length === 0 ? (
+                              <p className="text-sm text-muted-foreground ml-4">
+                                Няма активни записвания
+                              </p>
+                            ) : (
+                              <ul className="space-y-1 ml-4">
+                                {childCourses.map((courseName: string, index: number) => (
+                                  <li key={index} className="text-sm flex items-center gap-2">
+                                    <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                                    {courseName}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              onClick={() => setIsChildrenDialogOpen(false)}
+              data-testid="button-close-children-dialog"
+            >
+              Затвори
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
