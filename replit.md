@@ -174,48 +174,77 @@ Preferred communication style: Simple, everyday language.
 
 ## Payment System
 
-### Automatic Fee Calculation
+### Individual Course Payments
 
-The payments page features automatic fee calculation based on:
-- Child's twin status (isTwin boolean flag)
-- Number of active course enrollments
-- Selected payment type (monthly, quarterly, yearly, textbooks)
+The payment system is designed for **individual course payments** where each payment is linked to a specific child and a specific course they are enrolled in.
 
-**Calculation Logic**
+**Course Selection Flow**
 
-When a child is selected in the payment form, the system:
-1. Fetches child data from /api/children (includes isTwin field)
-2. Filters active enrollments where childId matches and status === 'active'
-3. Counts the number of active enrollments
-4. Applies pricing based on the pricing matrix below
+1. User selects a child from dropdown
+2. Course dropdown becomes enabled and shows **only courses where the child has active enrollments**
+3. User selects a specific course from the filtered list
+4. System automatically calculates fee based on child's twin status
+5. User completes payment details and submits
+
+**Course Filtering Logic**
+
+When a child is selected:
+- System filters enrollments where `childId` matches and `status === 'active'`
+- Maps enrollments to their corresponding courses
+- Populates course dropdown with only these enrolled courses
+
+If child has no active enrollments, dropdown shows: "Детето няма активни записвания"
 
 **Pricing Structure (BGN / EUR)**
 
-Monthly fees based on twin status and course count:
-- **Twins with 1 course**: 293 BGN / 150 EUR
-- **Twins with 2 courses**: 555 BGN / 284 EUR
-- **Twins with 3+ courses**: 786 BGN / 402 EUR
-- **Non-twin with 1 course**: 154 BGN / 79 EUR
-- **Non-twin with 2 courses**: 308 BGN / 158 EUR (154 × 2)
-- **Non-twin with 3+ courses**: 400 BGN / 205 EUR (discounted rate)
+Monthly fees are calculated **per individual course** based on twin status:
+- **Twin child (isTwin = true)**: 293 BGN / 150 EUR per course
+- **Regular child (isTwin = false)**: 154 BGN / 79 EUR per course
 
-Other payment types (fixed, not affected by twin status or course count):
+Other payment types (fixed, not affected by twin status):
 - **Quarterly**: 416 BGN / 213 EUR
 - **Yearly**: 1114 BGN / 570 EUR
 - **Textbooks**: 60 BGN / 30 EUR
 
+**Important Notes**
+
+- Each payment is for **ONE specific course** (courseId is required)
+- Multiple courses require multiple payment records
+- Pricing is simple: twin rate or regular rate per course
+- No multi-course discounts or bundling in the current system
+
 **Implementation**
 
-The calculation is implemented in `client/src/pages/payments.tsx` using a React useEffect hook that:
-- Depends on: formData.childId, formData.paymentType, children array, enrollments array
-- Updates: formData.amountBGN and formData.amountEUR automatically
-- Provides fallback to base price (154/79) when no enrollments exist
+The calculation is implemented in `client/src/pages/payments.tsx`:
+```typescript
+// Filter courses to show only child's active enrollments
+const childCourses = formData.childId
+  ? enrollments
+      .filter(e => e.childId === formData.childId && e.status === 'active')
+      .map(e => courses.find(c => c.id === e.courseId))
+      .filter(Boolean)
+  : [];
+
+// Calculate price based on twin status (per course)
+useEffect(() => {
+  if (formData.childId && formData.paymentType === 'monthly') {
+    const child = children.find(c => c.id === formData.childId);
+    if (child.isTwin) {
+      bgn = 293; eur = 150; // Twin rate
+    } else {
+      bgn = 154; eur = 79;  // Regular rate
+    }
+  }
+}, [formData.childId, formData.courseId, formData.paymentType]);
+```
 
 **UI Flow**
 
 1. User opens "Add Payment" dialog
-2. User selects a child from dropdown
-3. System automatically calculates and populates BGN/EUR amounts
-4. User can override amounts if needed (manual entry allowed)
-5. User completes other fields (month, year, date, notes)
-6. Submit creates payment record with both currencies
+2. Course dropdown is initially disabled (shows "Първо изберете дете")
+3. User selects a child → course dropdown enables
+4. Dropdown shows only courses where child has active enrollments
+5. User selects a course → amounts auto-populate based on twin status
+6. User can override amounts if needed (manual entry allowed)
+7. User completes other fields (month, year, date, notes)
+8. Submit creates payment record for that specific child + course combination
