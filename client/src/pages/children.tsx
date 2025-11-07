@@ -5,7 +5,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Pencil, Trash2, Check, ChevronsUpDown, GraduationCap } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Plus, Search, Pencil, Trash2, Check, ChevronsUpDown, GraduationCap, CalendarIcon } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -689,30 +690,64 @@ export default function Children() {
           </DialogHeader>
           <form onSubmit={handleEnrollmentSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="enrolledAt">Дата на Записване</Label>
-              <Input
-                id="enrolledAt"
-                type="text"
-                placeholder="dd.mm.yy (напр. 06.11.25)"
-                value={enrollmentFormData.enrolledAt}
-                onChange={(e) =>
-                  setEnrollmentFormData({ ...enrollmentFormData, enrolledAt: e.target.value })
-                }
-                data-testid="input-enrolled-at"
-              />
+              <Label>Дата на Записване</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                    data-testid="button-select-enrolled-at"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {enrollmentFormData.enrolledAt || "Изберете дата"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={enrollmentFormData.enrolledAt ? parseDateFromDDMMYY(enrollmentFormData.enrolledAt) : undefined}
+                    onSelect={(date) => {
+                      if (date) {
+                        setEnrollmentFormData({ 
+                          ...enrollmentFormData, 
+                          enrolledAt: formatDate(date.toISOString())
+                        });
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="startedAt">Дата на Започване</Label>
-              <Input
-                id="startedAt"
-                type="text"
-                placeholder="dd.mm.yy (напр. 20.01.25)"
-                value={enrollmentFormData.startedAt}
-                onChange={(e) =>
-                  setEnrollmentFormData({ ...enrollmentFormData, startedAt: e.target.value })
-                }
-                data-testid="input-started-at"
-              />
+              <Label>Дата на Започване</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                    data-testid="button-select-started-at"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {enrollmentFormData.startedAt || "Изберете дата"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={enrollmentFormData.startedAt ? parseDateFromDDMMYY(enrollmentFormData.startedAt) : undefined}
+                    onSelect={(date) => {
+                      if (date) {
+                        setEnrollmentFormData({ 
+                          ...enrollmentFormData, 
+                          startedAt: formatDate(date.toISOString())
+                        });
+                      }
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
             <DialogFooter>
               <Button

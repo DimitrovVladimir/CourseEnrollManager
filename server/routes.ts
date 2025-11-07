@@ -549,6 +549,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedEnrollment);
     } catch (error: any) {
+      console.error("PATCH /api/enrollments - Error:", error);
+      if (error.errors) {
+        console.error("Zod validation errors:", JSON.stringify(error.errors, null, 2));
+      }
       res.status(400).json({ message: error.message || "Грешка при редактиране на записване" });
     }
   });
