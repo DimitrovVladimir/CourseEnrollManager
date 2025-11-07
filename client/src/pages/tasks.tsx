@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Plus, Trash2, CheckCircle2, Circle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate } from "@/lib/date-utils";
 
 interface Task {
   id: string;
@@ -284,7 +285,7 @@ export default function Tasks() {
                       </Badge>
                       {task.dueDate && (
                         <Badge variant="outline" className="text-xs">
-                          Срок: {new Date(task.dueDate).toLocaleDateString('bg-BG')}
+                          Срок: {formatDate(task.dueDate)}
                         </Badge>
                       )}
                     </div>

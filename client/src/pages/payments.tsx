@@ -33,6 +33,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "
 import { Plus, Pencil, Trash2, Search, ChevronsUpDown, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/date-utils";
 
 type Child = {
   id: string;
@@ -323,13 +324,6 @@ export default function Payments() {
     course?.name.toLowerCase().includes(courseSearchTerm.toLowerCase())
   );
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = String(date.getFullYear()).slice(-2);
-    return `${day}.${month}.${year}`;
-  };
 
   // Helper function to check if a payment covers a specific month
   const paymentCoversMonth = (payment: Payment, targetMonth: number, targetYear: number): boolean => {

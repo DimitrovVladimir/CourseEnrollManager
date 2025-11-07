@@ -33,6 +33,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Shield, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/date-utils";
 
 const userFormSchema = z.object({
   username: z.string().min(3, "Потребителското име трябва да е поне 3 символа"),
@@ -250,7 +251,7 @@ export default function Users() {
                     <div>
                       <p className="font-medium">{user.username}</p>
                       <p className="text-sm text-muted-foreground">
-                        {new Date(user.createdAt).toLocaleDateString("bg-BG")}
+                        {formatDate(user.createdAt)}
                       </p>
                     </div>
                   </div>
