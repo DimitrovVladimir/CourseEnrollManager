@@ -672,7 +672,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return enrollDate.getMonth() + 1 === month && enrollDate.getFullYear() === year;
     };
     
-    // Helper to check if enrollment should be counted for this month
+    // Helper to check if enrollment should be counted for course statistics (month-specific)
     const shouldCountEnrollment = (enrollment: typeof allEnrollments[0]) => {
       if (enrollment.status !== 'active') return false;
       
@@ -686,8 +686,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return true;
     };
     
-    // Calculate total unique children with enrollments active in this month
-    const uniqueChildren = new Set<string>();
+    // Calculate total unique children with active enrollments (global, not month-specific)
+    const allActiveChildren = new Set<string>();
+    for (const enrollment of allEnrollments) {
+      if (enrollment.status === 'active') {
+        allActiveChildren.add(enrollment.childId);
+      }
+    }
     
     // Count enrollments by course
     const stats = {
@@ -713,9 +718,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     for (const enrollment of allEnrollments) {
       if (!shouldCountEnrollment(enrollment)) continue;
-      
-      // Add child to unique set
-      uniqueChildren.add(enrollment.childId);
       
       const course = allCourses.find(c => c.id === enrollment.courseId);
       if (!course) continue;
@@ -770,8 +772,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
     
-    // Set total children count
-    stats.totalChildren = uniqueChildren.size;
+    // Set total children count (all active enrollments globally)
+    stats.totalChildren = allActiveChildren.size;
     
     return stats;
   }
