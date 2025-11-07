@@ -73,8 +73,23 @@ export default function Children() {
     queryKey: ["/api/parents"],
   });
 
+  const { data: enrollmentsData = [] } = useQuery<any[]>({
+    queryKey: ["/api/enrollments"],
+  });
+
+  const { data: coursesData = [] } = useQuery<any[]>({
+    queryKey: ["/api/courses"],
+  });
+
+  const { data: teachersData = [] } = useQuery<any[]>({
+    queryKey: ["/api/teachers"],
+  });
+
   const children = childrenData;
   const parents = parentsData;
+  const enrollments = enrollmentsData;
+  const courses = coursesData;
+  const teachers = teachersData;
 
   const filteredChildren = children.filter((child) =>
     child.fullName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -195,10 +210,29 @@ export default function Children() {
     const parent = parents.find((p) => p.id === child.parentId);
     const age = calculateAge(child.birthDate);
     
+    // Get enrollments for this child with full details
+    const childEnrollments = enrollments
+      .filter((e: any) => e.childId === child.id)
+      .map((e: any) => {
+        const course = courses.find((c: any) => c.id === e.courseId);
+        const teacher = teachers.find((t: any) => t.id === e.teacherId);
+        return {
+          ...e,
+          courseName: course?.name || 'Непознат курс',
+          teacherName: teacher?.name || 'Непознат учител',
+        };
+      });
+
+    // Separate active and completed enrollments
+    const activeEnrollments = childEnrollments.filter((e: any) => e.status === 'active');
+    const completedEnrollments = childEnrollments.filter((e: any) => e.status === 'completed');
+    
     setSelectedChild({
       ...child,
       age,
       parent: parent?.name || 'Неизвестен',
+      enrollments: activeEnrollments,
+      completedCourses: completedEnrollments,
     });
     setIsDetailsDialogOpen(true);
   };
@@ -471,13 +505,32 @@ export default function Children() {
               <div className="space-y-3">
                 <h3 className="text-lg font-semibold">Активни записвания</h3>
                 {selectedChild.enrollments && selectedChild.enrollments.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {selectedChild.enrollments.map((enrollment: any, idx: number) => (
-                      <Badge key={idx} variant="default" className="whitespace-nowrap">
-                        {enrollment.courseName} - {enrollment.teacherName}
-                      </Badge>
-                    ))}
-                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Курс</TableHead>
+                        <TableHead>Преподавател</TableHead>
+                        <TableHead>Дата на Записване</TableHead>
+                        <TableHead>Дата на Започване</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {selectedChild.enrollments.map((enrollment: any, idx: number) => (
+                        <TableRow key={idx} data-testid={`row-active-enrollment-${idx}`}>
+                          <TableCell className="font-medium">
+                            <Badge variant="outline" data-testid={`badge-course-${idx}`}>{enrollment.courseName}</Badge>
+                          </TableCell>
+                          <TableCell data-testid={`text-teacher-${idx}`}>{enrollment.teacherName}</TableCell>
+                          <TableCell data-testid={`text-enrolled-date-${idx}`}>
+                            {enrollment.enrolledAt ? formatDate(enrollment.enrolledAt) : '-'}
+                          </TableCell>
+                          <TableCell data-testid={`text-started-date-${idx}`}>
+                            {enrollment.startedAt ? formatDate(enrollment.startedAt) : '-'}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 ) : (
                   <p className="text-sm text-muted-foreground">Няма активни записвания</p>
                 )}

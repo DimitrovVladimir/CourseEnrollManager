@@ -648,8 +648,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Helper function to calculate monthly report statistics
   async function calculateReportStatistics(month: number, year: number) {
-    console.log(`[calculateReportStatistics] Calculating for month=${month}, year=${year}`);
-    
     // Get all enrollments for the specified month
     const allEnrollments = await db
       .select({
@@ -664,10 +662,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       .from(enrollments)
       .leftJoin(courses, eq(enrollments.courseId, courses.id));
 
-    console.log(`[calculateReportStatistics] Found ${allEnrollments.length} total enrollments`);
-
     const allCourses = await db.select().from(courses);
-    console.log(`[calculateReportStatistics] Found ${allCourses.length} total courses`);
     
     // Helper to find course by name
     const findCourseByName = (name: string) => allCourses.find(c => c.name === name);
@@ -731,22 +726,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       totalReadingLittleFriends: 0,
     };
     
-    let countedEnrollments = 0;
     for (const enrollment of allEnrollments) {
-      const shouldCount = shouldCountEnrollment(enrollment);
-      console.log(`[Enrollment ${enrollment.id}] status=${enrollment.status}, startedAt=${enrollment.startedAt}, completedAt=${enrollment.completedAt}, shouldCount=${shouldCount}`);
-      
-      if (!shouldCount) continue;
+      if (!shouldCountEnrollment(enrollment)) continue;
       
       // Count this enrollment towards total
       stats.totalChildren++;
-      countedEnrollments++;
       
       const course = allCourses.find(c => c.id === enrollment.courseId);
-      if (!course) {
-        console.log(`[WARNING] Course not found for enrollment ${enrollment.id}, courseId=${enrollment.courseId}`);
-        continue;
-      }
+      if (!course) continue;
       
       const isNew = enrollment.enrolledAt && isNewThisMonth(enrollment.enrolledAt);
       
@@ -797,13 +784,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           break;
       }
     }
-    
-    console.log(`[calculateReportStatistics] Counted ${countedEnrollments} enrollments. Stats:`, {
-      totalChildren: stats.totalChildren,
-      totalCourseS: stats.totalCourseS,
-      totalCourseM: stats.totalCourseM,
-      sum: stats.totalCourseS + stats.totalCourseM + stats.totalCourseA + stats.totalCourseR + stats.totalCourseY + stats.totalCourseT
-    });
     
     return stats;
   }
