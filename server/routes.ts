@@ -533,7 +533,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/enrollments/:id", async (req, res) => {
     try {
       const { id } = req.params;
+      console.log("PATCH /api/enrollments - Request body:", JSON.stringify(req.body, null, 2));
       const validatedData = insertEnrollmentSchema.partial().parse(req.body);
+      console.log("PATCH /api/enrollments - Validated data:", JSON.stringify(validatedData, null, 2));
       
       const [updatedEnrollment] = await db
         .update(enrollments)
