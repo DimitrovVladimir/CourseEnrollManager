@@ -27,6 +27,7 @@ export default function Courses() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isNewStudentsDialogOpen, setIsNewStudentsDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<{ id: string; name: string } | null>(null);
+  const [editingCourse, setEditingCourse] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     monthlyFee: "",
@@ -90,8 +91,8 @@ export default function Courses() {
     ],
   };
 
-  // TODO: remove mock functionality
-  const courses = [
+  // TODO: remove mock functionality - using useState to make data reactive
+  const [courses, setCourses] = useState([
     {
       id: "1",
       name: "S",
@@ -212,7 +213,7 @@ export default function Courses() {
       enrolledStudents: 6,
       newThisMonth: 1,
     },
-  ];
+  ]);
 
   const filteredCourses = courses.filter((course) =>
     course.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -220,9 +221,55 @@ export default function Courses() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Course form submitted:", formData);
+    if (editingCourse) {
+      // Update existing course
+      setCourses(prev => prev.map(course => 
+        course.id === editingCourse
+          ? { ...course, name: formData.name, monthlyFee: formData.monthlyFee }
+          : course
+      ));
+      console.log("Course updated:", editingCourse, formData);
+      // TODO: Connect to API - PATCH /api/courses/:id
+    } else {
+      // Create new course
+      const newCourse = {
+        id: String(Date.now()), // Generate temporary ID
+        name: formData.name,
+        monthlyFee: formData.monthlyFee,
+        teachers: [],
+        enrolledStudents: 0,
+        newThisMonth: 0,
+      };
+      setCourses(prev => [...prev, newCourse]);
+      console.log("Course created:", formData);
+      // TODO: Connect to API - POST /api/courses
+    }
     setIsDialogOpen(false);
     setFormData({ name: "", monthlyFee: "" });
+    setEditingCourse(null);
+  };
+
+  const handleEdit = (course: any) => {
+    setEditingCourse(course.id);
+    setFormData({
+      name: course.name,
+      monthlyFee: course.monthlyFee,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = (courseId: string) => {
+    if (confirm("Сигурни ли сте, че искате да изтриете този курс?")) {
+      setCourses(prev => prev.filter(course => course.id !== courseId));
+      console.log("Course deleted:", courseId);
+      // TODO: Connect to API - DELETE /api/courses/:id
+    }
+  };
+
+  const handleAddNew = () => {
+    setEditingCourse(null);
+    setFormData({ name: "", monthlyFee: "" });
+    setIsDialogOpen(true);
   };
 
   const handleShowNewStudents = (course: { id: string; name: string }) => {
@@ -243,7 +290,7 @@ export default function Courses() {
             Управление на курсове и такси
           </p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-course">
+        <Button onClick={handleAddNew} data-testid="button-add-course">
           <Plus className="h-4 w-4 mr-2" />
           Добави Курс
         </Button>
@@ -310,6 +357,7 @@ export default function Courses() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        onClick={() => handleEdit(course)}
                         data-testid={`button-edit-course-${course.id}`}
                       >
                         <Pencil className="h-4 w-4" />
@@ -317,6 +365,7 @@ export default function Courses() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        onClick={() => handleDelete(course.id)}
                         data-testid={`button-delete-course-${course.id}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -330,10 +379,16 @@ export default function Courses() {
         </CardContent>
       </Card>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isDialogOpen} onOpenChange={(open) => {
+        setIsDialogOpen(open);
+        if (!open) {
+          setEditingCourse(null);
+          setFormData({ name: "", monthlyFee: "" });
+        }
+      }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Добави Курс</DialogTitle>
+            <DialogTitle>{editingCourse ? "Редактирай Курс" : "Добави Курс"}</DialogTitle>
             <DialogDescription>
               Въведете данните за курса
             </DialogDescription>
