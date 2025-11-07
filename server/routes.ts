@@ -679,6 +679,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       totalCourseA: 0,
       totalCourseR: 0,
       totalCourseY: 0,
+      totalCourseT: 0,
       newSpeedReading: 0,
       totalSpeedReading: 0,
       newFinancialLiteracy: 0,
@@ -715,6 +716,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           break;
         case 'Y':
           stats.totalCourseY++;
+          break;
+        case 'T':
+          stats.totalCourseT++;
           break;
         case 'Бързо четене':
           stats.totalSpeedReading++;

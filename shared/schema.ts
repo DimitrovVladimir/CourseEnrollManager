@@ -109,6 +109,7 @@ export const monthlyReports = pgTable("monthly_reports", {
   totalCourseA: integer("total_course_a").notNull().default(0),
   totalCourseR: integer("total_course_r").notNull().default(0),
   totalCourseY: integer("total_course_y").notNull().default(0),
+  totalCourseT: integer("total_course_t").notNull().default(0),
   newSpeedReading: integer("new_speed_reading").notNull().default(0),
   totalSpeedReading: integer("total_speed_reading").notNull().default(0),
   newFinancialLiteracy: integer("new_financial_literacy").notNull().default(0),

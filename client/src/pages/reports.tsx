@@ -129,6 +129,36 @@ export default function Reports() {
     },
   });
 
+  // Helper to normalize numeric fields before sending to API
+  const normalizeReportPayload = (data: typeof formData) => {
+    return {
+      month: data.month,
+      year: data.year,
+      demoLessons: typeof data.demoLessons === 'string' 
+        ? (data.demoLessons === '' ? 0 : parseInt(data.demoLessons, 10))
+        : data.demoLessons,
+      certificatesLink: data.certificatesLink || undefined,
+      socialMediaPosts: typeof data.socialMediaPosts === 'string'
+        ? (data.socialMediaPosts === '' ? 0 : parseInt(data.socialMediaPosts, 10))
+        : data.socialMediaPosts,
+      facebookRecommendations: typeof data.facebookRecommendations === 'string'
+        ? (data.facebookRecommendations === '' ? 0 : parseInt(data.facebookRecommendations, 10))
+        : data.facebookRecommendations,
+      googleRating: typeof data.googleRating === 'string'
+        ? (data.googleRating === '' ? undefined : parseFloat(data.googleRating))
+        : data.googleRating,
+      positiveReviews: typeof data.positiveReviews === 'string'
+        ? (data.positiveReviews === '' ? 0 : parseInt(data.positiveReviews, 10))
+        : data.positiveReviews,
+      eventsParticipation: data.eventsParticipation || undefined,
+      surveysSent: typeof data.surveysSent === 'string'
+        ? (data.surveysSent === '' ? 0 : parseInt(data.surveysSent, 10))
+        : data.surveysSent,
+      personalReflection: data.personalReflection || undefined,
+      futureIdea: data.futureIdea || undefined,
+    };
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -158,10 +188,13 @@ export default function Reports() {
       return;
     }
 
+    // Normalize numeric fields before sending
+    const normalizedData = normalizeReportPayload(formData) as typeof formData;
+
     if (selectedReport) {
-      updateReportMutation.mutate({ id: selectedReport.id, data: formData });
+      updateReportMutation.mutate({ id: selectedReport.id, data: normalizedData });
     } else {
-      createReportMutation.mutate(formData);
+      createReportMutation.mutate(normalizedData);
     }
   };
 
@@ -575,6 +608,10 @@ export default function Reports() {
                       <div>
                         <span className="text-muted-foreground">Курс Y:</span>{" "}
                         <span className="font-semibold">{selectedReport.totalCourseY}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Курс T:</span>{" "}
+                        <span className="font-semibold">{selectedReport.totalCourseT}</span>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Бързо четене (общо):</span>{" "}
