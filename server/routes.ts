@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents, payments, enrollments } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -643,6 +643,215 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Плащането е изтрито успешно" });
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при изтриване на плащане" });
+    }
+  });
+
+  // Helper function to calculate monthly report statistics
+  async function calculateReportStatistics(month: number, year: number) {
+    // Get all active enrollments for the specified month
+    const allEnrollments = await db
+      .select({
+        id: enrollments.id,
+        childId: enrollments.childId,
+        courseId: enrollments.courseId,
+        status: enrollments.status,
+        startedAt: enrollments.startedAt,
+        enrolledAt: enrollments.enrolledAt,
+      })
+      .from(enrollments)
+      .leftJoin(courses, eq(enrollments.courseId, courses.id));
+
+    const allCourses = await db.select().from(courses);
+    
+    // Helper to find course by name
+    const findCourseByName = (name: string) => allCourses.find(c => c.name === name);
+    
+    // Helper to check if enrollment is new this month
+    const isNewThisMonth = (enrolledAt: Date) => {
+      const enrollDate = new Date(enrolledAt);
+      return enrollDate.getMonth() + 1 === month && enrollDate.getFullYear() === year;
+    };
+    
+    // Count enrollments by course
+    const stats = {
+      totalCourseS: 0,
+      totalCourseM: 0,
+      totalCourseA: 0,
+      totalCourseR: 0,
+      totalCourseY: 0,
+      newSpeedReading: 0,
+      totalSpeedReading: 0,
+      newFinancialLiteracy: 0,
+      totalFinancialLiteracy: 0,
+      newBeautifulHandwriting: 0,
+      totalBeautifulHandwriting: 0,
+      newFascinatingMath: 0,
+      totalFascinatingMath: 0,
+      totalA1: 0,
+      totalA2: 0,
+      totalReadingLittleFriends: 0,
+    };
+    
+    for (const enrollment of allEnrollments) {
+      if (enrollment.status !== 'active') continue;
+      
+      const course = allCourses.find(c => c.id === enrollment.courseId);
+      if (!course) continue;
+      
+      const isNew = enrollment.enrolledAt && isNewThisMonth(enrollment.enrolledAt);
+      
+      switch (course.name) {
+        case 'S':
+          stats.totalCourseS++;
+          break;
+        case 'M':
+          stats.totalCourseM++;
+          break;
+        case 'A':
+          stats.totalCourseA++;
+          break;
+        case 'R':
+          stats.totalCourseR++;
+          break;
+        case 'Y':
+          stats.totalCourseY++;
+          break;
+        case 'Бързо четене':
+          stats.totalSpeedReading++;
+          if (isNew) stats.newSpeedReading++;
+          break;
+        case 'Финансова грамотност':
+          stats.totalFinancialLiteracy++;
+          if (isNew) stats.newFinancialLiteracy++;
+          break;
+        case 'Красив почерк':
+          stats.totalBeautifulHandwriting++;
+          if (isNew) stats.newBeautifulHandwriting++;
+          break;
+        case 'Sm1':
+        case 'Sm2':
+          stats.totalFascinatingMath++;
+          if (isNew) stats.newFascinatingMath++;
+          break;
+        case 'A1':
+          stats.totalA1++;
+          break;
+        case 'A2':
+          stats.totalA2++;
+          break;
+        case 'Четене малки приятели':
+          stats.totalReadingLittleFriends++;
+          break;
+      }
+    }
+    
+    return stats;
+  }
+
+  // Monthly Reports routes
+  app.get("/api/reports", async (req, res) => {
+    try {
+      const allReports = await db
+        .select()
+        .from(monthlyReports)
+        .orderBy(monthlyReports.year, monthlyReports.month);
+
+      res.json(allReports);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на отчети" });
+    }
+  });
+
+  app.get("/api/reports/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      const [report] = await db
+        .select()
+        .from(monthlyReports)
+        .where(eq(monthlyReports.id, id))
+        .limit(1);
+
+      if (!report) {
+        return res.status(404).json({ message: "Отчетът не е намерен" });
+      }
+
+      res.json(report);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на отчет" });
+    }
+  });
+
+  app.post("/api/reports", async (req, res) => {
+    try {
+      const validatedData = insertMonthlyReportSchema.parse(req.body);
+      
+      // Calculate automatic statistics
+      const stats = await calculateReportStatistics(validatedData.month, validatedData.year);
+      
+      const [newReport] = await db
+        .insert(monthlyReports)
+        .values({
+          ...validatedData,
+          ...stats,
+        } as any)
+        .returning();
+
+      res.json(newReport);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на отчет" });
+    }
+  });
+
+  app.patch("/api/reports/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertMonthlyReportSchema.partial().parse(req.body);
+      
+      // Get current report to get month/year
+      const [currentReport] = await db
+        .select()
+        .from(monthlyReports)
+        .where(eq(monthlyReports.id, id))
+        .limit(1);
+      
+      if (!currentReport) {
+        return res.status(404).json({ message: "Отчетът не е намерен" });
+      }
+      
+      // Recalculate statistics with current month/year
+      const stats = await calculateReportStatistics(
+        validatedData.month ?? currentReport.month,
+        validatedData.year ?? currentReport.year
+      );
+      
+      const [updatedReport] = await db
+        .update(monthlyReports)
+        .set({
+          ...validatedData,
+          ...stats,
+          updatedAt: new Date(),
+        } as any)
+        .where(eq(monthlyReports.id, id))
+        .returning();
+
+      res.json(updatedReport);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при редактиране на отчет" });
+    }
+  });
+
+  app.delete("/api/reports/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(monthlyReports)
+        .where(eq(monthlyReports.id, id));
+
+      res.json({ message: "Отчетът е изтрит успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на отчет" });
     }
   });
 

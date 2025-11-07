@@ -42,7 +42,12 @@ The application is organized into the following main sections:
 
 8. **Плащания (Payments)** - `/payments` - Payment tracking with dual currency (BGN/EUR)
 
-9. **Справки (Reports)** - `/reports` - Financial reports and analytics
+9. **Справки (Reports)** - `/reports` - Monthly reports with manual inputs and automated statistics:
+   - List of all enrolled children with their courses
+   - Create/edit monthly reports for specific month/year
+   - Manual fields: Demo lessons, certificates link, social media metrics, surveys, reflections (256+ chars)
+   - Automated calculations: Student counts per course (S, M, A, R, Y), new enrollments and totals for special courses (Speed Reading, Financial Literacy, Beautiful Handwriting, Fascinating Math), totals for A1, A2, Reading Little Friends
+   - Monthly report API endpoints with automatic statistics calculation based on active enrollments
 
 10. **Schedule (Hidden)** - `/schedule` - CRUD operations for schedule entries (used internally, not in main navigation)
 
@@ -128,6 +133,11 @@ Preferred communication style: Simple, everyday language.
   - GET /api/schedules - List all schedules with joined child, teacher, and course data
   - POST /api/schedules - Create new schedule entry
   - DELETE /api/schedules/:id - Delete schedule entry
+  - GET /api/reports - List all monthly reports
+  - GET /api/reports/:id - Get specific monthly report
+  - POST /api/reports - Create new monthly report (auto-calculates statistics)
+  - PATCH /api/reports/:id - Update monthly report (recalculates statistics)
+  - DELETE /api/reports/:id - Delete monthly report
 - Protected routes using requireAuth and requireAdmin middleware
 - Consistent error handling with appropriate HTTP status codes
 - Duplicate username detection with 409 Conflict response
@@ -158,6 +168,7 @@ Preferred communication style: Simple, everyday language.
   - **enrollments**: Student course enrollments with status tracking (active/completed/unfinished), course start dates (startedAt), completion dates (completedAt), and enrollment timestamps (enrolledAt)
   - **payments**: Payment records with dual currency (amountBGN/amountEUR), payment types (monthly/quarterly/yearly/textbooks), child and optional course references, month/year tracking, textbook flag, payment date (paidAt), and notes
   - **schedules**: Weekly schedule entries linking child, teacher, course with day of week (1-7) and time slots (startTime, endTime)
+  - **monthlyReports**: Monthly reports with manual fields (demoLessons, certificatesLink, socialMediaPosts, facebookRecommendations, googleRating, positiveReviews, eventsParticipation, surveysSent, personalReflection, futureIdea) and auto-calculated statistics (course totals, new enrollments by special courses)
 
 **Schema Design Patterns**
 - UUID primary keys using gen_random_uuid()

@@ -86,6 +86,47 @@ export const schedules = pgTable("schedules", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const monthlyReports = pgTable("monthly_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  month: integer("month").notNull(),
+  year: integer("year").notNull(),
+  
+  // Manual fields
+  demoLessons: integer("demo_lessons").notNull().default(0),
+  certificatesLink: text("certificates_link"),
+  socialMediaPosts: integer("social_media_posts").notNull().default(0),
+  facebookRecommendations: integer("facebook_recommendations").notNull().default(0),
+  googleRating: decimal("google_rating", { precision: 3, scale: 2 }),
+  positiveReviews: integer("positive_reviews").notNull().default(0),
+  eventsParticipation: text("events_participation"),
+  surveysSent: integer("surveys_sent").notNull().default(0),
+  personalReflection: text("personal_reflection"),
+  futureIdea: text("future_idea"),
+  
+  // Auto-calculated fields
+  totalCourseS: integer("total_course_s").notNull().default(0),
+  totalCourseM: integer("total_course_m").notNull().default(0),
+  totalCourseA: integer("total_course_a").notNull().default(0),
+  totalCourseR: integer("total_course_r").notNull().default(0),
+  totalCourseY: integer("total_course_y").notNull().default(0),
+  newSpeedReading: integer("new_speed_reading").notNull().default(0),
+  totalSpeedReading: integer("total_speed_reading").notNull().default(0),
+  newFinancialLiteracy: integer("new_financial_literacy").notNull().default(0),
+  totalFinancialLiteracy: integer("total_financial_literacy").notNull().default(0),
+  newBeautifulHandwriting: integer("new_beautiful_handwriting").notNull().default(0),
+  totalBeautifulHandwriting: integer("total_beautiful_handwriting").notNull().default(0),
+  newFascinatingMath: integer("new_fascinating_math").notNull().default(0),
+  totalFascinatingMath: integer("total_fascinating_math").notNull().default(0),
+  totalA1: integer("total_a1").notNull().default(0),
+  totalA2: integer("total_a2").notNull().default(0),
+  totalReadingLittleFriends: integer("total_reading_little_friends").notNull().default(0),
+  
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  monthYearUnique: unique().on(table.month, table.year),
+}));
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -127,6 +168,18 @@ export const insertScheduleSchema = createInsertSchema(schedules).omit({
   createdAt: true,
 });
 
+export const insertMonthlyReportSchema = createInsertSchema(monthlyReports)
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .extend({
+    eventsParticipation: z.string().min(256, "Участие в събития трябва да е поне 256 символа").optional(),
+    personalReflection: z.string().min(256, "Лични размисли трябва да е поне 256 символа").optional(),
+    futureIdea: z.string().min(256, "Бъдеща идея трябва да е поне 256 символа").optional(),
+  });
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
@@ -150,3 +203,6 @@ export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 
 export type Schedule = typeof schedules.$inferSelect;
 export type InsertSchedule = z.infer<typeof insertScheduleSchema>;
+
+export type MonthlyReport = typeof monthlyReports.$inferSelect;
+export type InsertMonthlyReport = z.infer<typeof insertMonthlyReportSchema>;
