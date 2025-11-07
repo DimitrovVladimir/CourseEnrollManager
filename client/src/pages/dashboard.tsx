@@ -1,253 +1,211 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Calendar } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useState } from "react";
-
-const DAYS_OF_WEEK = [
-  { value: 1, label: "Пон" },
-  { value: 2, label: "Вто" },
-  { value: 3, label: "Сря" },
-  { value: 4, label: "Чет" },
-  { value: 5, label: "Пет" },
-  { value: 6, label: "Съб" },
-  { value: 7, label: "Нед" },
-];
-
-const TIME_SLOTS = [
-  "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-  "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
-  "15:00", "15:30", "16:00", "16:30", "17:00", "17:30",
-  "18:00", "18:30", "19:00", "19:30", "20:00"
-];
-
-interface ScheduleItem {
-  id: string;
-  dayOfWeek: number;
-  startTime: string;
-  endTime: string;
-  teacherId: string;
-  teacherName: string;
-  courseId: string;
-  courseName: string;
-  childId: string;
-  childName: string;
-}
-
-interface ClassGroup {
-  startTime: string;
-  endTime: string;
-  teacherId: string;
-  teacherName: string;
-  courseId: string;
-  courseName: string;
-  children: { id: string; name: string }[];
-}
+import { Users, GraduationCap, BookOpen, CreditCard, Calendar, TrendingUp } from "lucide-react";
 
 export default function Dashboard() {
-  const [selectedTeacher, setSelectedTeacher] = useState<string>("all");
-  const [selectedClass, setSelectedClass] = useState<ClassGroup | null>(null);
-
-  const { data: schedules = [], isLoading } = useQuery<ScheduleItem[]>({
-    queryKey: ["/api/schedules"],
+  const { data: parentsData = [], isLoading: parentsLoading } = useQuery<any[]>({
+    queryKey: ["/api/parents"],
   });
 
-  // Filter schedules by teacher
-  const filteredSchedules = selectedTeacher === "all" 
-    ? schedules 
-    : schedules.filter(s => s.teacherId === selectedTeacher);
+  const { data: childrenData = [], isLoading: childrenLoading } = useQuery<any[]>({
+    queryKey: ["/api/children"],
+  });
 
-  // Create weekly grid data
-  const weeklyGrid: Record<number, Record<string, ClassGroup[]>> = {};
+  const { data: teachersData = [], isLoading: teachersLoading } = useQuery<any[]>({
+    queryKey: ["/api/teachers"],
+  });
+
+  const { data: coursesData = [], isLoading: coursesLoading } = useQuery<any[]>({
+    queryKey: ["/api/courses"],
+  });
+
+  const { data: enrollmentsData = [], isLoading: enrollmentsLoading } = useQuery<any[]>({
+    queryKey: ["/api/enrollments"],
+  });
+
+  const { data: paymentsData = [], isLoading: paymentsLoading } = useQuery<any[]>({
+    queryKey: ["/api/payments"],
+  });
+
+  const isLoading = parentsLoading || childrenLoading || teachersLoading || 
+                     coursesLoading || enrollmentsLoading || paymentsLoading;
+
+  const activeEnrollments = enrollmentsData.filter((e: any) => e.status === 'active').length;
   
-  DAYS_OF_WEEK.forEach(day => {
-    weeklyGrid[day.value] = {};
-    TIME_SLOTS.forEach(time => {
-      weeklyGrid[day.value][time] = [];
-    });
-  });
+  const currentMonth = new Date().getMonth() + 1;
+  const currentYear = new Date().getFullYear();
+  
+  const paymentsThisMonth = paymentsData.filter((p: any) => 
+    p.month === currentMonth && p.year === currentYear
+  );
 
-  // Fill the grid with grouped classes
-  filteredSchedules.forEach(schedule => {
-    const timeSlot = schedule.startTime;
-    if (weeklyGrid[schedule.dayOfWeek] && weeklyGrid[schedule.dayOfWeek][timeSlot]) {
-      // Find or create group
-      const existingGroup = weeklyGrid[schedule.dayOfWeek][timeSlot].find(
-        g => g.teacherId === schedule.teacherId && 
-             g.courseId === schedule.courseId &&
-             g.startTime === schedule.startTime &&
-             g.endTime === schedule.endTime
-      );
-      
-      if (existingGroup) {
-        existingGroup.children.push({
-          id: schedule.childId,
-          name: schedule.childName,
-        });
-      } else {
-        weeklyGrid[schedule.dayOfWeek][timeSlot].push({
-          startTime: schedule.startTime,
-          endTime: schedule.endTime,
-          teacherId: schedule.teacherId,
-          teacherName: schedule.teacherName,
-          courseId: schedule.courseId,
-          courseName: schedule.courseName,
-          children: [{
-            id: schedule.childId,
-            name: schedule.childName,
-          }],
-        });
-      }
-    }
-  });
+  const totalRevenueThisMonth = paymentsThisMonth.reduce((sum: number, p: any) => 
+    sum + parseFloat(p.amountBGN || 0), 0
+  );
 
-  // Get unique teachers for filter
-  const uniqueTeachers = Array.from(
-    new Set(schedules.map(s => s.teacherId))
-  ).map(teacherId => {
-    const schedule = schedules.find(s => s.teacherId === teacherId);
-    return {
-      id: teacherId,
-      name: schedule?.teacherName || "",
-    };
-  }).filter(t => t.name);
+  const stats = [
+    {
+      title: "Родители",
+      value: parentsData.length,
+      icon: Users,
+      color: "text-blue-500",
+      bgColor: "bg-blue-500/10",
+    },
+    {
+      title: "Деца",
+      value: childrenData.length,
+      icon: GraduationCap,
+      color: "text-green-500",
+      bgColor: "bg-green-500/10",
+    },
+    {
+      title: "Преподаватели",
+      value: teachersData.length,
+      icon: BookOpen,
+      color: "text-purple-500",
+      bgColor: "bg-purple-500/10",
+    },
+    {
+      title: "Курсове",
+      value: coursesData.length,
+      icon: Calendar,
+      color: "text-orange-500",
+      bgColor: "bg-orange-500/10",
+    },
+    {
+      title: "Активни записвания",
+      value: activeEnrollments,
+      icon: TrendingUp,
+      color: "text-cyan-500",
+      bgColor: "bg-cyan-500/10",
+    },
+    {
+      title: "Приходи този месец",
+      value: `${totalRevenueThisMonth.toFixed(2)} лв`,
+      icon: CreditCard,
+      color: "text-emerald-500",
+      bgColor: "bg-emerald-500/10",
+    },
+  ];
 
   if (isLoading) {
     return (
       <div className="p-8">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-muted rounded w-1/4"></div>
-          <div className="h-96 bg-muted rounded"></div>
+        <div className="animate-pulse space-y-6">
+          <div className="h-10 bg-muted rounded w-1/4"></div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map(i => (
+              <div key={i} className="h-32 bg-muted rounded"></div>
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold" data-testid="text-dashboard-title">Седмичен график</h1>
-        </div>
-        <Select
-          value={selectedTeacher}
-          onValueChange={setSelectedTeacher}
-        >
-          <SelectTrigger className="w-[180px]" data-testid="select-teacher-filter">
-            <SelectValue placeholder="Преподавател" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Всички</SelectItem>
-            {uniqueTeachers.map((teacher) => (
-              <SelectItem key={teacher.id} value={teacher.id}>
-                {teacher.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="p-6 space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold" data-testid="text-dashboard-title">Табло</h1>
+        <p className="text-muted-foreground mt-1">Общ преглед на системата</p>
       </div>
 
-      <div className="overflow-x-auto">
-        <div className="min-w-[1000px]">
-          {/* Header row with days - sticky */}
-          <div className="grid grid-cols-8 gap-2 mb-3 sticky top-0 bg-background z-10 pb-2">
-            <div className="font-semibold text-sm text-muted-foreground px-2 py-1">Час</div>
-            {DAYS_OF_WEEK.map(day => (
-              <div key={day.value} className="font-semibold text-sm text-center px-2 py-1 bg-muted rounded">
-                {day.label}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {stats.map((stat, index) => (
+          <Card key={index} className="hover-elevate" data-testid={`card-stat-${index}`}>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {stat.title}
+              </CardTitle>
+              <div className={`p-2 rounded-lg ${stat.bgColor}`}>
+                <stat.icon className={`h-4 w-4 ${stat.color}`} />
               </div>
-            ))}
-          </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold" data-testid={`text-stat-value-${index}`}>
+                {stat.value}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
-          {/* Time slots */}
-          <div className="space-y-2">
-            {TIME_SLOTS.map(timeSlot => {
-              // Check if this time slot has any classes
-              const hasClasses = DAYS_OF_WEEK.some(day => 
-                weeklyGrid[day.value][timeSlot]?.length > 0
-              );
-              
-              if (!hasClasses) return null;
-
-              return (
-                <div key={timeSlot} className="grid grid-cols-8 gap-2">
-                  <div className="font-medium text-sm px-2 py-1 flex items-center text-muted-foreground">
-                    {timeSlot}
-                  </div>
-                  {DAYS_OF_WEEK.map(day => {
-                    const classes = weeklyGrid[day.value][timeSlot] || [];
-                    
-                    return (
-                      <div key={day.value} className="min-h-[60px]">
-                        {classes.length > 0 ? (
-                          <div className="space-y-1.5">
-                            {classes.map((classGroup, idx) => (
-                              <Card 
-                                key={idx} 
-                                className="hover-elevate active-elevate-2 p-2 cursor-pointer"
-                                data-testid={`class-${day.value}-${timeSlot}-${idx}`}
-                                onClick={() => setSelectedClass(classGroup)}
-                              >
-                                <div className="space-y-1">
-                                  <Badge variant="outline" className="text-xs">
-                                    {classGroup.courseName}
-                                  </Badge>
-                                  <div className="text-xs font-medium text-muted-foreground truncate">
-                                    {classGroup.teacherName}
-                                  </div>
-                                </div>
-                              </Card>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="h-full flex items-center justify-center text-muted-foreground/20">
-                            -
-                          </div>
-                        )}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Последни плащания</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {paymentsData.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">
+                Няма налични плащания
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {paymentsData.slice(0, 5).map((payment: any, index: number) => {
+                  const child = childrenData.find((c: any) => c.id === payment.childId);
+                  return (
+                    <div 
+                      key={payment.id} 
+                      className="flex items-center justify-between p-3 rounded-lg hover-elevate"
+                      data-testid={`payment-${index}`}
+                    >
+                      <div>
+                        <div className="font-medium text-sm">{child?.fullName || 'Неизвестно дете'}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {payment.month}/{payment.year}
+                        </div>
                       </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+                      <Badge variant="secondary">
+                        {payment.amountBGN} лв
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      <Dialog open={!!selectedClass} onOpenChange={(open) => !open && setSelectedClass(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Деца в часа</DialogTitle>
-          </DialogHeader>
-          {selectedClass && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline">{selectedClass.courseName}</Badge>
-                  <span className="text-sm text-muted-foreground">
-                    {selectedClass.startTime} - {selectedClass.endTime}
-                  </span>
-                </div>
-                <div className="text-sm font-medium">{selectedClass.teacherName}</div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Активни курсове</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {coursesData.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">
+                Няма налични курсове
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {coursesData.slice(0, 5).map((course: any, index: number) => {
+                  const courseEnrollments = enrollmentsData.filter(
+                    (e: any) => e.courseId === course.id && e.status === 'active'
+                  ).length;
+                  return (
+                    <div 
+                      key={course.id} 
+                      className="flex items-center justify-between p-3 rounded-lg hover-elevate"
+                      data-testid={`course-${index}`}
+                    >
+                      <div>
+                        <div className="font-medium text-sm">{course.name}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {course.monthlyFeeBGN} лв/месец
+                        </div>
+                      </div>
+                      <Badge variant="secondary">
+                        {courseEnrollments} деца
+                      </Badge>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="space-y-2">
-                {selectedClass.children.map((child, idx) => (
-                  <div 
-                    key={child.id} 
-                    className="flex items-center gap-2 p-2 rounded hover-elevate"
-                    data-testid={`child-${idx}`}
-                  >
-                    <Badge variant="secondary">{idx + 1}</Badge>
-                    <span className="text-sm">{child.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

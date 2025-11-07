@@ -7,6 +7,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import Dashboard from "@/pages/dashboard";
+import Timetable from "@/pages/timetable";
 import Parents from "@/pages/parents";
 import Children from "@/pages/children";
 import Teachers from "@/pages/teachers";
@@ -15,6 +16,7 @@ import Payments from "@/pages/payments";
 import Reports from "@/pages/reports";
 import Users from "@/pages/users";
 import Schedule from "@/pages/schedule";
+import Tasks from "@/pages/tasks";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
 
@@ -22,11 +24,13 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/timetable" component={Timetable} />
       <Route path="/parents" component={Parents} />
       <Route path="/children" component={Children} />
       <Route path="/teachers" component={Teachers} />
       <Route path="/courses" component={Courses} />
       <Route path="/schedule" component={Schedule} />
+      <Route path="/tasks" component={Tasks} />
       <Route path="/payments" component={Payments} />
       <Route path="/reports" component={Reports} />
       <Route path="/users" component={Users} />

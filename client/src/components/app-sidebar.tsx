@@ -1,4 +1,4 @@
-import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home, Shield, Calendar } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home, Shield, Calendar, CheckSquare } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -19,6 +19,16 @@ const menuItems = [
     icon: Home,
   },
   {
+    title: "График",
+    url: "/timetable",
+    icon: Calendar,
+  },
+  {
+    title: "Задачи",
+    url: "/tasks",
+    icon: CheckSquare,
+  },
+  {
     title: "Родители",
     url: "/parents",
     icon: Users,
@@ -37,11 +47,6 @@ const menuItems = [
     title: "Курсове",
     url: "/courses",
     icon: BookOpen,
-  },
-  {
-    title: "График",
-    url: "/schedule",
-    icon: Calendar,
   },
   {
     title: "Плащания",
@@ -71,7 +76,7 @@ export function AppSidebar() {
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
-                    <Link href={item.url} data-testid={`link-${item.url.slice(1) || 'dashboard'}`}>
+                    <Link href={item.url} data-testid={`link-${item.url === '/' ? 'dashboard' : item.url.slice(1)}`}>
                       <item.icon className="w-4 h-4" />
                       <span>{item.title}</span>
                     </Link>
