@@ -24,7 +24,8 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 - **Database**: PostgreSQL via Neon serverless database, utilizing WebSocket connections and connection pooling.
 - **ORM**: Drizzle ORM for type-safe queries and schema management.
-- **Schema**: Includes `users`, `parents` (with GDPR), `children` (with twin discount), `teachers`, `courses`, `courseTeachers`, `enrollments` (with status and dates), `payments` (dual currency, payment types, child/course references), `schedules` (weekly entries), and `monthlyReports` (manual fields and auto-calculated statistics).
+- **Schema**: Includes `users`, `parents` (with GDPR), `children` (with twin discount), `teachers`, `courses`, `courseTeachers`, `enrollments` (with status and dates), `payments` (dual currency, payment types, child/course references), `schedules` (weekly entries), and `monthlyReports` (manual fields and enrollment-based statistics).
+- **Monthly Reports**: totalChildren counts active ENROLLMENTS (not unique children) towards end of reporting month. Child with 2 courses = 2 in count. Equals sum of all course statistics. Filters by: status='active', startedAt <= month-end, completedAt > month-end (or null). Uses timezone-safe date comparison.
 - **Schema Design**: UUID primary keys, cascade deletes, `createdAt` timestamps, decimal precision for currency, boolean flags for consent.
 - **Validation**: Drizzle-Zod integration for runtime schema validation.
 

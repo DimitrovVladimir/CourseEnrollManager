@@ -648,7 +648,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Helper function to calculate monthly report statistics
   async function calculateReportStatistics(month: number, year: number) {
-    // Get all active enrollments for the specified month
+    // Get all enrollments for the specified month
     const allEnrollments = await db
       .select({
         id: enrollments.id,
@@ -657,6 +657,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: enrollments.status,
         startedAt: enrollments.startedAt,
         enrolledAt: enrollments.enrolledAt,
+        completedAt: enrollments.completedAt,
       })
       .from(enrollments)
       .leftJoin(courses, eq(enrollments.courseId, courses.id));
@@ -672,27 +673,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return enrollDate.getMonth() + 1 === month && enrollDate.getFullYear() === year;
     };
     
-    // Helper to check if enrollment should be counted for course statistics (month-specific)
+    // Helper to check if enrollment should be counted for this month
+    // An enrollment is counted if it's active, started by month-end, and not completed during or before the month
     const shouldCountEnrollment = (enrollment: typeof allEnrollments[0]) => {
       if (enrollment.status !== 'active') return false;
       
+      // Get last day of the reporting month
+      const lastDayOfMonth = new Date(year, month, 0).getDate();
+      
+      // Helper to extract date only (YYYY-MM-DD) for comparison
+      const getDateOnly = (d: Date) => {
+        const date = new Date(d);
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      };
+      
+      const reportEndDateOnly = new Date(year, month - 1, lastDayOfMonth);
+      
       // Enrollment must have started by the end of the reporting month
       if (enrollment.startedAt) {
-        const startDate = new Date(enrollment.startedAt);
-        const reportEndDate = new Date(year, month, 0); // Last day of the month
-        if (startDate > reportEndDate) return false;
+        const startDateOnly = getDateOnly(new Date(enrollment.startedAt));
+        if (startDateOnly > reportEndDateOnly) return false;
+      }
+      
+      // If completed, must be completed AFTER the reporting month
+      if (enrollment.completedAt) {
+        const completedDateOnly = getDateOnly(new Date(enrollment.completedAt));
+        if (completedDateOnly <= reportEndDateOnly) return false;
       }
       
       return true;
     };
-    
-    // Calculate total unique children with active enrollments (global, not month-specific)
-    const allActiveChildren = new Set<string>();
-    for (const enrollment of allEnrollments) {
-      if (enrollment.status === 'active') {
-        allActiveChildren.add(enrollment.childId);
-      }
-    }
     
     // Count enrollments by course
     const stats = {
@@ -718,6 +728,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     for (const enrollment of allEnrollments) {
       if (!shouldCountEnrollment(enrollment)) continue;
+      
+      // Count this enrollment towards total
+      stats.totalChildren++;
       
       const course = allCourses.find(c => c.id === enrollment.courseId);
       if (!course) continue;
@@ -771,9 +784,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           break;
       }
     }
-    
-    // Set total children count (all active enrollments globally)
-    stats.totalChildren = allActiveChildren.size;
     
     return stats;
   }
