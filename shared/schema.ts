@@ -93,6 +93,7 @@ export const monthlyReports = pgTable("monthly_reports", {
   
   // Manual fields
   demoLessons: integer("demo_lessons").notNull().default(0),
+  demoAttendees: integer("demo_attendees").notNull().default(0),
   certificatesLink: text("certificates_link"),
   socialMediaPosts: integer("social_media_posts").notNull().default(0),
   facebookRecommendations: integer("facebook_recommendations").notNull().default(0),
@@ -104,6 +105,7 @@ export const monthlyReports = pgTable("monthly_reports", {
   futureIdea: text("future_idea"),
   
   // Auto-calculated fields
+  totalChildren: integer("total_children").notNull().default(0),
   totalCourseS: integer("total_course_s").notNull().default(0),
   totalCourseM: integer("total_course_m").notNull().default(0),
   totalCourseA: integer("total_course_a").notNull().default(0),

@@ -41,6 +41,7 @@ export default function Reports() {
     month: new Date().getMonth() + 1,
     year: new Date().getFullYear(),
     demoLessons: 0,
+    demoAttendees: 0,
     certificatesLink: "",
     socialMediaPosts: 0,
     facebookRecommendations: 0,
@@ -73,6 +74,7 @@ export default function Reports() {
       month: new Date().getMonth() + 1,
       year: new Date().getFullYear(),
       demoLessons: 0,
+      demoAttendees: 0,
       certificatesLink: "",
       socialMediaPosts: 0,
       facebookRecommendations: 0,
@@ -137,6 +139,9 @@ export default function Reports() {
       demoLessons: typeof data.demoLessons === 'string' 
         ? (data.demoLessons === '' ? 0 : parseInt(data.demoLessons, 10))
         : data.demoLessons,
+      demoAttendees: typeof data.demoAttendees === 'string'
+        ? (data.demoAttendees === '' ? 0 : parseInt(data.demoAttendees, 10))
+        : data.demoAttendees,
       certificatesLink: data.certificatesLink || undefined,
       socialMediaPosts: typeof data.socialMediaPosts === 'string'
         ? (data.socialMediaPosts === '' ? 0 : parseInt(data.socialMediaPosts, 10))
@@ -210,6 +215,7 @@ export default function Reports() {
       month: report.month,
       year: report.year,
       demoLessons: report.demoLessons || 0,
+      demoAttendees: report.demoAttendees || 0,
       certificatesLink: report.certificatesLink || "",
       socialMediaPosts: report.socialMediaPosts || 0,
       facebookRecommendations: report.facebookRecommendations || 0,
@@ -432,6 +438,20 @@ export default function Reports() {
                   </div>
 
                   <div className="space-y-2">
+                    <Label htmlFor="demoAttendees">Колко деца посетиха демо урока?</Label>
+                    <Input
+                      id="demoAttendees"
+                      type="number"
+                      min="0"
+                      value={formData.demoAttendees}
+                      onChange={(e) =>
+                        setFormData({ ...formData, demoAttendees: parseInt(e.target.value) || 0 })
+                      }
+                      data-testid="input-demo-attendees"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
                     <Label htmlFor="certificatesLink">Линк за Сертификати</Label>
                     <Input
                       id="certificatesLink"
@@ -581,6 +601,41 @@ export default function Reports() {
                 </CardContent>
               </Card>
 
+              {/* Active enrollments list */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Списък Записани Деца</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="max-h-60 overflow-y-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Име на Дете</TableHead>
+                          <TableHead>Курс</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {activeEnrollments.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={2} className="text-center text-muted-foreground">
+                              Няма активни записвания
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          activeEnrollments.map((enrollment, index) => (
+                            <TableRow key={index}>
+                              <TableCell>{enrollment.childName}</TableCell>
+                              <TableCell>{enrollment.courseName}</TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Auto-calculated stats preview (only for edit mode) */}
               {selectedReport && (
                 <Card>
@@ -589,6 +644,10 @@ export default function Reports() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div className="col-span-2 pb-2 border-b border-border/50">
+                        <span className="text-muted-foreground">Общ брой деца:</span>{" "}
+                        <span className="font-semibold text-lg">{selectedReport.totalChildren}</span>
+                      </div>
                       <div>
                         <span className="text-muted-foreground">Курс S:</span>{" "}
                         <span className="font-semibold">{selectedReport.totalCourseS}</span>

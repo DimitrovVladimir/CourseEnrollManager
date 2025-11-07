@@ -672,8 +672,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return enrollDate.getMonth() + 1 === month && enrollDate.getFullYear() === year;
     };
     
+    // Helper to check if enrollment should be counted for this month
+    const shouldCountEnrollment = (enrollment: typeof allEnrollments[0]) => {
+      if (enrollment.status !== 'active') return false;
+      
+      // Enrollment must have started by the end of the reporting month
+      if (enrollment.startedAt) {
+        const startDate = new Date(enrollment.startedAt);
+        const reportEndDate = new Date(year, month, 0); // Last day of the month
+        if (startDate > reportEndDate) return false;
+      }
+      
+      return true;
+    };
+    
+    // Calculate total unique children with enrollments active in this month
+    const uniqueChildren = new Set<string>();
+    
     // Count enrollments by course
     const stats = {
+      totalChildren: 0,
       totalCourseS: 0,
       totalCourseM: 0,
       totalCourseA: 0,
@@ -694,7 +712,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     };
     
     for (const enrollment of allEnrollments) {
-      if (enrollment.status !== 'active') continue;
+      if (!shouldCountEnrollment(enrollment)) continue;
+      
+      // Add child to unique set
+      uniqueChildren.add(enrollment.childId);
       
       const course = allCourses.find(c => c.id === enrollment.courseId);
       if (!course) continue;
@@ -748,6 +769,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           break;
       }
     }
+    
+    // Set total children count
+    stats.totalChildren = uniqueChildren.size;
     
     return stats;
   }
