@@ -8,6 +8,44 @@ The system handles complex relationships between parents, children (students), t
 
 **Enrollment Creation Workflow**: Enrollments are created automatically when adding a schedule entry (not from the Children section). The Schedule page includes fields for course start date and enrollment status, which automatically create the enrollment record when a new schedule is added.
 
+## Application Sections
+
+The application is organized into the following main sections:
+
+1. **Табло (Dashboard)** - `/` - Overview with statistics:
+   - Total counts: Parents, Children, Teachers, Courses, Active Enrollments
+   - Revenue this month (BGN)
+   - Recent payments list (last 5, sorted by creation date)
+   - Active courses with enrollment counts
+
+2. **График (Timetable)** - `/timetable` - Weekly schedule visualization:
+   - Weekly grid showing class schedule (Monday-Sunday)
+   - Teacher filter to view specific teacher's schedule
+   - Class cards showing course name and teacher
+   - Click on class to see list of enrolled children
+
+3. **Задачи (Tasks)** - `/tasks` - Task management:
+   - Create/edit/delete tasks
+   - Task priorities: Low, Medium, High
+   - Task status: Pending, Completed
+   - Due dates tracking
+   - Filter by status (All/Pending/Completed)
+   - Currently uses local state (mock data) - will be connected to API in future
+
+4. **Родители (Parents)** - `/parents` - Parent management with GDPR consent tracking
+
+5. **Деца (Children)** - `/children` - Student management with twin discount tracking
+
+6. **Преподаватели (Teachers)** - `/teachers` - Teacher profiles
+
+7. **Курсове (Courses)** - `/courses` - Course definitions with pricing
+
+8. **Плащания (Payments)** - `/payments` - Payment tracking with dual currency (BGN/EUR)
+
+9. **Справки (Reports)** - `/reports` - Financial reports and analytics
+
+10. **Schedule (Hidden)** - `/schedule` - CRUD operations for schedule entries (used internally, not in main navigation)
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
