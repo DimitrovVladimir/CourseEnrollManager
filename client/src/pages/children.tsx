@@ -254,9 +254,17 @@ export default function Children() {
   const handleEnrollmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingEnrollment) {
+      // Convert date string to timestamp for enrolledAt (add time component)
+      const enrolledAtTimestamp = enrollmentFormData.enrolledAt 
+        ? new Date(enrollmentFormData.enrolledAt + 'T00:00:00').toISOString() 
+        : null;
+      
       updateEnrollmentMutation.mutate({ 
         id: editingEnrollment.id, 
-        data: enrollmentFormData 
+        data: {
+          enrolledAt: enrolledAtTimestamp || undefined,
+          startedAt: enrollmentFormData.startedAt || undefined,
+        }
       });
     }
   };
