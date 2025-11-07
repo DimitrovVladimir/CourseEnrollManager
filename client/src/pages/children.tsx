@@ -240,9 +240,9 @@ export default function Children() {
 
   const handleEditEnrollment = (enrollment: any) => {
     setEditingEnrollment(enrollment);
-    // Convert timestamps to date strings for input fields
+    // Convert timestamps to date strings for input fields (yyyy-mm-dd format required by HTML date inputs)
     const enrolledDate = enrollment.enrolledAt ? new Date(enrollment.enrolledAt).toISOString().split('T')[0] : "";
-    const startedDate = enrollment.startedAt || "";
+    const startedDate = enrollment.startedAt ? new Date(enrollment.startedAt).toISOString().split('T')[0] : "";
     
     setEnrollmentFormData({
       enrolledAt: enrolledDate,
