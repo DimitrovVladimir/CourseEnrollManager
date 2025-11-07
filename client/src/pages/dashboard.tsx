@@ -2,47 +2,54 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, GraduationCap, BookOpen, CreditCard, Calendar, TrendingUp } from "lucide-react";
+import type { Parent, Child, Teacher, Course, Enrollment, Payment } from "@shared/schema";
 
 export default function Dashboard() {
-  const { data: parentsData = [], isLoading: parentsLoading } = useQuery<any[]>({
+  const { data: parentsData = [], isLoading: parentsLoading } = useQuery<Parent[]>({
     queryKey: ["/api/parents"],
   });
 
-  const { data: childrenData = [], isLoading: childrenLoading } = useQuery<any[]>({
+  const { data: childrenData = [], isLoading: childrenLoading } = useQuery<Child[]>({
     queryKey: ["/api/children"],
   });
 
-  const { data: teachersData = [], isLoading: teachersLoading } = useQuery<any[]>({
+  const { data: teachersData = [], isLoading: teachersLoading } = useQuery<Teacher[]>({
     queryKey: ["/api/teachers"],
   });
 
-  const { data: coursesData = [], isLoading: coursesLoading } = useQuery<any[]>({
+  const { data: coursesData = [], isLoading: coursesLoading } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
   });
 
-  const { data: enrollmentsData = [], isLoading: enrollmentsLoading } = useQuery<any[]>({
+  const { data: enrollmentsData = [], isLoading: enrollmentsLoading } = useQuery<Enrollment[]>({
     queryKey: ["/api/enrollments"],
   });
 
-  const { data: paymentsData = [], isLoading: paymentsLoading } = useQuery<any[]>({
+  const { data: paymentsData = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
     queryKey: ["/api/payments"],
   });
 
   const isLoading = parentsLoading || childrenLoading || teachersLoading || 
                      coursesLoading || enrollmentsLoading || paymentsLoading;
 
-  const activeEnrollments = enrollmentsData.filter((e: any) => e.status === 'active').length;
+  const activeEnrollments = enrollmentsData.filter(e => e.status === 'active').length;
   
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
   
-  const paymentsThisMonth = paymentsData.filter((p: any) => 
+  const paymentsThisMonth = paymentsData.filter(p => 
     p.month === currentMonth && p.year === currentYear
   );
 
-  const totalRevenueThisMonth = paymentsThisMonth.reduce((sum: number, p: any) => 
-    sum + parseFloat(p.amountBGN || 0), 0
+  const totalRevenueThisMonth = paymentsThisMonth.reduce((sum, p) => 
+    sum + parseFloat(p.amountBGN as string), 0
   );
+
+  const sortedPayments = [...paymentsData].sort((a, b) => {
+    const dateA = new Date(a.createdAt);
+    const dateB = new Date(b.createdAt);
+    return dateB.getTime() - dateA.getTime();
+  });
 
   const stats = [
     {
@@ -143,8 +150,8 @@ export default function Dashboard() {
               </p>
             ) : (
               <div className="space-y-3">
-                {paymentsData.slice(0, 5).map((payment: any, index: number) => {
-                  const child = childrenData.find((c: any) => c.id === payment.childId);
+                {sortedPayments.slice(0, 5).map((payment, index) => {
+                  const child = childrenData.find(c => c.id === payment.childId);
                   return (
                     <div 
                       key={payment.id} 
@@ -158,7 +165,7 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <Badge variant="secondary">
-                        {payment.amountBGN} лв
+                        {parseFloat(payment.amountBGN as string).toFixed(2)} лв
                       </Badge>
                     </div>
                   );
@@ -179,9 +186,9 @@ export default function Dashboard() {
               </p>
             ) : (
               <div className="space-y-3">
-                {coursesData.slice(0, 5).map((course: any, index: number) => {
+                {coursesData.slice(0, 5).map((course, index) => {
                   const courseEnrollments = enrollmentsData.filter(
-                    (e: any) => e.courseId === course.id && e.status === 'active'
+                    e => e.courseId === course.id && e.status === 'active'
                   ).length;
                   return (
                     <div 
@@ -192,7 +199,7 @@ export default function Dashboard() {
                       <div>
                         <div className="font-medium text-sm">{course.name}</div>
                         <div className="text-xs text-muted-foreground">
-                          {course.monthlyFeeBGN} лв/месец
+                          {parseFloat(course.monthlyFee as string).toFixed(2)} лв/месец
                         </div>
                       </div>
                       <Badge variant="secondary">

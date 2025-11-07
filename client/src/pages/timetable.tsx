@@ -46,7 +46,7 @@ interface ClassGroup {
   children: { id: string; name: string }[];
 }
 
-export default function Dashboard() {
+export default function Timetable() {
   const [selectedTeacher, setSelectedTeacher] = useState<string>("all");
   const [selectedClass, setSelectedClass] = useState<ClassGroup | null>(null);
 
@@ -129,7 +129,7 @@ export default function Dashboard() {
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-dashboard-title">Седмичен график</h1>
+          <h1 className="text-2xl font-bold" data-testid="text-timetable-title">График</h1>
         </div>
         <Select
           value={selectedTeacher}
