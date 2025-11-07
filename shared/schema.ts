@@ -157,8 +157,6 @@ export const insertCourseSchema = createInsertSchema(courses).omit({
 
 export const insertEnrollmentSchema = createInsertSchema(enrollments).omit({
   id: true,
-  enrolledAt: true,
-  completedAt: true,
 });
 
 export const insertPaymentSchema = createInsertSchema(payments).omit({

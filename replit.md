@@ -29,6 +29,12 @@ Preferred communication style: Simple, everyday language.
 - **Schema Design**: UUID primary keys, cascade deletes, `createdAt` timestamps, decimal precision for currency, boolean flags for consent.
 - **Validation**: Drizzle-Zod integration for runtime schema validation.
 
+### Enrollment Management
+- **Date Tracking**: Each enrollment tracks both `enrolledAt` (date of registration) and `startedAt` (date course began).
+- **Editing**: Enrollment dates can be edited via the "View Enrollments" dialog in the Children page.
+- **UI**: Detailed table view shows course, teacher, enrolled date, and started date for each enrollment.
+- **Multi-course Support**: When a child has 2+ courses with different dates, each enrollment is displayed separately with its own dates.
+
 ### Payment System
 - **Individual Course Payments**: Payments are linked to a specific child and an active course.
 - **Course Selection**: When a child is selected, only courses with active enrollments for that child are shown.

@@ -53,8 +53,10 @@ export default function Children() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
+  const [isEditEnrollmentDialogOpen, setIsEditEnrollmentDialogOpen] = useState(false);
   const [selectedChild, setSelectedChild] = useState<any>(null);
   const [editingChild, setEditingChild] = useState<any>(null);
+  const [editingEnrollment, setEditingEnrollment] = useState<any>(null);
   const [parentComboboxOpen, setParentComboboxOpen] = useState(false);
   const [parentSearchTerm, setParentSearchTerm] = useState("");
   const [formData, setFormData] = useState({
@@ -62,6 +64,10 @@ export default function Children() {
     birthDate: "",
     parentId: "",
     isTwin: false,
+  });
+  const [enrollmentFormData, setEnrollmentFormData] = useState({
+    enrolledAt: "",
+    startedAt: "",
   });
 
   // Fetch data from API
@@ -174,6 +180,32 @@ export default function Children() {
     },
   });
 
+  const updateEnrollmentMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: typeof enrollmentFormData }) => {
+      return await apiRequest("PATCH", `/api/enrollments/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+      toast({
+        title: "Записването е обновено успешно",
+      });
+      setIsEditEnrollmentDialogOpen(false);
+      setEditingEnrollment(null);
+      setEnrollmentFormData({ enrolledAt: "", startedAt: "" });
+      // Refresh the details dialog
+      if (selectedChild) {
+        handleChildClick(selectedChild);
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се обнови записването",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingChild) {
@@ -204,6 +236,29 @@ export default function Children() {
   const resetForm = () => {
     setEditingChild(null);
     setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
+  };
+
+  const handleEditEnrollment = (enrollment: any) => {
+    setEditingEnrollment(enrollment);
+    // Convert timestamps to date strings for input fields
+    const enrolledDate = enrollment.enrolledAt ? new Date(enrollment.enrolledAt).toISOString().split('T')[0] : "";
+    const startedDate = enrollment.startedAt || "";
+    
+    setEnrollmentFormData({
+      enrolledAt: enrolledDate,
+      startedAt: startedDate,
+    });
+    setIsEditEnrollmentDialogOpen(true);
+  };
+
+  const handleEnrollmentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingEnrollment) {
+      updateEnrollmentMutation.mutate({ 
+        id: editingEnrollment.id, 
+        data: enrollmentFormData 
+      });
+    }
   };
 
   const handleChildClick = (child: any) => {
@@ -512,6 +567,7 @@ export default function Children() {
                         <TableHead>Преподавател</TableHead>
                         <TableHead>Дата на Записване</TableHead>
                         <TableHead>Дата на Започване</TableHead>
+                        <TableHead className="text-right">Действия</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -526,6 +582,16 @@ export default function Children() {
                           </TableCell>
                           <TableCell data-testid={`text-started-date-${idx}`}>
                             {enrollment.startedAt ? formatDate(enrollment.startedAt) : '-'}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEditEnrollment(enrollment)}
+                              data-testid={`button-edit-enrollment-${idx}`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -578,6 +644,62 @@ export default function Children() {
               Затвори
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Enrollment Dialog */}
+      <Dialog open={isEditEnrollmentDialogOpen} onOpenChange={setIsEditEnrollmentDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Редактирай Датите на Записването</DialogTitle>
+            <DialogDescription>
+              Коригирайте датата на записване и датата на започване за{" "}
+              {editingEnrollment?.courseName}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEnrollmentSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="enrolledAt">Дата на Записване</Label>
+              <Input
+                id="enrolledAt"
+                type="date"
+                value={enrollmentFormData.enrolledAt}
+                onChange={(e) =>
+                  setEnrollmentFormData({ ...enrollmentFormData, enrolledAt: e.target.value })
+                }
+                data-testid="input-enrolled-at"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="startedAt">Дата на Започване</Label>
+              <Input
+                id="startedAt"
+                type="date"
+                value={enrollmentFormData.startedAt}
+                onChange={(e) =>
+                  setEnrollmentFormData({ ...enrollmentFormData, startedAt: e.target.value })
+                }
+                data-testid="input-started-at"
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEditEnrollmentDialogOpen(false)}
+                data-testid="button-cancel-edit-enrollment"
+              >
+                Отказ
+              </Button>
+              <Button
+                type="submit"
+                disabled={updateEnrollmentMutation.isPending}
+                data-testid="button-save-enrollment"
+              >
+                {updateEnrollmentMutation.isPending ? "Записване..." : "Запази"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
