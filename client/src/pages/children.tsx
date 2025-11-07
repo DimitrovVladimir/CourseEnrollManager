@@ -240,9 +240,9 @@ export default function Children() {
 
   const handleEditEnrollment = (enrollment: any) => {
     setEditingEnrollment(enrollment);
-    // Convert timestamps to date strings for input fields (yyyy-mm-dd format required by HTML date inputs)
-    const enrolledDate = enrollment.enrolledAt ? new Date(enrollment.enrolledAt).toISOString().split('T')[0] : "";
-    const startedDate = enrollment.startedAt ? new Date(enrollment.startedAt).toISOString().split('T')[0] : "";
+    // Convert timestamps to dd.mm.yy format for text input
+    const enrolledDate = enrollment.enrolledAt ? formatDate(enrollment.enrolledAt) : "";
+    const startedDate = enrollment.startedAt ? formatDate(enrollment.startedAt) : "";
     
     setEnrollmentFormData({
       enrolledAt: enrolledDate,
@@ -251,20 +251,42 @@ export default function Children() {
     setIsEditEnrollmentDialogOpen(true);
   };
 
+  const parseDateFromDDMMYY = (dateStr: string): Date | undefined => {
+    if (!dateStr) return undefined;
+    // Parse dd.mm.yy format
+    const parts = dateStr.split('.');
+    if (parts.length !== 3) return undefined;
+    
+    const day = parseInt(parts[0]);
+    const month = parseInt(parts[1]) - 1; // JS months are 0-indexed
+    const year = parseInt(parts[2]) + 2000; // Convert yy to yyyy
+    
+    return new Date(year, month, day);
+  };
+
   const handleEnrollmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingEnrollment) {
-      // Convert date string to timestamp for enrolledAt (add time component)
-      const enrolledAtTimestamp = enrollmentFormData.enrolledAt 
-        ? new Date(enrollmentFormData.enrolledAt + 'T00:00:00').toISOString() 
-        : null;
+      // Convert dd.mm.yy string to Date objects
+      const enrolledAtDate = parseDateFromDDMMYY(enrollmentFormData.enrolledAt);
+      const startedAtDate = parseDateFromDDMMYY(enrollmentFormData.startedAt);
+      
+      // Format dates to yyyy-mm-dd for database
+      const enrolledAtFormatted = enrolledAtDate 
+        ? enrolledAtDate.toISOString().split('T')[0]
+        : undefined;
+      const startedAtFormatted = startedAtDate 
+        ? startedAtDate.toISOString().split('T')[0]
+        : undefined;
+      
+      // Build data object with only defined values
+      const updateData: any = {};
+      if (enrolledAtFormatted) updateData.enrolledAt = enrolledAtFormatted;
+      if (startedAtFormatted) updateData.startedAt = startedAtFormatted;
       
       updateEnrollmentMutation.mutate({ 
         id: editingEnrollment.id, 
-        data: {
-          enrolledAt: enrolledAtTimestamp || undefined,
-          startedAt: enrollmentFormData.startedAt || undefined,
-        }
+        data: updateData
       });
     }
   };
@@ -670,7 +692,8 @@ export default function Children() {
               <Label htmlFor="enrolledAt">Дата на Записване</Label>
               <Input
                 id="enrolledAt"
-                type="date"
+                type="text"
+                placeholder="dd.mm.yy (напр. 06.11.25)"
                 value={enrollmentFormData.enrolledAt}
                 onChange={(e) =>
                   setEnrollmentFormData({ ...enrollmentFormData, enrolledAt: e.target.value })
@@ -682,7 +705,8 @@ export default function Children() {
               <Label htmlFor="startedAt">Дата на Започване</Label>
               <Input
                 id="startedAt"
-                type="date"
+                type="text"
+                placeholder="dd.mm.yy (напр. 20.01.25)"
                 value={enrollmentFormData.startedAt}
                 onChange={(e) =>
                   setEnrollmentFormData({ ...enrollmentFormData, startedAt: e.target.value })
