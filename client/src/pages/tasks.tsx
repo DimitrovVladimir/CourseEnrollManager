@@ -42,6 +42,8 @@ export default function Tasks() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [deletionReason, setDeletionReason] = useState("");
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
+  const [completionReason, setCompletionReason] = useState("");
+  const [taskToComplete, setTaskToComplete] = useState<Task | null>(null);
   
   const [formData, setFormData] = useState({
     teacherId: "",
@@ -148,6 +150,28 @@ export default function Tasks() {
     },
   });
 
+  const requestCompletionMutation = useMutation({
+    mutationFn: async (data: { taskId: string; reason: string }) => {
+      return await apiRequest("POST", "/api/task-completion-requests", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
+      toast({
+        title: "Успех",
+        description: "Заявката за завършване е изпратена успешно",
+      });
+      setTaskToComplete(null);
+      setCompletionReason("");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Грешка при създаване на заявка",
+        variant: "destructive",
+      });
+    },
+  });
+
   const filteredTasks = tasks.filter(task => {
     if (filter === 'all') return true;
     return task.status === filter;
@@ -231,6 +255,11 @@ export default function Tasks() {
     if (task.status === 'pending') {
       newStatus = 'in_progress';
     } else if (task.status === 'in_progress') {
+      // Teachers must request completion approval
+      if (user?.role === 'teacher') {
+        setTaskToComplete(task);
+        return;
+      }
       newStatus = 'completed';
     } else {
       newStatus = 'pending';
@@ -267,6 +296,24 @@ export default function Tasks() {
         entityType: "task",
         entityId: taskToDelete,
         reason: deletionReason,
+      });
+    }
+  };
+
+  const handleRequestCompletion = () => {
+    if (!completionReason.trim()) {
+      toast({
+        title: "Грешка",
+        description: "Моля, посочете причина за завършване",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (taskToComplete) {
+      requestCompletionMutation.mutate({
+        taskId: taskToComplete.id,
+        reason: completionReason,
       });
     }
   };
@@ -629,6 +676,49 @@ export default function Tasks() {
               variant="destructive"
             >
               {requestDeletionMutation.isPending ? "Изпращане..." : "Изпрати заявка"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={taskToComplete !== null} onOpenChange={(open) => !open && setTaskToComplete(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle data-testid="dialog-completion-request-title">Заяви завършване на задача</DialogTitle>
+            <DialogDescription data-testid="dialog-completion-request-description">
+              Моля, посочете причина за завършване. Заявката ще бъде изпратена за одобрение от администратор.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div>
+            <Label htmlFor="completion-reason">Причина за завършване*</Label>
+            <Textarea
+              id="completion-reason"
+              value={completionReason}
+              onChange={(e) => setCompletionReason(e.target.value)}
+              placeholder="Опишете как сте изпълнили задачата"
+              rows={4}
+              data-testid="input-completion-reason"
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setTaskToComplete(null);
+                setCompletionReason("");
+              }}
+              data-testid="button-cancel-completion"
+            >
+              Отказ
+            </Button>
+            <Button 
+              onClick={handleRequestCompletion} 
+              data-testid="button-submit-completion-request"
+              disabled={requestCompletionMutation.isPending}
+            >
+              {requestCompletionMutation.isPending ? "Изпращане..." : "Изпрати заявка"}
             </Button>
           </DialogFooter>
         </DialogContent>
