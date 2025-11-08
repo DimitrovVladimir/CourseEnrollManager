@@ -14,13 +14,24 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack Query for server state caching with custom authentication handling.
 - **Form Handling**: React Hook Form with Zod for validation.
 - **Design Principles**: Emphasis on information hierarchy, consistent spacing (Tailwind units), responsive layouts, and interactive feedback through hover/active states.
-- **Mobile Responsive Design**: Optimized for mobile devices with card layouts on small screens, responsive padding/spacing, and touch-friendly dialogs.
-  - **Parents & Children Pages**: Use mobile card layout (cards on mobile via md:hidden, tables on desktop via hidden md:block)
-  - **Responsive Padding**: Pages use p-4 sm:p-6 (or md:p-8) for optimal spacing across devices
-  - **Responsive Spacing**: space-y-4 sm:space-y-6 for consistent vertical rhythm
-  - **Dialog Component**: Mobile-optimized with max-h-[90vh], overflow-y-auto for scrolling, and p-4 on mobile / sm:p-6 on desktop
-  - **Touch Targets**: Buttons sized appropriately (h-9 w-9 = 36x36px) for mobile interaction
-  - **Breakpoints**: sm (640px), md (768px) for responsive behavior
+- **Mobile Responsive Design**: Fully optimized for mobile devices across all 13+ pages with card layouts on small screens, responsive padding/spacing, and touch-friendly dialogs.
+  - **Design Pattern**: Consistent mobile-first approach using Tailwind breakpoints (sm: 640px, md: 768px)
+  - **Responsive Padding**: All pages use `p-4 sm:p-6 md:p-8` for optimal spacing across devices
+  - **Responsive Spacing**: Vertical rhythm with `space-y-4 sm:space-y-6` throughout
+  - **Responsive Typography**: Headings scale with `text-2xl sm:text-3xl`, body text adapts appropriately
+  - **Mobile Card Layouts**: Tables hidden on mobile (`hidden md:table`), replaced with card layouts (`md:hidden`)
+    - **Dashboard**: Responsive stat cards and activity lists with truncation for long text
+    - **Courses/Teachers/Users**: Mobile cards show essential info, desktop tables show all columns
+    - **Reports/Payments/Certificates**: Card grids on mobile, tables on desktop
+    - **Parents/Children**: Card layouts with first 3 enrollments visible, expandable on click
+    - **Deletion Requests**: Card-based layout responsive across all viewports
+  - **Schedule Page**: Smart column hiding on mobile (teacher/course shown inline), horizontal scroll for time slots with responsive filters
+  - **Timetable Page**: Accordion-based day-by-day layout on mobile (no horizontal scroll), grid layout on desktop
+  - **Tasks Page**: Already card-based, optimized with smaller buttons on mobile ("Ред." vs "Редактирай")
+  - **Dialog Component**: Mobile-optimized with `max-h-[90vh]`, `overflow-y-auto` for scrolling, responsive padding (`p-4 sm:p-6`)
+  - **Touch Targets**: All interactive elements sized appropriately (buttons h-9 w-9 = 36x36px minimum)
+  - **Icons & Badges**: Responsive sizing (`h-3 w-3 sm:h-4 sm:w-4` for icons, smaller text in badges)
+  - **No Horizontal Scrolling**: All pages accessible without horizontal panning on iPhone SE (375×667) and larger
 
 ### Backend
 - **Server**: Express.js with custom middleware for logging and JSON body parsing.
