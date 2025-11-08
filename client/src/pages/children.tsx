@@ -629,29 +629,36 @@ export default function Children() {
                 <h3 className="text-lg font-semibold">Завършени курсове</h3>
                 {selectedChild.completedCourses && selectedChild.completedCourses.length > 0 ? (
                   <div className="space-y-2">
-                    {selectedChild.completedCourses.map((course: any, idx: number) => (
-                      <Card key={idx} className="p-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                              <GraduationCap className="h-5 w-5 text-primary" />
+                    {selectedChild.completedCourses.map((course: any, idx: number) => {
+                      const courseInitial = course.courseName.charAt(0).toUpperCase();
+                      const completedDate = course.completedAt ? formatDate(course.completedAt) : '—';
+                      const certNumber = course.certificateNumber || '—';
+                      const certificateDisplay = `${courseInitial} - ${completedDate} - № ${certNumber}`;
+                      
+                      return (
+                        <Card key={idx} className="p-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                                <GraduationCap className="h-5 w-5 text-primary" />
+                              </div>
+                              <div>
+                                <p className="font-medium">{course.courseName}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  Преподавател: {course.teacherName}
+                                </p>
+                              </div>
                             </div>
-                            <div>
-                              <p className="font-medium">{course.courseName}</p>
-                              <p className="text-sm text-muted-foreground">
-                                Преподавател: {course.teacherName}
+                            <div className="text-right">
+                              <Badge variant="secondary">Завършен</Badge>
+                              <p className="text-xs font-mono text-muted-foreground mt-1">
+                                {certificateDisplay}
                               </p>
                             </div>
                           </div>
-                          <div className="text-right">
-                            <Badge variant="secondary">Завършен</Badge>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {formatDate(course.completedAt)}
-                            </p>
-                          </div>
-                        </div>
-                      </Card>
-                    ))}
+                        </Card>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">Няма завършени курсове</p>

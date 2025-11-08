@@ -17,6 +17,7 @@ import Reports from "@/pages/reports";
 import Users from "@/pages/users";
 import Schedule from "@/pages/schedule";
 import Tasks from "@/pages/tasks";
+import Certificates from "@/pages/certificates";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
 
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/schedule" component={Schedule} />
       <Route path="/tasks" component={Tasks} />
       <Route path="/payments" component={Payments} />
+      <Route path="/certificates" component={Certificates} />
       <Route path="/reports" component={Reports} />
       <Route path="/users" component={Users} />
       <Route component={NotFound} />

@@ -41,6 +41,14 @@ Preferred communication style: Simple, everyday language.
 - **Pricing**: Monthly fees are per course, based on twin status (Twin: 293 BGN/150 EUR; Regular: 154 BGN/79 EUR). Other payment types (Quarterly, Yearly, Textbooks) have fixed rates.
 - **Logic**: Implemented in `client/src/pages/payments.tsx` to filter courses and calculate prices based on twin status.
 
+### Certificate Management
+- **Certificate Tracking**: Each enrollment includes a `certificateNumber` field (text) to track issued certificates for completed courses.
+- **Certificate Page**: Dedicated page (`/certificates`) for managing all issued certificates for completed courses.
+- **Display Format**: Completed courses show certificate information in format: `{CourseInitial} - {CompletionDate} - {CertificateNumber}` (e.g., "S - 15.11.24 - 12345").
+- **Filtering**: Certificate page supports filtering by certificate status (with/without certificate) and searching by child or course name.
+- **Inline Editing**: Certificate numbers can be added or modified directly in the certificates table with inline editing.
+- **Children Details**: Completed courses in child detail view display the certificate format for easy reference.
+
 ## External Dependencies
 
 - **Database Service**: Neon PostgreSQL (serverless).
