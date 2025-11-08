@@ -81,6 +81,31 @@ const teacherMenuItems = [
     url: "/timetable",
     icon: Calendar,
   },
+  {
+    title: "Родители",
+    url: "/parents",
+    icon: Users,
+  },
+  {
+    title: "Деца",
+    url: "/children",
+    icon: GraduationCap,
+  },
+  {
+    title: "Добави в График",
+    url: "/schedule",
+    icon: Plus,
+  },
+  {
+    title: "Плащания",
+    url: "/payments",
+    icon: CreditCard,
+  },
+  {
+    title: "Сертификати",
+    url: "/certificates",
+    icon: Award,
+  },
 ];
 
 export function AppSidebar() {
