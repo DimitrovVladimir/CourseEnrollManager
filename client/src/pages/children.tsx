@@ -272,18 +272,10 @@ export default function Children() {
       const enrolledAtDate = parseDateFromDDMMYY(enrollmentFormData.enrolledAt);
       const startedAtDate = parseDateFromDDMMYY(enrollmentFormData.startedAt);
       
-      // Format dates to yyyy-mm-dd for database
-      const enrolledAtFormatted = enrolledAtDate 
-        ? enrolledAtDate.toISOString().split('T')[0]
-        : undefined;
-      const startedAtFormatted = startedAtDate 
-        ? startedAtDate.toISOString().split('T')[0]
-        : undefined;
-      
-      // Build data object with only defined values
+      // Build data object with Date objects (Zod expects Date, not string)
       const updateData: any = {};
-      if (enrolledAtFormatted) updateData.enrolledAt = enrolledAtFormatted;
-      if (startedAtFormatted) updateData.startedAt = startedAtFormatted;
+      if (enrolledAtDate) updateData.enrolledAt = enrolledAtDate;
+      if (startedAtDate) updateData.startedAt = startedAtDate;
       
       updateEnrollmentMutation.mutate({ 
         id: editingEnrollment.id, 
