@@ -40,6 +40,7 @@ export const courses = pgTable("courses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   monthlyFee: decimal("monthly_fee", { precision: 10, scale: 2 }).notNull(),
+  certificatePrefix: text("certificate_prefix"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
