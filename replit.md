@@ -54,8 +54,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Task Management System
 - **Purpose**: Admin-assigned tasks for teachers with title, description, priority, and deadline.
-- **Access Control**: Admins can create, view, edit, and delete all tasks. Teachers can only view their assigned tasks and update their status.
+- **Access Control**: Admins can create, view, edit, and delete all tasks. Teachers can only view their assigned tasks and update their status (pending ↔ in_progress).
 - **Workflow**: Tasks progress through pending, in_progress, and completed statuses. Visual indicators represent status and priority.
+- **Completion Request System**: Teachers cannot directly mark tasks as completed. When a teacher attempts to complete an in_progress task, a dialog opens to submit a completion request with a reason. Admins review and approve/reject these requests via the `/completion-requests` page. Upon approval, the task is automatically marked as completed.
+- **Authorization**: Backend implements case-insensitive teacher name matching to ensure proper authorization for task updates.
 
 ### Deletion Request System
 - **Purpose**: Teachers request deletion of tasks and schedules, which admins then review and approve/reject.
