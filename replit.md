@@ -43,11 +43,20 @@ Preferred communication style: Simple, everyday language.
 
 ### Certificate Management
 - **Certificate Tracking**: Each enrollment includes a `certificateNumber` field (text) to track issued certificates for completed courses.
+- **Certificate Prefix**: Each course has a `certificatePrefix` field (e.g., "MAS", "MAM", "SR") used for automatic certificate number generation.
 - **Certificate Page**: Dedicated page (`/certificates`) for managing all issued certificates for completed courses.
-- **Display Format**: Completed courses show certificate information in format: `{CourseInitial} - {CompletionDate} - {CertificateNumber}` (e.g., "S - 15.11.24 - 12345").
+- **Certificate Issuance**: "Издай сертификат" dialog allows selecting a child and active enrollment, choosing completion date, and automatically generates certificate number in format: PREFIX/ГД/ПН/ММ.ГГ/NS
+  - PREFIX: Course certificate prefix
+  - ГД: Child's age in years (calculated from birth date, accounting for whether birthday has passed)
+  - ПН: Sequential number of certificates issued in the same month
+  - ММ.ГГ: Month.Year of completion date
+  - NS: Constant suffix
+  - Example: "MAS/7/1/11.24/NS" = MAS course, 7 years old, first certificate in November 2024
+- **Display Format**: Completed courses show certificate information in format: `{CourseInitial} - {CompletionDate} - № {CertificateNumber}` (e.g., "S - 15.11.24 - № MAS/7/1/11.24/NS").
 - **Filtering**: Certificate page supports filtering by certificate status (with/without certificate) and searching by child or course name.
 - **Inline Editing**: Certificate numbers can be added or modified directly in the certificates table with inline editing.
 - **Children Details**: Completed courses in child detail view display the certificate format for easy reference.
+- **Backend**: PATCH /api/enrollments/:id accepts ISO date strings and converts them to Date objects for validation.
 
 ## External Dependencies
 

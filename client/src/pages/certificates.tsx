@@ -128,22 +128,33 @@ export default function Certificates() {
   ): string => {
     if (!coursePrefix) return "";
     
-    // Calculate child's age in years (ГД)
+    // Calculate child's age in years (ГД) - properly accounting for birthday
     const birthDate = new Date(childBirthDate);
-    const age = completionDate.getFullYear() - birthDate.getFullYear();
+    let age = completionDate.getFullYear() - birthDate.getFullYear();
+    
+    // Check if birthday has not occurred yet this year
+    const birthMonth = birthDate.getMonth();
+    const birthDay = birthDate.getDate();
+    const completionMonth = completionDate.getMonth();
+    const completionDay = completionDate.getDate();
+    
+    if (completionMonth < birthMonth || 
+        (completionMonth === birthMonth && completionDay < birthDay)) {
+      age--;
+    }
     
     // Get month and year in MM.YY format
     const month = String(completionDate.getMonth() + 1).padStart(2, '0');
     const year = String(completionDate.getFullYear()).slice(-2);
     
     // Count certificates issued in the same month (ПН - serial number for month)
-    const completionMonth = completionDate.getMonth() + 1;
+    const completionMonthNum = completionDate.getMonth() + 1;
     const completionYear = completionDate.getFullYear();
     
     const certificatesInMonth = enrollmentsData.filter(e => {
       if (!e.certificateNumber || !e.completedAt) return false;
       const certDate = new Date(e.completedAt);
-      return certDate.getMonth() + 1 === completionMonth && 
+      return certDate.getMonth() + 1 === completionMonthNum && 
              certDate.getFullYear() === completionYear;
     }).length;
     
