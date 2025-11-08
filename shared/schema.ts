@@ -143,6 +143,18 @@ export const tasks = pgTable("tasks", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const deletionRequests = pgTable("deletion_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  entityType: text("entity_type").notNull().$type<"schedule" | "task">(),
+  entityId: varchar("entity_id").notNull(),
+  requestedBy: text("requested_by").notNull(),
+  reason: text("reason").notNull(),
+  status: text("status").notNull().default("pending").$type<"pending" | "approved" | "rejected">(),
+  requestedAt: timestamp("requested_at").notNull().defaultNow(),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedBy: text("resolved_by"),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -248,3 +260,13 @@ export const insertTaskSchema = createInsertSchema(tasks)
 
 export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
+
+export const insertDeletionRequestSchema = createInsertSchema(deletionRequests).omit({
+  id: true,
+  requestedAt: true,
+  resolvedAt: true,
+  resolvedBy: true,
+});
+
+export type DeletionRequest = typeof deletionRequests.$inferSelect;
+export type InsertDeletionRequest = z.infer<typeof insertDeletionRequestSchema>;
