@@ -1,4 +1,4 @@
-import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home, Shield, Calendar, CheckSquare, Plus, Award } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -117,6 +117,14 @@ export function AppSidebar() {
             <SidebarGroupLabel>Администрация</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={location === "/deletion-requests"}>
+                    <Link href="/deletion-requests" data-testid="link-deletion-requests">
+                      <AlertCircle className="w-4 h-4" />
+                      <span>Заявки за изтриване</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={location === "/users"}>
                     <Link href="/users" data-testid="link-users">
