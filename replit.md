@@ -62,6 +62,14 @@ Preferred communication style: Simple, everyday language.
 - **Workflow**: Teachers submit requests with a reason; requests are highlighted as pending. Admins use a dedicated page to approve (leading to entity deletion) or reject requests.
 - **Access Control**: Teachers view only their own requests; admins manage all requests.
 
+### Info Page
+- **Purpose**: Provides an Excel-like table view of children with parent contact information for quick reference.
+- **Display Columns**: Child name, Parent name, GSM (phone), and Email.
+- **Features**: Search functionality filters across all columns (child name, parent name, phone, email).
+- **Data Source**: API endpoint `/api/info` performs left join between children and parents tables, ordered by child name.
+- **Access Control**: Available to both Admin and Teacher roles.
+- **UI/UX**: Clean table layout with search bar, loading states, and empty state handling. Displays "-" for null values.
+
 ## External Dependencies
 
 - **Database Service**: Neon PostgreSQL.
