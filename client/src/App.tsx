@@ -27,8 +27,11 @@ function Router() {
   const { data: user } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
   const [location, setLocation] = useLocation();
 
-  // Redirect teachers to /tasks when they try to access dashboard
-  if (user?.role === "teacher" && location === "/") {
+  // Pages that teachers cannot access
+  const teacherRestrictedPages = ["/reports", "/courses", "/teachers", "/users", "/"];
+
+  // Redirect teachers away from restricted pages
+  if (user?.role === "teacher" && teacherRestrictedPages.includes(location)) {
     setLocation("/tasks");
     return null;
   }
