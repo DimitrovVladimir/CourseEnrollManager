@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Award, Search, Pencil, Check, X } from "lucide-react";
+import { Award, Search, Pencil, Check, X, Plus } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -23,6 +23,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
 
 export default function Certificates() {
   const { toast } = useToast();
@@ -30,6 +43,12 @@ export default function Certificates() {
   const [filterStatus, setFilterStatus] = useState<"all" | "with-cert" | "without-cert">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [certificateNumber, setCertificateNumber] = useState("");
+  
+  // Issue certificate dialog state
+  const [isIssueDialogOpen, setIsIssueDialogOpen] = useState(false);
+  const [selectedChildId, setSelectedChildId] = useState<string>("");
+  const [selectedEnrollmentId, setSelectedEnrollmentId] = useState<string>("");
+  const [completionDate, setCompletionDate] = useState<Date | undefined>(undefined);
 
   // Fetch data from API
   const { data: enrollmentsData = [], isLoading: enrollmentsLoading } = useQuery<any[]>({
@@ -69,6 +88,113 @@ export default function Certificates() {
       });
     },
   });
+
+  // Issue certificate mutation
+  const issueCertificateMutation = useMutation({
+    mutationFn: async ({ enrollmentId, completedAt, certificateNumber }: { 
+      enrollmentId: string; 
+      completedAt: Date; 
+      certificateNumber: string;
+    }) => {
+      return await apiRequest("PATCH", `/api/enrollments/${enrollmentId}`, {
+        status: "completed",
+        completedAt: completedAt.toISOString(),
+        certificateNumber,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
+      toast({
+        title: "Успех",
+        description: "Сертификатът беше издаден успешно",
+      });
+      setIsIssueDialogOpen(false);
+      resetIssueForm();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Неуспешно издаване на сертификат",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Generate certificate number
+  const generateCertificateNumber = (
+    coursePrefix: string | null | undefined,
+    childBirthDate: string | Date,
+    completionDate: Date
+  ): string => {
+    if (!coursePrefix) return "";
+    
+    // Calculate child's age in years (ГД)
+    const birthDate = new Date(childBirthDate);
+    const age = completionDate.getFullYear() - birthDate.getFullYear();
+    
+    // Get month and year in MM.YY format
+    const month = String(completionDate.getMonth() + 1).padStart(2, '0');
+    const year = String(completionDate.getFullYear()).slice(-2);
+    
+    // Count certificates issued in the same month (ПН - serial number for month)
+    const completionMonth = completionDate.getMonth() + 1;
+    const completionYear = completionDate.getFullYear();
+    
+    const certificatesInMonth = enrollmentsData.filter(e => {
+      if (!e.certificateNumber || !e.completedAt) return false;
+      const certDate = new Date(e.completedAt);
+      return certDate.getMonth() + 1 === completionMonth && 
+             certDate.getFullYear() === completionYear;
+    }).length;
+    
+    const serialNumber = certificatesInMonth + 1;
+    
+    // Format: PREFIX/ГД/ПН/ММ.ГГ/NS
+    return `${coursePrefix}/${age}/${serialNumber}/${month}.${year}/NS`;
+  };
+
+  const resetIssueForm = () => {
+    setSelectedChildId("");
+    setSelectedEnrollmentId("");
+    setCompletionDate(undefined);
+  };
+
+  // Get active enrollments for selected child
+  const activeEnrollmentsForChild = selectedChildId
+    ? enrollmentsData.filter(e => e.childId === selectedChildId && e.status === 'active')
+    : [];
+
+  // Handle certificate issue
+  const handleIssueCertificate = () => {
+    if (!selectedEnrollmentId || !completionDate) {
+      toast({
+        title: "Грешка",
+        description: "Моля попълнете всички полета",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const enrollment = enrollmentsData.find(e => e.id === selectedEnrollmentId);
+    if (!enrollment) return;
+
+    const child = childrenData.find(c => c.id === enrollment.childId);
+    const course = coursesData.find(c => c.id === enrollment.courseId);
+    
+    if (!child || !course) return;
+
+    const certificateNum = generateCertificateNumber(
+      course.certificatePrefix,
+      child.birthDate,
+      completionDate
+    );
+
+    issueCertificateMutation.mutate({
+      enrollmentId: selectedEnrollmentId,
+      completedAt: completionDate,
+      certificateNumber: certificateNum,
+    });
+  };
 
   // Filter only completed enrollments
   const completedEnrollments = enrollmentsData
@@ -148,7 +274,15 @@ export default function Certificates() {
             Управление на издадени сертификати за завършени курсове
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            onClick={() => setIsIssueDialogOpen(true)}
+            className="gap-2"
+            data-testid="button-issue-certificate"
+          >
+            <Plus className="h-4 w-4" />
+            Издай сертификат
+          </Button>
           <Badge variant="secondary" className="text-base px-4 py-2">
             Общо завършени: {completedEnrollments.length}
           </Badge>
@@ -271,6 +405,135 @@ export default function Certificates() {
           )}
         </CardContent>
       </Card>
+
+      {/* Issue Certificate Dialog */}
+      <Dialog open={isIssueDialogOpen} onOpenChange={setIsIssueDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Издай сертификат</DialogTitle>
+            <DialogDescription>
+              Попълнете информацията за завършен курс и издайте сертификат
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="child">Дете *</Label>
+              <Select
+                value={selectedChildId}
+                onValueChange={(value) => {
+                  setSelectedChildId(value);
+                  setSelectedEnrollmentId("");
+                }}
+              >
+                <SelectTrigger id="child" data-testid="select-child">
+                  <SelectValue placeholder="Изберете дете" />
+                </SelectTrigger>
+                <SelectContent>
+                  {childrenData.map((child: any) => (
+                    <SelectItem key={child.id} value={child.id}>
+                      {child.fullName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="enrollment">Курс *</Label>
+              <Select
+                value={selectedEnrollmentId}
+                onValueChange={setSelectedEnrollmentId}
+                disabled={!selectedChildId}
+              >
+                <SelectTrigger id="enrollment" data-testid="select-enrollment">
+                  <SelectValue placeholder="Изберете курс" />
+                </SelectTrigger>
+                <SelectContent>
+                  {activeEnrollmentsForChild.map((enrollment: any) => {
+                    const course = coursesData.find(c => c.id === enrollment.courseId);
+                    const teacher = teachersData.find(t => t.id === enrollment.teacherId);
+                    return (
+                      <SelectItem key={enrollment.id} value={enrollment.id}>
+                        {course?.name} - {teacher?.name}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+              {selectedChildId && activeEnrollmentsForChild.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  Няма активни записвания за това дете
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Дата на завършване *</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                    data-testid="button-completion-date"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {completionDate ? format(completionDate, "dd.MM.yyyy") : "Изберете дата"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={completionDate}
+                    onSelect={setCompletionDate}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {/* Preview certificate number */}
+            {selectedEnrollmentId && completionDate && (() => {
+              const enrollment = enrollmentsData.find(e => e.id === selectedEnrollmentId);
+              const child = enrollment ? childrenData.find(c => c.id === enrollment.childId) : null;
+              const course = enrollment ? coursesData.find(c => c.id === enrollment.courseId) : null;
+              
+              if (child && course) {
+                const previewNumber = generateCertificateNumber(
+                  course.certificatePrefix,
+                  child.birthDate,
+                  completionDate
+                );
+                return (
+                  <div className="rounded-md bg-accent/50 p-3">
+                    <p className="text-sm text-muted-foreground mb-1">Номер на сертификат:</p>
+                    <p className="font-mono text-base font-semibold">{previewNumber}</p>
+                  </div>
+                );
+              }
+              return null;
+            })()}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsIssueDialogOpen(false);
+                resetIssueForm();
+              }}
+              disabled={issueCertificateMutation.isPending}
+            >
+              Откажи
+            </Button>
+            <Button
+              onClick={handleIssueCertificate}
+              disabled={!selectedEnrollmentId || !completionDate || issueCertificateMutation.isPending}
+              data-testid="button-submit-certificate"
+            >
+              {issueCertificateMutation.isPending ? "Издаване..." : "Издай"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
