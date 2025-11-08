@@ -1,71 +1,125 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Plus, Trash2, CheckCircle2, Circle } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Plus, Trash2, CheckCircle2, Circle, CalendarIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate } from "@/lib/date-utils";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface Task {
   id: string;
+  teacherId: string;
+  teacherName: string;
   title: string;
   description: string;
   priority: 'low' | 'medium' | 'high';
-  status: 'pending' | 'completed';
-  dueDate?: string;
+  status: 'pending' | 'in_progress' | 'completed';
+  deadline: string;
   createdAt: string;
+}
+
+interface Teacher {
+  id: string;
+  name: string;
 }
 
 export default function Tasks() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'in_progress' | 'completed'>('all');
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   
   const [formData, setFormData] = useState({
+    teacherId: "",
     title: "",
     description: "",
     priority: "medium" as 'low' | 'medium' | 'high',
-    dueDate: "",
+    deadline: undefined as Date | undefined,
   });
 
-  // Mock data for now - will be replaced with real API
-  const mockTasks: Task[] = [
-    {
-      id: "1",
-      title: "Свържи се с родител на Иван",
-      description: "Обсъди напредъка в курса по математика",
-      priority: "high",
-      status: "pending",
-      dueDate: "2025-11-10",
-      createdAt: "2025-11-07",
-    },
-    {
-      id: "2",
-      title: "Подготви материали за нов курс",
-      description: "Създай презентация за курса по програмиране",
-      priority: "medium",
-      status: "pending",
-      createdAt: "2025-11-06",
-    },
-    {
-      id: "3",
-      title: "Изпрати месечни справки",
-      description: "Изготви и изпрати отчети за октомври",
-      priority: "low",
-      status: "completed",
-      dueDate: "2025-11-05",
-      createdAt: "2025-11-01",
-    },
-  ];
+  const { data: tasks = [], isLoading } = useQuery<Task[]>({
+    queryKey: ['/api/tasks'],
+  });
 
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
+  const { data: teachers = [] } = useQuery<Teacher[]>({
+    queryKey: ['/api/teachers'],
+  });
+
+  const createTaskMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", "/api/tasks", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
+      toast({
+        title: "Успех",
+        description: "Задачата е създадена успешно",
+      });
+      setIsDialogOpen(false);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Грешка при създаване на задача",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateTaskMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      return await apiRequest("PATCH", `/api/tasks/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
+      toast({
+        title: "Успех",
+        description: "Задачата е обновена успешно",
+      });
+      setIsDialogOpen(false);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Грешка при обновяване на задача",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/tasks/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
+      toast({
+        title: "Успех",
+        description: "Задачата е изтрита успешно",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Грешка при изтриване на задача",
+        variant: "destructive",
+      });
+    },
+  });
 
   const filteredTasks = tasks.filter(task => {
     if (filter === 'all') return true;
@@ -74,11 +128,13 @@ export default function Tasks() {
 
   const resetForm = () => {
     setFormData({
+      teacherId: "",
       title: "",
       description: "",
       priority: "medium",
-      dueDate: "",
+      deadline: undefined,
     });
+    setSelectedDate(undefined);
     setEditingTask(null);
   };
 
@@ -86,11 +142,13 @@ export default function Tasks() {
     if (task) {
       setEditingTask(task);
       setFormData({
+        teacherId: task.teacherId,
         title: task.title,
         description: task.description,
         priority: task.priority,
-        dueDate: task.dueDate || "",
+        deadline: new Date(task.deadline),
       });
+      setSelectedDate(new Date(task.deadline));
     } else {
       resetForm();
     }
@@ -107,48 +165,60 @@ export default function Tasks() {
       return;
     }
 
-    if (editingTask) {
-      setTasks(tasks.map(t => 
-        t.id === editingTask.id 
-          ? { ...t, ...formData }
-          : t
-      ));
+    if (!formData.teacherId) {
       toast({
-        title: "Успех",
-        description: "Задачата е обновена успешно",
+        title: "Грешка",
+        description: "Изберете преподавател",
+        variant: "destructive",
       });
-    } else {
-      const newTask: Task = {
-        id: Math.random().toString(36).substr(2, 9),
-        ...formData,
-        status: "pending",
-        createdAt: new Date().toISOString(),
-      };
-      setTasks([newTask, ...tasks]);
-      toast({
-        title: "Успех",
-        description: "Задачата е създадена успешно",
-      });
+      return;
     }
 
-    setIsDialogOpen(false);
-    resetForm();
+    if (!formData.deadline) {
+      toast({
+        title: "Грешка",
+        description: "Изберете краен срок",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const payload = {
+      teacherId: formData.teacherId,
+      title: formData.title,
+      description: formData.description,
+      priority: formData.priority,
+      deadline: formData.deadline.toISOString(),
+    };
+
+    if (editingTask) {
+      updateTaskMutation.mutate({ id: editingTask.id, data: payload });
+    } else {
+      createTaskMutation.mutate(payload);
+    }
   };
 
-  const handleToggleStatus = (taskId: string) => {
-    setTasks(tasks.map(t => 
-      t.id === taskId 
-        ? { ...t, status: t.status === 'pending' ? 'completed' as const : 'pending' as const }
-        : t
-    ));
+  const handleToggleStatus = (task: Task) => {
+    let newStatus: 'pending' | 'in_progress' | 'completed';
+    
+    if (task.status === 'pending') {
+      newStatus = 'in_progress';
+    } else if (task.status === 'in_progress') {
+      newStatus = 'completed';
+    } else {
+      newStatus = 'pending';
+    }
+    
+    updateTaskMutation.mutate({ 
+      id: task.id, 
+      data: { status: newStatus } 
+    });
   };
 
   const handleDeleteTask = (taskId: string) => {
-    setTasks(tasks.filter(t => t.id !== taskId));
-    toast({
-      title: "Успех",
-      description: "Задачата е изтрита успешно",
-    });
+    if (window.confirm("Сигурни ли сте, че искате да изтриете тази задача?")) {
+      deleteTaskMutation.mutate(taskId);
+    }
   };
 
   const getPriorityColor = (priority: string) => {
@@ -169,15 +239,42 @@ export default function Tasks() {
     }
   };
 
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending': return 'secondary';
+      case 'in_progress': return 'default';
+      case 'completed': return 'outline';
+      default: return 'secondary';
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'pending': return 'Чакаща';
+      case 'in_progress': return 'В процес';
+      case 'completed': return 'Завършена';
+      default: return status;
+    }
+  };
+
   const pendingCount = tasks.filter(t => t.status === 'pending').length;
+  const inProgressCount = tasks.filter(t => t.status === 'in_progress').length;
   const completedCount = tasks.filter(t => t.status === 'completed').length;
+
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <p className="text-muted-foreground">Зареждане...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold" data-testid="text-tasks-title">Задачи</h1>
-          <p className="text-muted-foreground mt-1">Управление на задачи и напомняния</p>
+          <p className="text-muted-foreground mt-1">Управление на задачи за преподаватели</p>
         </div>
         <Button onClick={() => handleOpenDialog()} data-testid="button-add-task">
           <Plus className="h-4 w-4 mr-2" />
@@ -185,7 +282,7 @@ export default function Tasks() {
         </Button>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-wrap">
         <Button
           variant={filter === 'all' ? 'default' : 'outline'}
           onClick={() => setFilter('all')}
@@ -200,7 +297,15 @@ export default function Tasks() {
           size="sm"
           data-testid="filter-pending"
         >
-          Активни ({pendingCount})
+          Чакащи ({pendingCount})
+        </Button>
+        <Button
+          variant={filter === 'in_progress' ? 'default' : 'outline'}
+          onClick={() => setFilter('in_progress')}
+          size="sm"
+          data-testid="filter-in-progress"
+        >
+          В процес ({inProgressCount})
         </Button>
         <Button
           variant={filter === 'completed' ? 'default' : 'outline'}
@@ -234,11 +339,13 @@ export default function Tasks() {
                     variant="ghost"
                     size="icon"
                     className="mt-0.5"
-                    onClick={() => handleToggleStatus(task.id)}
+                    onClick={() => handleToggleStatus(task)}
                     data-testid={`button-toggle-${task.id}`}
                   >
                     {task.status === 'completed' ? (
                       <CheckCircle2 className="h-5 w-5 text-green-500" />
+                    ) : task.status === 'in_progress' ? (
+                      <Circle className="h-5 w-5 text-blue-500 fill-blue-500" />
                     ) : (
                       <Circle className="h-5 w-5 text-muted-foreground" />
                     )}
@@ -246,13 +353,18 @@ export default function Tasks() {
                   
                   <div className="flex-1 space-y-2">
                     <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-1">
-                        <h3 
-                          className={`font-semibold ${task.status === 'completed' ? 'line-through text-muted-foreground' : ''}`}
-                          data-testid={`task-title-${task.id}`}
-                        >
-                          {task.title}
-                        </h3>
+                      <div className="space-y-1 flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 
+                            className={`font-semibold ${task.status === 'completed' ? 'line-through text-muted-foreground' : ''}`}
+                            data-testid={`task-title-${task.id}`}
+                          >
+                            {task.title}
+                          </h3>
+                          <Badge variant="outline" className="text-xs">
+                            {task.teacherName}
+                          </Badge>
+                        </div>
                         {task.description && (
                           <p className="text-sm text-muted-foreground">
                             {task.description}
@@ -280,14 +392,15 @@ export default function Tasks() {
                     </div>
                     
                     <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant={getStatusColor(task.status)}>
+                        {getStatusLabel(task.status)}
+                      </Badge>
                       <Badge variant={getPriorityColor(task.priority)}>
                         {getPriorityLabel(task.priority)}
                       </Badge>
-                      {task.dueDate && (
-                        <Badge variant="outline" className="text-xs">
-                          Срок: {formatDate(task.dueDate)}
-                        </Badge>
-                      )}
+                      <Badge variant="outline" className="text-xs">
+                        Срок: {formatDate(task.deadline)}
+                      </Badge>
                     </div>
                   </div>
                 </div>
@@ -304,11 +417,31 @@ export default function Tasks() {
               {editingTask ? "Редактирай задача" : "Нова задача"}
             </DialogTitle>
             <DialogDescription>
-              {editingTask ? "Промени детайлите на задачата" : "Създай нова задача"}
+              {editingTask ? "Промени детайлите на задачата" : "Създай нова задача за преподавател"}
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4">
+            <div>
+              <Label htmlFor="teacher">Преподавател*</Label>
+              <Select
+                value={formData.teacherId}
+                onValueChange={(value) => setFormData({ ...formData, teacherId: value })}
+                disabled={!!editingTask}
+              >
+                <SelectTrigger data-testid="select-teacher">
+                  <SelectValue placeholder="Избери преподавател" />
+                </SelectTrigger>
+                <SelectContent>
+                  {teachers.map((teacher) => (
+                    <SelectItem key={teacher.id} value={teacher.id}>
+                      {teacher.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div>
               <Label htmlFor="title">Заглавие*</Label>
               <Input
@@ -321,7 +454,7 @@ export default function Tasks() {
             </div>
             
             <div>
-              <Label htmlFor="description">Описание</Label>
+              <Label htmlFor="description">Описание*</Label>
               <Textarea
                 id="description"
                 value={formData.description}
@@ -333,7 +466,7 @@ export default function Tasks() {
             </div>
             
             <div>
-              <Label htmlFor="priority">Приоритет</Label>
+              <Label htmlFor="priority">Приоритет*</Label>
               <Select
                 value={formData.priority}
                 onValueChange={(value: 'low' | 'medium' | 'high') => 
@@ -352,14 +485,33 @@ export default function Tasks() {
             </div>
             
             <div>
-              <Label htmlFor="dueDate">Краен срок</Label>
-              <Input
-                id="dueDate"
-                type="date"
-                value={formData.dueDate}
-                onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                data-testid="input-task-due-date"
-              />
+              <Label htmlFor="deadline">Краен срок*</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !selectedDate && "text-muted-foreground"
+                    )}
+                    data-testid="button-deadline-picker"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {selectedDate ? format(selectedDate, "dd.MM.yyyy") : "Избери дата"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={(date) => {
+                      setSelectedDate(date);
+                      setFormData({ ...formData, deadline: date });
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
 
@@ -374,8 +526,12 @@ export default function Tasks() {
             >
               Отказ
             </Button>
-            <Button onClick={handleSaveTask} data-testid="button-save-task">
-              {editingTask ? "Запази" : "Създай"}
+            <Button 
+              onClick={handleSaveTask} 
+              data-testid="button-save-task"
+              disabled={createTaskMutation.isPending || updateTaskMutation.isPending}
+            >
+              {createTaskMutation.isPending || updateTaskMutation.isPending ? "Запазване..." : (editingTask ? "Запази" : "Създай")}
             </Button>
           </DialogFooter>
         </DialogContent>

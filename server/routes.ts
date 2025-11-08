@@ -979,7 +979,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const [newTask] = await db
         .insert(tasks)
-        .values(validatedData)
+        .values(validatedData as any)
         .returning();
 
       res.json(newTask);
@@ -1019,7 +1019,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Teachers can only update status
         const [updatedTask] = await db
           .update(tasks)
-          .set({ status: validatedData.status })
+          .set({ status: validatedData.status } as any)
           .where(eq(tasks.id, id))
           .returning();
         
@@ -1029,7 +1029,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Admin can update everything
       const [updatedTask] = await db
         .update(tasks)
-        .set(validatedData)
+        .set(validatedData as any)
         .where(eq(tasks.id, id))
         .returning();
 
