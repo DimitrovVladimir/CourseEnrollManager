@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword, verifyPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks, deletionRequests } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -1095,6 +1095,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Задачата е изтрита успешно" });
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при изтриване на задача" });
+    }
+  });
+
+  // Deletion Requests routes
+  app.post("/api/deletion-requests", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const validatedData = insertDeletionRequestSchema.parse({
+        ...req.body,
+        requestedBy: user.username,
+        status: "pending",
+      });
+
+      const [newRequest] = await db
+        .insert(deletionRequests)
+        .values(validatedData as any)
+        .returning();
+
+      res.json(newRequest);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на заявка за изтриване" });
+    }
+  });
+
+  app.get("/api/deletion-requests", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+
+      let requests;
+      if (user.role === "admin") {
+        requests = await db.select().from(deletionRequests);
+      } else {
+        requests = await db
+          .select()
+          .from(deletionRequests)
+          .where(eq(deletionRequests.requestedBy, user.username));
+      }
+
+      res.json(requests);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при извличане на заявки за изтриване" });
+    }
+  });
+
+  app.patch("/api/deletion-requests/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      const user = req.user as any;
+
+      if (!status || !["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Невалиден статус" });
+      }
+
+      // Get the deletion request
+      const [request] = await db
+        .select()
+        .from(deletionRequests)
+        .where(eq(deletionRequests.id, id))
+        .limit(1);
+
+      if (!request) {
+        return res.status(404).json({ message: "Заявката не е намерена" });
+      }
+
+      // Update status
+      const [updatedRequest] = await db
+        .update(deletionRequests)
+        .set({
+          status,
+          resolvedAt: new Date(),
+          resolvedBy: user.username,
+        })
+        .where(eq(deletionRequests.id, id))
+        .returning();
+
+      // If approved, delete the entity
+      if (status === "approved") {
+        if (request.entityType === "schedule") {
+          await db
+            .delete(schedules)
+            .where(eq(schedules.id, request.entityId));
+        } else if (request.entityType === "task") {
+          await db
+            .delete(tasks)
+            .where(eq(tasks.id, request.entityId));
+        }
+      }
+
+      res.json(updatedRequest);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при обработка на заявката" });
     }
   });
 
