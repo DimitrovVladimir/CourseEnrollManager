@@ -32,8 +32,11 @@ Preferred communication style: Simple, everyday language.
 - **Monthly Reports**: Calculates total children based on active enrollments within the reporting month.
 
 ### Child and Parent Management
-- **Unified Registration**: Integrated form for child registration allows selecting existing parents or creating new ones simultaneously.
-- **Workflow**: Parent creation precedes child creation when registering a new parent. Form state manages the display of parent fields based on selection mode.
+- **No Separate Parents Page**: Parent information is managed entirely through the Children page - there is no dedicated /parents route or menu item
+- **Parent Information Display**: Full parent details (name, phone, email, consents) are shown in child details dialog within a dedicated parent information card with color-coded consent badges
+- **Unified Registration**: Integrated form for child registration allows selecting existing parents or creating new ones simultaneously
+- **Workflow**: Parent creation precedes child creation when registering a new parent. Form state manages the display of parent fields based on selection mode
+- **Twin Status**: Twin status is displayed in child information section of details dialog
 
 ### Enrollment Management
 - **Date Tracking**: Each enrollment tracks `enrolledAt` and `startedAt` dates.
