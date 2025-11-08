@@ -1076,7 +1076,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const [teacher] = await db
           .select()
           .from(teachers)
-          .where(eq(teachers.name, user.username))
+          .where(sql`LOWER(${teachers.name}) = LOWER(${user.username})`)
           .limit(1);
         
         if (!teacher || task.teacherId !== teacher.id) {
