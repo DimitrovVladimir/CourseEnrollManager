@@ -84,6 +84,26 @@ Preferred communication style: Simple, everyday language.
 - **API Endpoints**: GET /api/tasks (filtered by role), POST /api/tasks (admin only), PATCH /api/tasks/:id (status-only for teachers, all fields for admin), DELETE /api/tasks/:id (admin only).
 - **Backend Logic**: Teachers identified by matching `teachers.name` with `users.username` for task filtering and permission checks.
 
+### Deletion Request System
+- **Purpose**: Teachers request deletion of tasks and schedules; admins review and approve/reject with visual highlighting for pending requests.
+- **Database Schema**: `deletionRequests` table with fields: `id` (UUID), `entityType` (task/schedule), `entityId` (UUID), `requestedBy` (username), `reason` (text), `status` (pending/approved/rejected), `requestedAt`, `resolvedAt`, `resolvedBy`.
+- **Teacher Workflow**: 
+  - Teachers see "Request Deletion" button instead of direct delete in Tasks and Schedule pages
+  - Must provide reason for deletion request
+  - Pending deletion requests highlighted in red text with "(Чака одобрение за изтриване)" indicator
+  - Cannot directly delete - must wait for admin approval
+- **Admin Workflow**:
+  - Dedicated page (`/deletion-requests`) shows all deletion requests with filtering by status (pending/approved/rejected)
+  - Can approve or reject each request with corresponding buttons
+  - Approval automatically deletes the entity and marks request as approved
+  - Rejection only marks request as rejected without deleting
+  - Visual indicators: pending (orange), approved (green), rejected (red)
+- **Schedule Groups**: When deleting a schedule group, individual deletion requests are created for each schedule record in the group
+- **Access Control**: Teachers can only view their own deletion requests; admins can view and manage all
+- **UI Components**: Deletion request dialogs in tasks.tsx and schedule.tsx; admin review page in deletion-requests.tsx
+- **API Endpoints**: GET /api/deletion-requests (all for admin, filtered for teachers), POST /api/deletion-requests (teachers), PATCH /api/deletion-requests/:id (admin only for approval/rejection)
+- **Navigation**: Admin sidebar includes "Заявки за изтриване" link under Administration section
+
 ## External Dependencies
 
 - **Database Service**: Neon PostgreSQL (serverless).
