@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import passport from "passport";
-import { requireAuth, requireAdmin, hashPassword } from "./auth";
+import { requireAuth, requireAdmin, hashPassword, verifyPassword } from "./auth";
 import { db } from "./db";
 import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks } from "@shared/schema";
 import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema } from "@shared/schema";
@@ -50,6 +50,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
     res.status(401).json({ message: "Не сте влезли в системата" });
+  });
+
+  app.patch("/api/auth/password", requireAuth, async (req, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body;
+      const user = req.user as any;
+
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Всички полета са задължителни" });
+      }
+
+      if (newPassword.length < 6) {
+        return res.status(400).json({ message: "Новата парола трябва да е поне 6 символа" });
+      }
+
+      // Get user from database
+      const [dbUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id))
+        .limit(1);
+
+      if (!dbUser) {
+        return res.status(404).json({ message: "Потребителят не е намерен" });
+      }
+
+      // Verify current password
+      const isValidPassword = verifyPassword(currentPassword, dbUser.passwordHash);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Текущата парола е грешна" });
+      }
+
+      // Hash new password
+      const newPasswordHash = hashPassword(newPassword);
+
+      // Update password
+      await db
+        .update(users)
+        .set({ passwordHash: newPasswordHash })
+        .where(eq(users.id, user.id));
+
+      res.json({ message: "Паролата е сменена успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Грешка при смяна на паролата" });
+    }
   });
 
   // User management routes (Admin only)
