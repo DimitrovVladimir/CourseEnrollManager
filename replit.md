@@ -58,6 +58,22 @@ Preferred communication style: Simple, everyday language.
 - **Children Details**: Completed courses in child detail view display the certificate format for easy reference.
 - **Backend**: PATCH /api/enrollments/:id accepts ISO date strings and converts them to Date objects for validation.
 
+### Task Management System
+- **Purpose**: Admin task assignment system for teachers with title, description, priority, and deadline.
+- **Database Schema**: `tasks` table with fields: `id` (UUID), `teacherId` (foreign key to teachers), `title`, `description`, `priority` (low/medium/high), `status` (pending/in_progress/completed), `deadline` (timestamp), `createdAt`.
+- **Access Control**: 
+  - Admins can create, view all, edit all fields, and delete tasks
+  - Teachers can view only their assigned tasks and update status only
+- **Task Page**: Dedicated page (`/tasks`) with task list, filtering by status, and task management dialogs.
+- **Task Creation**: "Нова задача" dialog allows admin to select teacher, enter title and description, set priority (low/medium/high), and choose deadline via calendar picker.
+- **Status Flow**: Tasks cycle through statuses: pending → in_progress → completed. Status can be toggled via circular icon (grey circle → blue filled circle → green checkmark).
+- **Priority Levels**: Visual badges indicate priority - High (red/destructive), Medium (default), Low (secondary).
+- **Task Display**: Each task card shows teacher name, title, description, status badge, priority badge, and deadline in dd.mm.yyyy format.
+- **Editing**: Admin can edit all task fields except teacher assignment (locked after creation). Teachers can only update status of their own tasks.
+- **Deletion**: Admin-only feature with confirmation dialog before deletion.
+- **API Endpoints**: GET /api/tasks (filtered by role), POST /api/tasks (admin only), PATCH /api/tasks/:id (status-only for teachers, all fields for admin), DELETE /api/tasks/:id (admin only).
+- **Backend Logic**: Teachers identified by matching `teachers.name` with `users.username` for task filtering and permission checks.
+
 ## External Dependencies
 
 - **Database Service**: Neon PostgreSQL (serverless).
