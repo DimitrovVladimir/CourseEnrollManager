@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
 import { Plus, Search, Pencil, Trash2, Check, ChevronsUpDown, GraduationCap, CalendarIcon } from "lucide-react";
+import { Link } from "wouter";
 import {
   Table,
   TableBody,
@@ -324,10 +325,18 @@ export default function Children() {
             Управление на деца и техните записвания
           </p>
         </div>
-        <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} data-testid="button-add-child">
-          <Plus className="h-4 w-4 mr-2" />
-          Добави Дете
-        </Button>
+        <div className="flex gap-2">
+          <Link href="/schedule">
+            <Button variant="outline" data-testid="button-add-to-schedule">
+              <GraduationCap className="h-4 w-4 mr-2" />
+              Добави в График
+            </Button>
+          </Link>
+          <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} data-testid="button-add-child">
+            <Plus className="h-4 w-4 mr-2" />
+            Добави Дете
+          </Button>
+        </div>
       </div>
 
       <Card className="border-card-border shadow-sm">
