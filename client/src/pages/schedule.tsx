@@ -5,6 +5,7 @@ import { Plus, Calendar, Clock, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import {
   Card,
@@ -74,6 +75,8 @@ export default function Schedule() {
   const [teacherSearchTerm, setTeacherSearchTerm] = useState("");
   const [courseComboboxOpen, setCourseComboboxOpen] = useState(false);
   const [courseSearchTerm, setCourseSearchTerm] = useState("");
+  const [deletionReason, setDeletionReason] = useState("");
+  const [groupToDelete, setGroupToDelete] = useState<any>(null);
   const [formData, setFormData] = useState({
     childId: "",
     teacherId: "",
@@ -83,6 +86,10 @@ export default function Schedule() {
     endTime: "",
     courseStartDate: "",
     status: "active" as "active" | "completed" | "unfinished",
+  });
+
+  const { data: user } = useQuery<{ role: string; username: string }>({
+    queryKey: ['/api/auth/me'],
   });
 
   const { data: schedules = [], isLoading: schedulesLoading } = useQuery<any[]>({
@@ -171,9 +178,72 @@ export default function Schedule() {
     },
   });
 
+  const requestDeletionMutation = useMutation({
+    mutationFn: async (data: { entityType: string; entityId: string; reason: string }) => {
+      return await apiRequest("POST", "/api/deletion-requests", data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Успех",
+        description: "Заявката за изтриване е изпратена успешно",
+      });
+      setGroupToDelete(null);
+      setDeletionReason("");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Грешка при създаване на заявка",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleDeleteGroup = (group: any) => {
-    if (window.confirm(`Сигурни ли сте, че искате да изтриете тази група?\n\nЩе бъдат изтрити ${group.children.length} деца от този график.`)) {
-      deleteGroupMutation.mutate(group);
+    if (user?.role === "admin") {
+      if (window.confirm(`Сигурни ли сте, че искате да изтриете тази група?\n\nЩе бъдат изтрити ${group.children.length} деца от този график.`)) {
+        deleteGroupMutation.mutate(group);
+      }
+    } else {
+      setGroupToDelete(group);
+    }
+  };
+
+  const handleRequestGroupDeletion = async () => {
+    if (!deletionReason.trim()) {
+      toast({
+        title: "Грешка",
+        description: "Моля, посочете причина за изтриване",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (groupToDelete && groupToDelete.scheduleIds) {
+      // Create deletion requests for each schedule in the group
+      const requests = groupToDelete.scheduleIds.map((scheduleId: string) => 
+        apiRequest("POST", "/api/deletion-requests", {
+          entityType: "schedule",
+          entityId: scheduleId,
+          reason: `${deletionReason} (Група: ${groupToDelete.courseName} - ${groupToDelete.teacherName})`,
+        })
+      );
+
+      try {
+        await Promise.all(requests);
+        toast({
+          title: "Успех",
+          description: `Изпратени са ${requests.length} заявки за изтриване`,
+        });
+        setGroupToDelete(null);
+        setDeletionReason("");
+      } catch (error: any) {
+        toast({
+          title: "Грешка",
+          description: error.message || "Грешка при изпращане на заявки",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -221,6 +291,7 @@ export default function Schedule() {
           courseId: schedule.courseId,
           courseName: schedule.courseName,
           children: [],
+          scheduleIds: [],
         });
       }
       
@@ -228,6 +299,7 @@ export default function Schedule() {
         id: schedule.childId,
         name: schedule.childName,
       });
+      groups.get(key)!.scheduleIds.push(schedule.id);
     });
     
     return Array.from(groups.values());
@@ -632,6 +704,50 @@ export default function Schedule() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={groupToDelete !== null} onOpenChange={(open) => !open && setGroupToDelete(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle data-testid="dialog-deletion-request-title">Заяви изтриване на група</DialogTitle>
+            <DialogDescription data-testid="dialog-deletion-request-description">
+              Моля, посочете причина за изтриване на тази група от графика. {groupToDelete && `Ще бъдат изпратени ${groupToDelete.children?.length || 0} заявки за изтриване.`}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div>
+            <Label htmlFor="deletion-reason">Причина за изтриване*</Label>
+            <Textarea
+              id="deletion-reason"
+              value={deletionReason}
+              onChange={(e) => setDeletionReason(e.target.value)}
+              placeholder="Опишете причината за изтриване"
+              rows={4}
+              data-testid="input-deletion-reason"
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setGroupToDelete(null);
+                setDeletionReason("");
+              }}
+              data-testid="button-cancel-deletion"
+            >
+              Отказ
+            </Button>
+            <Button 
+              onClick={handleRequestGroupDeletion} 
+              data-testid="button-submit-deletion-request"
+              disabled={requestDeletionMutation.isPending}
+              variant="destructive"
+            >
+              {requestDeletionMutation.isPending ? "Изпращане..." : "Изпрати заявка"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
