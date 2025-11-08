@@ -155,9 +155,22 @@ export const insertCourseSchema = createInsertSchema(courses).omit({
   createdAt: true,
 });
 
-export const insertEnrollmentSchema = createInsertSchema(enrollments).omit({
-  id: true,
-});
+export const insertEnrollmentSchema = createInsertSchema(enrollments)
+  .omit({
+    id: true,
+  })
+  .extend({
+    enrolledAt: z.union([z.string(), z.date()]).optional().transform(val => {
+      if (!val) return undefined;
+      if (typeof val === 'string') return new Date(val);
+      return val;
+    }),
+    startedAt: z.union([z.string(), z.date()]).optional().transform(val => {
+      if (!val) return undefined;
+      if (typeof val === 'string') return new Date(val);
+      return val;
+    }),
+  });
 
 export const insertPaymentSchema = createInsertSchema(payments).omit({
   id: true,
