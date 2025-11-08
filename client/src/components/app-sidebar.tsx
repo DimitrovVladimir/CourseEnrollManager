@@ -1,4 +1,4 @@
-import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home, Shield, Calendar, CheckSquare } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home, Shield, Calendar, CheckSquare, Plus } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -37,6 +37,11 @@ const menuItems = [
     title: "Деца",
     url: "/children",
     icon: GraduationCap,
+  },
+  {
+    title: "Добави в График",
+    url: "/schedule",
+    icon: Plus,
   },
   {
     title: "Преподаватели",
