@@ -58,6 +58,7 @@ export const enrollments = pgTable("enrollments", {
   startedAt: date("started_at"),
   enrolledAt: timestamp("enrolled_at").notNull().defaultNow(),
   completedAt: timestamp("completed_at"),
+  certificateNumber: text("certificate_number"),
 });
 
 export const payments = pgTable("payments", {
