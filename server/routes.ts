@@ -506,6 +506,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           startedAt: enrollments.startedAt,
           enrolledAt: enrollments.enrolledAt,
           completedAt: enrollments.completedAt,
+          certificateNumber: enrollments.certificateNumber,
         })
         .from(enrollments);
 
@@ -536,6 +537,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("PATCH /api/enrollments - Request body:", JSON.stringify(req.body, null, 2));
       const validatedData = insertEnrollmentSchema.partial().parse(req.body);
       console.log("PATCH /api/enrollments - Validated data:", JSON.stringify(validatedData, null, 2));
+      
+      // Automatically set completedAt when status changes to 'completed'
+      if (validatedData.status === 'completed' && !validatedData.completedAt) {
+        validatedData.completedAt = new Date();
+      }
       
       const [updatedEnrollment] = await db
         .update(enrollments)
