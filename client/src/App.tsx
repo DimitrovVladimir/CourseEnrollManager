@@ -22,6 +22,7 @@ import Certificates from "@/pages/certificates";
 import DeletionRequests from "@/pages/deletion-requests";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
+import { useEffect } from "react";
 
 function Router() {
   const { data: user } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
@@ -30,11 +31,12 @@ function Router() {
   // Pages that teachers cannot access
   const teacherRestrictedPages = ["/reports", "/courses", "/teachers", "/users", "/"];
 
-  // Redirect teachers away from restricted pages
-  if (user?.role === "teacher" && teacherRestrictedPages.includes(location)) {
-    setLocation("/tasks");
-    return null;
-  }
+  // Redirect teachers away from restricted pages using useEffect
+  useEffect(() => {
+    if (user?.role === "teacher" && teacherRestrictedPages.includes(location)) {
+      setLocation("/tasks");
+    }
+  }, [user, location, setLocation]);
 
   return (
     <Switch>
@@ -61,6 +63,7 @@ function AuthenticatedApp() {
     queryKey: ["/api/auth/me"],
     retry: false,
   });
+  const [, setLocation] = useLocation();
 
   if (isLoading) {
     return (
@@ -74,7 +77,14 @@ function AuthenticatedApp() {
   }
 
   if (!user) {
-    return <Login onLoginSuccess={() => refetch()} />;
+    return <Login onLoginSuccess={async () => {
+      const { data: userData } = await refetch();
+      if ((userData as any)?.role === "teacher") {
+        setLocation("/tasks");
+      } else {
+        setLocation("/");
+      }
+    }} />;
   }
 
   const style = {
