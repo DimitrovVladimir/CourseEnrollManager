@@ -6,7 +6,7 @@ import { requireAuth, requireAdmin, hashPassword, verifyPassword } from "./auth"
 import { db } from "./db";
 import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks, deletionRequests } from "@shared/schema";
 import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -991,11 +991,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Apply filters based on role
       if (user.role === 'teacher') {
-        // Find teacher by user ID
+        // Find teacher by user ID (case-insensitive comparison)
         const [teacher] = await db
           .select()
           .from(teachers)
-          .where(eq(teachers.name, user.username))
+          .where(sql`LOWER(${teachers.name}) = LOWER(${user.username})`)
           .limit(1);
         
         if (teacher) {
