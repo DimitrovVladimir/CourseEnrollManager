@@ -17,9 +17,19 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend
 - **Server**: Express.js with custom middleware for logging and JSON body parsing.
-- **Authentication**: Passport.js with Local Strategy, Express sessions, SHA-256 password hashing. Role-based access control (Admin, Teacher) with protected routes.
+- **Authentication**: Passport.js with Local Strategy, Express sessions, PBKDF2 password hashing with SHA-512. Role-based access control (Admin, Teacher) with protected routes.
 - **API Design**: RESTful endpoints under `/api` for authentication, user management, and data management (children, teachers, courses, enrollments, payments, schedules, reports). Includes consistent error handling.
 - **Development**: TSX for TypeScript execution, integrated Vite dev server, Replit-specific plugins.
+
+### User Management and Password Change
+- **User Creation**: Each teacher has a corresponding user account. Usernames are based on teacher names (lowercase, no spaces).
+- **Default Passwords**: Admin default password is `admin123`, teacher default password is `password123`.
+- **Password Change**: All users can change their password via the user menu in the header.
+  - **UI**: UserMenu component in header with dropdown showing username, role, "Смени парола" and "Изход" options.
+  - **Password Dialog**: Form with fields for current password, new password, and confirm password.
+  - **Validation**: Current password verified, new password minimum 6 characters, confirmation must match.
+  - **API Endpoint**: PATCH /api/auth/password (requires authentication).
+  - **Security**: Uses verifyPassword to check current password, hashPassword to store new password.
 
 ### Data Storage
 - **Database**: PostgreSQL via Neon serverless database, utilizing WebSocket connections and connection pooling.
