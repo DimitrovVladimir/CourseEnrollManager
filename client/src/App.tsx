@@ -23,6 +23,15 @@ import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
 
 function Router() {
+  const { data: user } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
+  const [, setLocation] = useLocation();
+
+  // Redirect teachers to /tasks when they try to access dashboard
+  if (user?.role === "teacher" && window.location.pathname === "/") {
+    setLocation("/tasks");
+    return null;
+  }
+
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
