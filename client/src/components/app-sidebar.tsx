@@ -29,11 +29,6 @@ const adminMenuItems = [
     icon: CheckSquare,
   },
   {
-    title: "Родители",
-    url: "/parents",
-    icon: Users,
-  },
-  {
     title: "Деца",
     url: "/children",
     icon: GraduationCap,
@@ -80,11 +75,6 @@ const teacherMenuItems = [
     title: "График",
     url: "/timetable",
     icon: Calendar,
-  },
-  {
-    title: "Родители",
-    url: "/parents",
-    icon: Users,
   },
   {
     title: "Деца",

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
-import { Plus, Search, Pencil, Trash2, Check, ChevronsUpDown, GraduationCap, CalendarIcon } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Check, ChevronsUpDown, GraduationCap, CalendarIcon, Users } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -380,8 +380,13 @@ export default function Children() {
     setSelectedChild({
       ...child,
       age,
-      parent: parent?.name || 'Неизвестен',
-      parentPhone: parent?.phone || 'Няма данни',
+      parentInfo: parent ? {
+        name: parent.name,
+        phone: parent.phone,
+        email: parent.email,
+        personalDataConsent: parent.personalDataConsent,
+        photographyConsent: parent.photographyConsent,
+      } : null,
       enrollments: activeEnrollments,
       completedCourses: completedEnrollments,
     });
@@ -792,7 +797,7 @@ export default function Children() {
           </DialogHeader>
           {selectedChild && (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground">Пълно име</p>
                   <p className="font-medium">{selectedChild.fullName}</p>
@@ -805,12 +810,47 @@ export default function Children() {
                   <p className="text-sm text-muted-foreground">Рождена дата</p>
                   <p className="font-medium">{formatDate(selectedChild.birthDate)}</p>
                 </div>
-                <div className="col-span-2">
-                  <p className="text-sm text-muted-foreground">Родител</p>
-                  <p className="font-medium">{selectedChild.parent}</p>
-                  <p className="text-sm text-muted-foreground mt-1">Тел: {selectedChild.parentPhone}</p>
+                <div>
+                  <p className="text-sm text-muted-foreground">Близнак</p>
+                  <p className="font-medium">{selectedChild.isTwin ? 'Да' : 'Не'}</p>
                 </div>
               </div>
+
+              {/* Родителска информация */}
+              {selectedChild.parentInfo && (
+                <Card className="p-4 bg-muted/30">
+                  <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                    <Users className="h-5 w-5" />
+                    Информация за Родител
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Име</p>
+                      <p className="font-medium">{selectedChild.parentInfo.name}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Телефон</p>
+                      <p className="font-medium">{selectedChild.parentInfo.phone}</p>
+                    </div>
+                    <div className="md:col-span-2">
+                      <p className="text-sm text-muted-foreground">Имейл</p>
+                      <p className="font-medium">{selectedChild.parentInfo.email}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Съгласие за лични данни</p>
+                      <Badge variant={selectedChild.parentInfo.personalDataConsent ? "default" : "secondary"}>
+                        {selectedChild.parentInfo.personalDataConsent ? 'Дадено' : 'Не е дадено'}
+                      </Badge>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Съгласие за снимки</p>
+                      <Badge variant={selectedChild.parentInfo.photographyConsent ? "default" : "secondary"}>
+                        {selectedChild.parentInfo.photographyConsent ? 'Дадено' : 'Не е дадено'}
+                      </Badge>
+                    </div>
+                  </div>
+                </Card>
+              )}
 
               <div className="space-y-3">
                 <h3 className="text-lg font-semibold">Активни записвания</h3>

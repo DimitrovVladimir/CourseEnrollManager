@@ -9,7 +9,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import Dashboard from "@/pages/dashboard";
 import Timetable from "@/pages/timetable";
-import Parents from "@/pages/parents";
 import Children from "@/pages/children";
 import Teachers from "@/pages/teachers";
 import Courses from "@/pages/courses";
@@ -42,7 +41,6 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/timetable" component={Timetable} />
-      <Route path="/parents" component={Parents} />
       <Route path="/children" component={Children} />
       <Route path="/teachers" component={Teachers} />
       <Route path="/courses" component={Courses} />
