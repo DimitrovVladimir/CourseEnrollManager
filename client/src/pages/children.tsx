@@ -381,6 +381,7 @@ export default function Children() {
       ...child,
       age,
       parent: parent?.name || 'Неизвестен',
+      parentPhone: parent?.phone || 'Няма данни',
       enrollments: activeEnrollments,
       completedCourses: completedEnrollments,
     });
@@ -804,9 +805,10 @@ export default function Children() {
                   <p className="text-sm text-muted-foreground">Рождена дата</p>
                   <p className="font-medium">{formatDate(selectedChild.birthDate)}</p>
                 </div>
-                <div>
+                <div className="col-span-2">
                   <p className="text-sm text-muted-foreground">Родител</p>
                   <p className="font-medium">{selectedChild.parent}</p>
+                  <p className="text-sm text-muted-foreground mt-1">Тел: {selectedChild.parentPhone}</p>
                 </div>
               </div>
 
