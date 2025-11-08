@@ -316,7 +316,7 @@ export default function Children() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
+    <div className="flex-1 space-y-4 sm:space-y-6 p-4 sm:p-6 md:p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight" data-testid="text-children-title">Деца</h1>
@@ -345,53 +345,29 @@ export default function Children() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Пълно Име</TableHead>
-                <TableHead>Рождена Дата</TableHead>
-                <TableHead>Възраст</TableHead>
-                <TableHead>Родител</TableHead>
-                <TableHead>Записвания (Курс - Преподавател)</TableHead>
-                <TableHead className="text-right">Действия</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredChildren.map((child) => {
-                const parent = parents.find(p => p.id === child.parentId);
-                const age = calculateAge(child.birthDate);
-                
-                return (
-                  <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
-                    <TableCell className="font-medium">
+        <CardContent className="p-0 md:p-6">
+          {/* Mobile Card View */}
+          <div className="md:hidden space-y-3 p-4">
+            {filteredChildren.map((child) => {
+              const parent = parents.find(p => p.id === child.parentId);
+              const age = calculateAge(child.birthDate);
+              
+              return (
+                <Card key={child.id} className="p-4" data-testid={`row-child-${child.id}`}>
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
                       <button
                         onClick={() => handleChildClick(child)}
-                        className="text-primary hover:underline hover-elevate active-elevate-2 text-left"
+                        className="text-lg font-semibold text-primary hover:underline hover-elevate active-elevate-2 text-left flex-1"
                         data-testid={`link-child-name-${child.id}`}
                       >
                         {child.fullName}
                       </button>
-                    </TableCell>
-                    <TableCell>{formatDate(child.birthDate)}</TableCell>
-                    <TableCell>{age} г.</TableCell>
-                    <TableCell>{parent?.name || 'Неизвестен'}</TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleChildClick(child)}
-                        data-testid={`button-view-enrollments-${child.id}`}
-                      >
-                        <GraduationCap className="h-4 w-4 mr-2" />
-                        Виж записвания
-                      </Button>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-9 w-9"
                           onClick={() => handleEdit(child)}
                           data-testid={`button-edit-child-${child.id}`}
                         >
@@ -400,18 +376,113 @@ export default function Children() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-9 w-9"
                           onClick={() => handleDelete(child)}
                           data-testid={`button-delete-child-${child.id}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                    </div>
+                    <div className="grid gap-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Рождена дата:</span>
+                        <span className="font-medium">{formatDate(child.birthDate)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Възраст:</span>
+                        <span className="font-medium">{age} г.</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Родител:</span>
+                        <span className="font-medium">{parent?.name || 'Неизвестен'}</span>
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => handleChildClick(child)}
+                      data-testid={`button-view-enrollments-${child.id}`}
+                    >
+                      <GraduationCap className="h-4 w-4 mr-2" />
+                      Виж записвания
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Пълно Име</TableHead>
+                  <TableHead>Рождена Дата</TableHead>
+                  <TableHead>Възраст</TableHead>
+                  <TableHead>Родител</TableHead>
+                  <TableHead>Записвания (Курс - Преподавател)</TableHead>
+                  <TableHead className="text-right">Действия</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredChildren.map((child) => {
+                  const parent = parents.find(p => p.id === child.parentId);
+                  const age = calculateAge(child.birthDate);
+                  
+                  return (
+                    <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
+                      <TableCell className="font-medium">
+                        <button
+                          onClick={() => handleChildClick(child)}
+                          className="text-primary hover:underline hover-elevate active-elevate-2 text-left"
+                          data-testid={`link-child-name-${child.id}`}
+                        >
+                          {child.fullName}
+                        </button>
+                      </TableCell>
+                      <TableCell>{formatDate(child.birthDate)}</TableCell>
+                      <TableCell>{age} г.</TableCell>
+                      <TableCell>{parent?.name || 'Неизвестен'}</TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleChildClick(child)}
+                          data-testid={`button-view-enrollments-${child.id}`}
+                        >
+                          <GraduationCap className="h-4 w-4 mr-2" />
+                          Виж записвания
+                        </Button>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEdit(child)}
+                            data-testid={`button-edit-child-${child.id}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(child)}
+                            data-testid={`button-delete-child-${child.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 

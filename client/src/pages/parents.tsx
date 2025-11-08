@@ -215,7 +215,7 @@ export default function Parents() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-semibold" data-testid="text-parents-title">
@@ -253,58 +253,22 @@ export default function Parents() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Име</TableHead>
-                <TableHead>Телефон</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Брой Деца</TableHead>
-                <TableHead>Декларации</TableHead>
-                <TableHead className="text-right">Действия</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredParents.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    Няма намерени родители
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredParents.map((parent) => (
-                  <TableRow key={parent.id} data-testid={`row-parent-${parent.id}`}>
-                    <TableCell className="font-medium">{parent.name}</TableCell>
-                    <TableCell>{parent.phone}</TableCell>
-                    <TableCell>{parent.email}</TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-auto p-1 px-2 font-semibold text-primary underline decoration-dashed underline-offset-2 hover:decoration-solid cursor-pointer"
-                        onClick={() => handleShowChildren(parent)}
-                        disabled={getChildrenCount(parent.id) === 0}
-                        data-testid={`button-show-children-${parent.id}`}
-                      >
-                        {getChildrenCount(parent.id)}
-                      </Button>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        <Badge variant={parent.personalDataConsent ? "default" : "secondary"} className="text-xs">
-                          {parent.personalDataConsent ? "GDPR ✓" : "GDPR ✗"}
-                        </Badge>
-                        <Badge variant={parent.photographyConsent ? "default" : "secondary"} className="text-xs">
-                          {parent.photographyConsent ? "Фото ✓" : "Фото ✗"}
-                        </Badge>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+        <CardContent className="p-0 md:p-6">
+          {/* Mobile Card View */}
+          <div className="md:hidden space-y-3 p-4">
+            {filteredParents.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">Няма намерени родители</p>
+            ) : (
+              filteredParents.map((parent) => (
+                <Card key={parent.id} className="p-4" data-testid={`row-parent-${parent.id}`}>
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-lg font-semibold">{parent.name}</h3>
+                      <div className="flex gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-9 w-9"
                           onClick={() => handleEdit(parent)}
                           data-testid={`button-edit-parent-${parent.id}`}
                         >
@@ -313,18 +277,125 @@ export default function Parents() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-9 w-9"
                           onClick={() => handleDelete(parent)}
                           data-testid={`button-delete-parent-${parent.id}`}
                         >
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
+                    </div>
+                    <div className="grid gap-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Телефон:</span>
+                        <span className="font-medium">{parent.phone}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Email:</span>
+                        <span className="font-medium">{parent.email}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground">Брой Деца:</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-auto p-1 px-2 font-semibold text-primary"
+                          onClick={() => handleShowChildren(parent)}
+                          disabled={getChildrenCount(parent.id) === 0}
+                          data-testid={`button-show-children-${parent.id}`}
+                        >
+                          {getChildrenCount(parent.id)}
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 flex-wrap">
+                      <Badge variant={parent.personalDataConsent ? "default" : "secondary"} className="text-xs">
+                        {parent.personalDataConsent ? "GDPR ✓" : "GDPR ✗"}
+                      </Badge>
+                      <Badge variant={parent.photographyConsent ? "default" : "secondary"} className="text-xs">
+                        {parent.photographyConsent ? "Фото ✓" : "Фото ✗"}
+                      </Badge>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Име</TableHead>
+                  <TableHead>Телефон</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Брой Деца</TableHead>
+                  <TableHead>Декларации</TableHead>
+                  <TableHead className="text-right">Действия</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredParents.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground">
+                      Няма намерени родители
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  filteredParents.map((parent) => (
+                    <TableRow key={parent.id} data-testid={`row-parent-${parent.id}`}>
+                      <TableCell className="font-medium">{parent.name}</TableCell>
+                      <TableCell>{parent.phone}</TableCell>
+                      <TableCell>{parent.email}</TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-auto p-1 px-2 font-semibold text-primary underline decoration-dashed underline-offset-2 hover:decoration-solid cursor-pointer"
+                          onClick={() => handleShowChildren(parent)}
+                          disabled={getChildrenCount(parent.id) === 0}
+                          data-testid={`button-show-children-${parent.id}`}
+                        >
+                          {getChildrenCount(parent.id)}
+                        </Button>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Badge variant={parent.personalDataConsent ? "default" : "secondary"} className="text-xs">
+                            {parent.personalDataConsent ? "GDPR ✓" : "GDPR ✗"}
+                          </Badge>
+                          <Badge variant={parent.photographyConsent ? "default" : "secondary"} className="text-xs">
+                            {parent.photographyConsent ? "Фото ✓" : "Фото ✗"}
+                          </Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEdit(parent)}
+                            data-testid={`button-edit-parent-${parent.id}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(parent)}
+                            data-testid={`button-delete-parent-${parent.id}`}
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
