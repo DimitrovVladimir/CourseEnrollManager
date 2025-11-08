@@ -132,6 +132,17 @@ export const monthlyReports = pgTable("monthly_reports", {
   monthYearUnique: unique().on(table.month, table.year),
 }));
 
+export const tasks = pgTable("tasks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teacherId: varchar("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  priority: text("priority").notNull().$type<"low" | "medium" | "high">(),
+  status: text("status").notNull().default("pending").$type<"pending" | "in_progress" | "completed">(),
+  deadline: timestamp("deadline").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -222,3 +233,18 @@ export type InsertSchedule = z.infer<typeof insertScheduleSchema>;
 
 export type MonthlyReport = typeof monthlyReports.$inferSelect;
 export type InsertMonthlyReport = z.infer<typeof insertMonthlyReportSchema>;
+
+export const insertTaskSchema = createInsertSchema(tasks)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    deadline: z.union([z.string(), z.date()]).transform(val => {
+      if (typeof val === 'string') return new Date(val);
+      return val;
+    }),
+  });
+
+export type Task = typeof tasks.$inferSelect;
+export type InsertTask = z.infer<typeof insertTaskSchema>;
