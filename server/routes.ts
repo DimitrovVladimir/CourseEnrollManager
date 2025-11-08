@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -918,6 +918,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Отчетът е изтрит успешно" });
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при изтриване на отчет" });
+    }
+  });
+
+  // Tasks routes
+  app.get("/api/tasks", async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { teacherId } = req.query;
+      
+      // If teacher, only show their tasks
+      // If admin, show all tasks or filter by teacherId
+      let query = db
+        .select({
+          id: tasks.id,
+          teacherId: tasks.teacherId,
+          teacherName: teachers.name,
+          title: tasks.title,
+          description: tasks.description,
+          priority: tasks.priority,
+          status: tasks.status,
+          deadline: tasks.deadline,
+          createdAt: tasks.createdAt,
+        })
+        .from(tasks)
+        .leftJoin(teachers, eq(tasks.teacherId, teachers.id));
+      
+      // Apply filters based on role
+      if (user.role === 'teacher') {
+        // Find teacher by user ID
+        const [teacher] = await db
+          .select()
+          .from(teachers)
+          .where(eq(teachers.name, user.username))
+          .limit(1);
+        
+        if (teacher) {
+          const allTasks = await query.where(eq(tasks.teacherId, teacher.id));
+          return res.json(allTasks);
+        }
+        return res.json([]);
+      }
+      
+      // Admin can filter by teacherId or see all
+      if (teacherId && typeof teacherId === 'string') {
+        const allTasks = await query.where(eq(tasks.teacherId, teacherId));
+        return res.json(allTasks);
+      }
+      
+      const allTasks = await query;
+      res.json(allTasks);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на задачи" });
+    }
+  });
+
+  app.post("/api/tasks", requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertTaskSchema.parse(req.body);
+      
+      const [newTask] = await db
+        .insert(tasks)
+        .values(validatedData)
+        .returning();
+
+      res.json(newTask);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на задача" });
+    }
+  });
+
+  app.patch("/api/tasks/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const user = req.user as any;
+      const validatedData = insertTaskSchema.partial().parse(req.body);
+      
+      // Teachers can only update status of their own tasks
+      if (user.role === 'teacher') {
+        const [task] = await db
+          .select()
+          .from(tasks)
+          .where(eq(tasks.id, id))
+          .limit(1);
+        
+        if (!task) {
+          return res.status(404).json({ message: "Задачата не е намерена" });
+        }
+        
+        const [teacher] = await db
+          .select()
+          .from(teachers)
+          .where(eq(teachers.name, user.username))
+          .limit(1);
+        
+        if (!teacher || task.teacherId !== teacher.id) {
+          return res.status(403).json({ message: "Нямате права да редактирате тази задача" });
+        }
+        
+        // Teachers can only update status
+        const [updatedTask] = await db
+          .update(tasks)
+          .set({ status: validatedData.status })
+          .where(eq(tasks.id, id))
+          .returning();
+        
+        return res.json(updatedTask);
+      }
+      
+      // Admin can update everything
+      const [updatedTask] = await db
+        .update(tasks)
+        .set(validatedData)
+        .where(eq(tasks.id, id))
+        .returning();
+
+      res.json(updatedTask);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при редактиране на задача" });
+    }
+  });
+
+  app.delete("/api/tasks/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(tasks)
+        .where(eq(tasks.id, id));
+
+      res.json({ message: "Задачата е изтрита успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на задача" });
     }
   });
 
