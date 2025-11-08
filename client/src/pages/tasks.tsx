@@ -40,6 +40,8 @@ export default function Tasks() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [filter, setFilter] = useState<'all' | 'pending' | 'in_progress' | 'completed'>('all');
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [deletionReason, setDeletionReason] = useState("");
+  const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
     teacherId: "",
@@ -47,6 +49,10 @@ export default function Tasks() {
     description: "",
     priority: "medium" as 'low' | 'medium' | 'high',
     deadline: undefined as Date | undefined,
+  });
+
+  const { data: user } = useQuery<{ role: string; username: string }>({
+    queryKey: ['/api/auth/me'],
   });
 
   const { data: tasks = [], isLoading } = useQuery<Task[]>({
@@ -116,6 +122,27 @@ export default function Tasks() {
       toast({
         title: "Грешка",
         description: error.message || "Грешка при изтриване на задача",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const requestDeletionMutation = useMutation({
+    mutationFn: async (data: { entityType: string; entityId: string; reason: string }) => {
+      return await apiRequest("POST", "/api/deletion-requests", data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Успех",
+        description: "Заявката за изтриване е изпратена успешно",
+      });
+      setTaskToDelete(null);
+      setDeletionReason("");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Грешка при създаване на заявка",
         variant: "destructive",
       });
     },
@@ -216,8 +243,31 @@ export default function Tasks() {
   };
 
   const handleDeleteTask = (taskId: string) => {
-    if (window.confirm("Сигурни ли сте, че искате да изтриете тази задача?")) {
-      deleteTaskMutation.mutate(taskId);
+    if (user?.role === "admin") {
+      if (window.confirm("Сигурни ли сте, че искате да изтриете тази задача?")) {
+        deleteTaskMutation.mutate(taskId);
+      }
+    } else {
+      setTaskToDelete(taskId);
+    }
+  };
+
+  const handleRequestDeletion = () => {
+    if (!deletionReason.trim()) {
+      toast({
+        title: "Грешка",
+        description: "Моля, посочете причина за изтриване",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (taskToDelete) {
+      requestDeletionMutation.mutate({
+        entityType: "task",
+        entityId: taskToDelete,
+        reason: deletionReason,
+      });
     }
   };
 
@@ -532,6 +582,50 @@ export default function Tasks() {
               disabled={createTaskMutation.isPending || updateTaskMutation.isPending}
             >
               {createTaskMutation.isPending || updateTaskMutation.isPending ? "Запазване..." : (editingTask ? "Запази" : "Създай")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={taskToDelete !== null} onOpenChange={(open) => !open && setTaskToDelete(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle data-testid="dialog-deletion-request-title">Заяви изтриване на задача</DialogTitle>
+            <DialogDescription data-testid="dialog-deletion-request-description">
+              Моля, посочете причина за изтриване. Заявката ще бъде изпратена за одобрение.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div>
+            <Label htmlFor="deletion-reason">Причина за изтриване*</Label>
+            <Textarea
+              id="deletion-reason"
+              value={deletionReason}
+              onChange={(e) => setDeletionReason(e.target.value)}
+              placeholder="Опишете причината за изтриване"
+              rows={4}
+              data-testid="input-deletion-reason"
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setTaskToDelete(null);
+                setDeletionReason("");
+              }}
+              data-testid="button-cancel-deletion"
+            >
+              Отказ
+            </Button>
+            <Button 
+              onClick={handleRequestDeletion} 
+              data-testid="button-submit-deletion-request"
+              disabled={requestDeletionMutation.isPending}
+              variant="destructive"
+            >
+              {requestDeletionMutation.isPending ? "Изпращане..." : "Изпрати заявка"}
             </Button>
           </DialogFooter>
         </DialogContent>
