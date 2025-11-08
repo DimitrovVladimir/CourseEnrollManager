@@ -264,7 +264,7 @@ export default function Tasks() {
   if (isLoading) {
     return (
       <div className="p-6">
-        <p className="text-muted-foreground">Зареждане...</p>
+        <p className="text-muted-foreground" data-testid="text-loading">Зареждане...</p>
       </div>
     );
   }
@@ -321,7 +321,7 @@ export default function Tasks() {
         {filteredTasks.length === 0 ? (
           <Card>
             <CardContent className="py-12">
-              <p className="text-center text-muted-foreground">
+              <p className="text-center text-muted-foreground" data-testid="text-no-tasks">
                 Няма налични задачи
               </p>
             </CardContent>
@@ -361,12 +361,12 @@ export default function Tasks() {
                           >
                             {task.title}
                           </h3>
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs" data-testid={`badge-teacher-${task.id}`}>
                             {task.teacherName}
                           </Badge>
                         </div>
                         {task.description && (
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-sm text-muted-foreground" data-testid={`task-description-${task.id}`}>
                             {task.description}
                           </p>
                         )}
@@ -392,13 +392,13 @@ export default function Tasks() {
                     </div>
                     
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Badge variant={getStatusColor(task.status)}>
+                      <Badge variant={getStatusColor(task.status)} data-testid={`badge-status-${task.id}`}>
                         {getStatusLabel(task.status)}
                       </Badge>
-                      <Badge variant={getPriorityColor(task.priority)}>
+                      <Badge variant={getPriorityColor(task.priority)} data-testid={`badge-priority-${task.id}`}>
                         {getPriorityLabel(task.priority)}
                       </Badge>
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-xs" data-testid={`badge-deadline-${task.id}`}>
                         Срок: {formatDate(task.deadline)}
                       </Badge>
                     </div>
@@ -413,10 +413,10 @@ export default function Tasks() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle data-testid="dialog-title">
               {editingTask ? "Редактирай задача" : "Нова задача"}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription data-testid="dialog-description">
               {editingTask ? "Промени детайлите на задачата" : "Създай нова задача за преподавател"}
             </DialogDescription>
           </DialogHeader>
