@@ -21,6 +21,15 @@ Preferred communication style: Simple, everyday language.
 - **API Design**: RESTful endpoints under `/api` for authentication, user management, and data management (children, teachers, courses, enrollments, payments, schedules, reports). Includes consistent error handling.
 - **Development**: TSX for TypeScript execution, integrated Vite dev server, Replit-specific plugins.
 
+### Role-Based Access Control
+- **Admin Access**: Full access to all pages and features including Dashboard, Reports, Courses, Teachers, Users, and all management pages.
+- **Teacher Access**: 
+  - **Allowed Pages**: Tasks, Timetable (Schedule), Parents, Children, Schedule (Add to Schedule), Payments, Certificates, and Deletion Requests (own only)
+  - **Restricted Pages**: Dashboard (/), Reports (/reports), Courses (/courses), Teachers (/teachers), Users (/users)
+  - **Route Guards**: App.tsx includes redirect logic that sends teachers to /tasks if they attempt to access restricted pages
+  - **Sidebar Navigation**: Teachers see only allowed pages in sidebar menu
+  - **Default Landing**: Teachers are automatically redirected to /tasks upon login
+
 ### User Management and Password Change
 - **User Creation**: Each teacher has a corresponding user account. Usernames are based on teacher names (lowercase, no spaces).
 - **Default Passwords**: Admin default password is `admin123`, teacher default password is `password123`.
