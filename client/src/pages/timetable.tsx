@@ -50,14 +50,25 @@ export default function Timetable() {
   const [selectedTeacher, setSelectedTeacher] = useState<string>("all");
   const [selectedClass, setSelectedClass] = useState<ClassGroup | null>(null);
 
+  const { data: user } = useQuery<{ username: string; role: string }>({
+    queryKey: ["/api/auth/me"],
+  });
+
   const { data: schedules = [], isLoading } = useQuery<ScheduleItem[]>({
     queryKey: ["/api/schedules"],
   });
 
+  // For teachers, find their teacherId based on username
+  const teacherId = user?.role === "teacher" 
+    ? schedules.find(s => s.teacherName.toLowerCase().replace(/\s+/g, '') === user.username)?.teacherId
+    : null;
+
   // Filter schedules by teacher
-  const filteredSchedules = selectedTeacher === "all" 
-    ? schedules 
-    : schedules.filter(s => s.teacherId === selectedTeacher);
+  const filteredSchedules = user?.role === "teacher" && teacherId
+    ? schedules.filter(s => s.teacherId === teacherId)
+    : selectedTeacher === "all" 
+      ? schedules 
+      : schedules.filter(s => s.teacherId === selectedTeacher);
 
   // Create weekly grid data
   const weeklyGrid: Record<number, Record<string, ClassGroup[]>> = {};
@@ -131,22 +142,24 @@ export default function Timetable() {
         <div>
           <h1 className="text-2xl font-bold" data-testid="text-timetable-title">График</h1>
         </div>
-        <Select
-          value={selectedTeacher}
-          onValueChange={setSelectedTeacher}
-        >
-          <SelectTrigger className="w-[180px]" data-testid="select-teacher-filter">
-            <SelectValue placeholder="Преподавател" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Всички</SelectItem>
-            {uniqueTeachers.map((teacher) => (
-              <SelectItem key={teacher.id} value={teacher.id}>
-                {teacher.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {user?.role === "admin" && (
+          <Select
+            value={selectedTeacher}
+            onValueChange={setSelectedTeacher}
+          >
+            <SelectTrigger className="w-[180px]" data-testid="select-teacher-filter">
+              <SelectValue placeholder="Преподавател" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Всички</SelectItem>
+              {uniqueTeachers.map((teacher) => (
+                <SelectItem key={teacher.id} value={teacher.id}>
+                  {teacher.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       <div className="overflow-x-auto">

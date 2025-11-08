@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -24,10 +24,10 @@ import Login from "@/pages/login";
 
 function Router() {
   const { data: user } = useQuery<{ role: string }>({ queryKey: ["/api/auth/me"] });
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
 
   // Redirect teachers to /tasks when they try to access dashboard
-  if (user?.role === "teacher" && window.location.pathname === "/") {
+  if (user?.role === "teacher" && location === "/") {
     setLocation("/tasks");
     return null;
   }
