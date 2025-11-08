@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword, verifyPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks, deletionRequests } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema, insertTaskCompletionRequestSchema } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -1061,7 +1061,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = req.user as any;
       const validatedData = insertTaskSchema.partial().parse(req.body);
       
-      // Teachers can only update status of their own tasks
+      // Teachers can only update status of their own tasks (but not to completed)
       if (user.role === 'teacher') {
         const [task] = await db
           .select()
@@ -1083,7 +1083,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(403).json({ message: "Нямате права да редактирате тази задача" });
         }
         
-        // Teachers can only update status
+        // Teachers cannot directly mark as completed
+        if (validatedData.status === 'completed') {
+          return res.status(403).json({ message: "Не можете директно да завършите задача. Подайте заявка за завършване." });
+        }
+        
+        // Teachers can only update status (to pending or in_progress)
         const [updatedTask] = await db
           .update(tasks)
           .set({ status: validatedData.status } as any)
@@ -1117,6 +1122,195 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Задачата е изтрита успешно" });
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при изтриване на задача" });
+    }
+  });
+
+  // Task Completion Requests routes
+  app.post("/api/task-completion-requests", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { taskId, reason } = req.body;
+      
+      // Find teacher by username
+      const [teacher] = await db
+        .select()
+        .from(teachers)
+        .where(sql`LOWER(${teachers.name}) = LOWER(${user.username})`)
+        .limit(1);
+      
+      if (!teacher) {
+        return res.status(404).json({ message: "Преподавател не е намерен" });
+      }
+      
+      // Verify task belongs to teacher
+      const [task] = await db
+        .select()
+        .from(tasks)
+        .where(eq(tasks.id, taskId))
+        .limit(1);
+      
+      if (!task) {
+        return res.status(404).json({ message: "Задачата не е намерена" });
+      }
+      
+      if (task.teacherId !== teacher.id) {
+        return res.status(403).json({ message: "Нямате права за тази задача" });
+      }
+      
+      const validatedData = insertTaskCompletionRequestSchema.parse({
+        taskId,
+        teacherId: teacher.id,
+        reason,
+        status: "pending",
+      });
+
+      const [newRequest] = await db
+        .insert(taskCompletionRequests)
+        .values(validatedData as any)
+        .returning();
+
+      res.json(newRequest);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на заявка за завършване" });
+    }
+  });
+
+  app.get("/api/task-completion-requests", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+
+      if (user.role === "admin") {
+        // Admin sees all requests with task and teacher details
+        const requests = await db
+          .select({
+            id: taskCompletionRequests.id,
+            taskId: taskCompletionRequests.taskId,
+            taskTitle: tasks.title,
+            teacherId: taskCompletionRequests.teacherId,
+            teacherName: teachers.name,
+            reason: taskCompletionRequests.reason,
+            status: taskCompletionRequests.status,
+            requestedAt: taskCompletionRequests.requestedAt,
+            resolvedAt: taskCompletionRequests.resolvedAt,
+            resolvedBy: taskCompletionRequests.resolvedBy,
+          })
+          .from(taskCompletionRequests)
+          .leftJoin(tasks, eq(taskCompletionRequests.taskId, tasks.id))
+          .leftJoin(teachers, eq(taskCompletionRequests.teacherId, teachers.id));
+        
+        return res.json(requests);
+      } else {
+        // Teachers see only their own requests
+        const [teacher] = await db
+          .select()
+          .from(teachers)
+          .where(sql`LOWER(${teachers.name}) = LOWER(${user.username})`)
+          .limit(1);
+        
+        if (!teacher) {
+          return res.json([]);
+        }
+        
+        const requests = await db
+          .select({
+            id: taskCompletionRequests.id,
+            taskId: taskCompletionRequests.taskId,
+            taskTitle: tasks.title,
+            teacherId: taskCompletionRequests.teacherId,
+            teacherName: teachers.name,
+            reason: taskCompletionRequests.reason,
+            status: taskCompletionRequests.status,
+            requestedAt: taskCompletionRequests.requestedAt,
+            resolvedAt: taskCompletionRequests.resolvedAt,
+            resolvedBy: taskCompletionRequests.resolvedBy,
+          })
+          .from(taskCompletionRequests)
+          .leftJoin(tasks, eq(taskCompletionRequests.taskId, tasks.id))
+          .leftJoin(teachers, eq(taskCompletionRequests.teacherId, teachers.id))
+          .where(eq(taskCompletionRequests.teacherId, teacher.id));
+        
+        return res.json(requests);
+      }
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на заявки за завършване" });
+    }
+  });
+
+  app.patch("/api/task-completion-requests/:id/approve", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const user = req.user as any;
+      
+      const [request] = await db
+        .select()
+        .from(taskCompletionRequests)
+        .where(eq(taskCompletionRequests.id, id))
+        .limit(1);
+      
+      if (!request) {
+        return res.status(404).json({ message: "Заявката не е намерена" });
+      }
+      
+      if (request.status !== "pending") {
+        return res.status(400).json({ message: "Заявката вече е обработена" });
+      }
+      
+      // Update task status to completed
+      await db
+        .update(tasks)
+        .set({ status: "completed" })
+        .where(eq(tasks.id, request.taskId));
+      
+      // Update request status
+      const [updatedRequest] = await db
+        .update(taskCompletionRequests)
+        .set({
+          status: "approved",
+          resolvedAt: new Date(),
+          resolvedBy: user.username,
+        } as any)
+        .where(eq(taskCompletionRequests.id, id))
+        .returning();
+
+      res.json(updatedRequest);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при одобряване на заявка" });
+    }
+  });
+
+  app.patch("/api/task-completion-requests/:id/reject", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const user = req.user as any;
+      
+      const [request] = await db
+        .select()
+        .from(taskCompletionRequests)
+        .where(eq(taskCompletionRequests.id, id))
+        .limit(1);
+      
+      if (!request) {
+        return res.status(404).json({ message: "Заявката не е намерена" });
+      }
+      
+      if (request.status !== "pending") {
+        return res.status(400).json({ message: "Заявката вече е обработена" });
+      }
+      
+      // Update request status only (don't change task)
+      const [updatedRequest] = await db
+        .update(taskCompletionRequests)
+        .set({
+          status: "rejected",
+          resolvedAt: new Date(),
+          resolvedBy: user.username,
+        } as any)
+        .where(eq(taskCompletionRequests.id, id))
+        .returning();
+
+      res.json(updatedRequest);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при отхвърляне на заявка" });
     }
   });
 
