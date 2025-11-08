@@ -241,14 +241,14 @@ export default function Schedule() {
 
   return (
     <div className="p-8 space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold">График</h1>
           <p className="text-muted-foreground mt-2">
             Седмичен график на учениците и преподавателите
           </p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-schedule">
+        <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-schedule" className="w-fit">
           <Plus className="mr-2 h-4 w-4" />
           Добави в График
         </Button>
