@@ -14,6 +14,13 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack Query for server state caching with custom authentication handling.
 - **Form Handling**: React Hook Form with Zod for validation.
 - **Design Principles**: Emphasis on information hierarchy, consistent spacing (Tailwind units), responsive layouts, and interactive feedback through hover/active states.
+- **Mobile Responsive Design**: Optimized for mobile devices with card layouts on small screens, responsive padding/spacing, and touch-friendly dialogs.
+  - **Parents & Children Pages**: Use mobile card layout (cards on mobile via md:hidden, tables on desktop via hidden md:block)
+  - **Responsive Padding**: Pages use p-4 sm:p-6 (or md:p-8) for optimal spacing across devices
+  - **Responsive Spacing**: space-y-4 sm:space-y-6 for consistent vertical rhythm
+  - **Dialog Component**: Mobile-optimized with max-h-[90vh], overflow-y-auto for scrolling, and p-4 on mobile / sm:p-6 on desktop
+  - **Touch Targets**: Buttons sized appropriately (h-9 w-9 = 36x36px) for mobile interaction
+  - **Breakpoints**: sm (640px), md (768px) for responsive behavior
 
 ### Backend
 - **Server**: Express.js with custom middleware for logging and JSON body parsing.
