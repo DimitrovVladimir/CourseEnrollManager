@@ -536,7 +536,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       console.log("PATCH /api/enrollments - Request body:", JSON.stringify(req.body, null, 2));
-      const validatedData = insertEnrollmentSchema.partial().parse(req.body);
+      
+      // Convert ISO string dates to Date objects before validation
+      const requestBody = { ...req.body };
+      if (requestBody.completedAt && typeof requestBody.completedAt === 'string') {
+        requestBody.completedAt = new Date(requestBody.completedAt);
+      }
+      if (requestBody.enrolledAt && typeof requestBody.enrolledAt === 'string') {
+        requestBody.enrolledAt = new Date(requestBody.enrolledAt);
+      }
+      if (requestBody.startedAt && typeof requestBody.startedAt === 'string') {
+        requestBody.startedAt = new Date(requestBody.startedAt);
+      }
+      
+      const validatedData = insertEnrollmentSchema.partial().parse(requestBody);
       console.log("PATCH /api/enrollments - Validated data:", JSON.stringify(validatedData, null, 2));
       
       // Automatically set completedAt when status changes to 'completed'
