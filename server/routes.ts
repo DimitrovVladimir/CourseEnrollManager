@@ -336,6 +336,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: courses.id,
           name: courses.name,
           monthlyFee: courses.monthlyFee,
+          certificatePrefix: courses.certificatePrefix,
           createdAt: courses.createdAt,
         })
         .from(courses);
