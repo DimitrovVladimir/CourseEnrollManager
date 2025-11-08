@@ -306,6 +306,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Info route - children with parent information
+  app.get("/api/info", async (req, res) => {
+    try {
+      const info = await db
+        .select({
+          childId: children.id,
+          childName: children.fullName,
+          parentId: parents.id,
+          parentName: parents.name,
+          gsm: parents.phone,
+          email: parents.email,
+        })
+        .from(children)
+        .leftJoin(parents, eq(children.parentId, parents.id))
+        .orderBy(children.fullName);
+
+      res.json(info);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на информация" });
+    }
+  });
+
   // Teachers routes
   app.get("/api/teachers", async (req, res) => {
     try {

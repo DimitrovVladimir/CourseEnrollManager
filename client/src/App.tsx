@@ -19,6 +19,7 @@ import Schedule from "@/pages/schedule";
 import Tasks from "@/pages/tasks";
 import Certificates from "@/pages/certificates";
 import DeletionRequests from "@/pages/deletion-requests";
+import Info from "@/pages/info";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
 import { useEffect } from "react";
@@ -42,6 +43,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/timetable" component={Timetable} />
       <Route path="/children" component={Children} />
+      <Route path="/info" component={Info} />
       <Route path="/teachers" component={Teachers} />
       <Route path="/courses" component={Courses} />
       <Route path="/schedule" component={Schedule} />
