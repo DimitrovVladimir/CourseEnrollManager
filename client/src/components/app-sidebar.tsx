@@ -12,7 +12,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-const menuItems = [
+const adminMenuItems = [
   {
     title: "Табло",
     url: "/",
@@ -70,11 +70,26 @@ const menuItems = [
   },
 ];
 
+const teacherMenuItems = [
+  {
+    title: "Задачи",
+    url: "/tasks",
+    icon: CheckSquare,
+  },
+  {
+    title: "График",
+    url: "/timetable",
+    icon: Calendar,
+  },
+];
+
 export function AppSidebar() {
   const [location] = useLocation();
   const { data: user } = useQuery<{ role: string }>({
     queryKey: ["/api/auth/me"],
   });
+
+  const menuItems = user?.role === "admin" ? adminMenuItems : teacherMenuItems;
 
   return (
     <Sidebar>
