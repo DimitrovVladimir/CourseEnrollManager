@@ -313,18 +313,18 @@ export default function Tasks() {
 
   if (isLoading) {
     return (
-      <div className="p-6">
-        <p className="text-muted-foreground" data-testid="text-loading">Зареждане...</p>
+      <div className="p-4 sm:p-6">
+        <p className="text-sm text-muted-foreground" data-testid="text-loading">Зареждане...</p>
       </div>
     );
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold" data-testid="text-tasks-title">Задачи</h1>
-          <p className="text-muted-foreground mt-1">Управление на задачи за преподаватели</p>
+          <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-tasks-title">Задачи</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Управление на задачи за преподаватели</p>
         </div>
         <Button onClick={() => handleOpenDialog()} data-testid="button-add-task">
           <Plus className="h-4 w-4 mr-2" />
@@ -332,7 +332,7 @@ export default function Tasks() {
         </Button>
       </div>
 
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-1.5 sm:gap-2 flex-wrap">
         <Button
           variant={filter === 'all' ? 'default' : 'outline'}
           onClick={() => setFilter('all')}
@@ -367,11 +367,11 @@ export default function Tasks() {
         </Button>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2 sm:space-y-3">
         {filteredTasks.length === 0 ? (
           <Card>
-            <CardContent className="py-12">
-              <p className="text-center text-muted-foreground" data-testid="text-no-tasks">
+            <CardContent className="py-8 sm:py-12">
+              <p className="text-center text-sm text-muted-foreground" data-testid="text-no-tasks">
                 Няма налични задачи
               </p>
             </CardContent>
@@ -383,30 +383,30 @@ export default function Tasks() {
               className={`hover-elevate ${task.status === 'completed' ? 'opacity-60' : ''}`}
               data-testid={`task-card-${task.id}`}
             >
-              <CardContent className="pt-6">
-                <div className="flex items-start gap-4">
+              <CardContent className="pt-4 sm:pt-6">
+                <div className="flex items-start gap-2 sm:gap-4">
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="mt-0.5"
+                    className="mt-0.5 h-8 w-8 sm:h-9 sm:w-9 shrink-0"
                     onClick={() => handleToggleStatus(task)}
                     data-testid={`button-toggle-${task.id}`}
                   >
                     {task.status === 'completed' ? (
-                      <CheckCircle2 className="h-5 w-5 text-green-500" />
+                      <CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5 text-green-500" />
                     ) : task.status === 'in_progress' ? (
-                      <Circle className="h-5 w-5 text-blue-500 fill-blue-500" />
+                      <Circle className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500 fill-blue-500" />
                     ) : (
-                      <Circle className="h-5 w-5 text-muted-foreground" />
+                      <Circle className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
                     )}
                   </Button>
                   
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-1 flex-1">
-                        <div className="flex items-center gap-2">
+                  <div className="flex-1 space-y-2 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-4">
+                      <div className="space-y-1 flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <h3 
-                            className={`font-semibold ${task.status === 'completed' ? 'line-through text-muted-foreground' : ''}`}
+                            className={`font-semibold text-sm sm:text-base ${task.status === 'completed' ? 'line-through text-muted-foreground' : ''}`}
                             data-testid={`task-title-${task.id}`}
                           >
                             {task.title}
@@ -416,40 +416,43 @@ export default function Tasks() {
                           </Badge>
                         </div>
                         {task.description && (
-                          <p className="text-sm text-muted-foreground" data-testid={`task-description-${task.id}`}>
+                          <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2" data-testid={`task-description-${task.id}`}>
                             {task.description}
                           </p>
                         )}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-1.5 sm:gap-2 shrink-0">
                         <Button
                           variant="outline"
                           size="sm"
+                          className="text-xs h-8"
                           onClick={() => handleOpenDialog(task)}
                           data-testid={`button-edit-${task.id}`}
                         >
-                          Редактирай
+                          <span className="hidden sm:inline">Редактирай</span>
+                          <span className="sm:hidden">Ред.</span>
                         </Button>
                         <Button
                           variant="outline"
                           size="icon"
+                          className="h-8 w-8"
                           onClick={() => handleDeleteTask(task.id)}
                           data-testid={`button-delete-${task.id}`}
                         >
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                          <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-destructive" />
                         </Button>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Badge variant={getStatusColor(task.status)} data-testid={`badge-status-${task.id}`}>
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                      <Badge variant={getStatusColor(task.status)} className="text-xs" data-testid={`badge-status-${task.id}`}>
                         {getStatusLabel(task.status)}
                       </Badge>
-                      <Badge variant={getPriorityColor(task.priority)} data-testid={`badge-priority-${task.id}`}>
+                      <Badge variant={getPriorityColor(task.priority)} className="text-xs" data-testid={`badge-priority-${task.id}`}>
                         {getPriorityLabel(task.priority)}
                       </Badge>
                       <Badge variant="outline" className="text-xs" data-testid={`badge-deadline-${task.id}`}>
-                        Срок: {formatDate(task.deadline)}
+                        <span className="hidden sm:inline">Срок: </span>{formatDate(task.deadline)}
                       </Badge>
                     </div>
                   </div>

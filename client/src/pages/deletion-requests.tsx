@@ -92,10 +92,10 @@ export default function DeletionRequests() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold" data-testid="text-deletion-requests-title">
+          <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-deletion-requests-title">
             Заявки за изтриване
           </h1>
           <p className="text-muted-foreground mt-1">

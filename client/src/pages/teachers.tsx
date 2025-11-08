@@ -170,11 +170,11 @@ export default function Teachers() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
+    <div className="flex-1 space-y-4 sm:space-y-6 p-4 sm:p-6 md:p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight" data-testid="text-teachers-title">Преподаватели</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-teachers-title">Преподаватели</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Управление на преподаватели и техните курсове
           </p>
         </div>
@@ -199,8 +199,66 @@ export default function Teachers() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="p-0 md:p-6">
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y">
+            {filteredTeachers.map((teacher) => (
+              <div key={teacher.id} className="p-4 space-y-3" data-testid={`card-teacher-${teacher.id}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-base truncate">{teacher.name}</h3>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant="secondary" className="text-xs">{teacher.studentCount} деца</Badge>
+                    </div>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => handleEdit(teacher)}
+                      data-testid={`button-edit-teacher-${teacher.id}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => handleDelete(teacher.id)}
+                      data-testid={`button-delete-teacher-${teacher.id}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+                {teacher.enrollments.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t">
+                    <p className="text-xs font-semibold text-muted-foreground">Записани деца:</p>
+                    <div className="space-y-1">
+                      {teacher.enrollments.slice(0, 3).map((enrollment, idx) => (
+                        <div key={idx} className="flex items-center gap-2 text-xs">
+                          <span className="font-medium truncate">{enrollment.childName}</span>
+                          <span className="text-muted-foreground">—</span>
+                          <Badge variant="outline" className="text-xs shrink-0">
+                            {enrollment.courseName}
+                          </Badge>
+                        </div>
+                      ))}
+                      {teacher.enrollments.length > 3 && (
+                        <p className="text-xs text-muted-foreground italic">
+                          +{teacher.enrollments.length - 3} още
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table Layout */}
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12"></TableHead>

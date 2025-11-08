@@ -282,11 +282,11 @@ export default function Courses() {
   };
 
   return (
-    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
+    <div className="flex-1 space-y-4 sm:space-y-6 p-4 sm:p-6 md:p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight" data-testid="text-courses-title">Курсове</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-courses-title">Курсове</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Управление на курсове и такси
           </p>
         </div>
@@ -311,8 +311,74 @@ export default function Courses() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="p-0 md:p-6">
+          {/* Mobile Card Layout */}
+          <div className="md:hidden divide-y">
+            {filteredCourses.map((course) => (
+              <div key={course.id} className="p-4 space-y-3" data-testid={`card-course-${course.id}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-base truncate">{course.name}</h3>
+                    <p className="text-sm text-muted-foreground">{course.monthlyFee} лв/месец</p>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => handleEdit(course)}
+                      data-testid={`button-edit-course-${course.id}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => handleDelete(course.id)}
+                      data-testid={`button-delete-course-${course.id}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 text-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground">Преподаватели:</span>
+                    {course.teachers.length > 0 ? (
+                      course.teachers.map((teacher, idx) => (
+                        <Badge key={idx} variant="secondary" className="text-xs">
+                          {teacher}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Няма</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex gap-3 text-sm">
+                  <div>
+                    <span className="text-muted-foreground">Записани: </span>
+                    <span className="font-medium">{course.enrolledStudents}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Нови: </span>
+                    <Badge 
+                      variant="default" 
+                      className="bg-green-600 hover:bg-green-700 cursor-pointer text-xs" 
+                      onClick={() => handleShowNewStudents({ id: course.id, name: course.name })}
+                      data-testid={`badge-new-students-${course.id}`}
+                    >
+                      {course.newThisMonth}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table Layout */}
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Име на Курса</TableHead>

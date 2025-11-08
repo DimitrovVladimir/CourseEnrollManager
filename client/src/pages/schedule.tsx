@@ -312,27 +312,28 @@ export default function Schedule() {
   }));
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold">График</h1>
-          <p className="text-muted-foreground mt-2">
+          <h1 className="text-2xl sm:text-3xl font-bold">График</h1>
+          <p className="text-muted-foreground mt-2 text-sm sm:text-base">
             Седмичен график на учениците и преподавателите
           </p>
         </div>
         <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-schedule" className="w-fit">
           <Plus className="mr-2 h-4 w-4" />
-          Добави в График
+          <span className="hidden sm:inline">Добави в График</span>
+          <span className="sm:hidden">Добави</span>
         </Button>
       </div>
 
-      <div className="flex gap-4 items-center">
-        <Label htmlFor="day-filter">Филтър по ден:</Label>
+      <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
+        <Label htmlFor="day-filter" className="text-sm">Филтър по ден:</Label>
         <Select
           value={selectedDay.toString()}
           onValueChange={(value) => setSelectedDay(value === "all" ? "all" : parseInt(value))}
         >
-          <SelectTrigger className="w-[200px]" data-testid="select-day-filter">
+          <SelectTrigger className="w-full sm:w-[200px]" data-testid="select-day-filter">
             <SelectValue placeholder="Всички дни" />
           </SelectTrigger>
           <SelectContent>
@@ -346,12 +347,12 @@ export default function Schedule() {
         </Select>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {groupedSchedules.map((group) => (
           <Card key={group.dayValue}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+              <CardTitle className="flex flex-wrap items-center gap-2 text-lg sm:text-xl">
+                <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
                 {group.day}
                 <Badge variant="secondary" className="ml-2">
                   {group.items.length} {group.items.length === 1 ? "група" : "групи"}
@@ -362,17 +363,18 @@ export default function Schedule() {
               {group.items.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Няма записи за този ден</p>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Час</TableHead>
-                      <TableHead>Деца</TableHead>
-                      <TableHead>Преподавател</TableHead>
-                      <TableHead>Курс</TableHead>
-                      <TableHead className="text-right">Действия</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <div className="overflow-x-auto -mx-2 sm:mx-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-xs sm:text-sm">Час</TableHead>
+                        <TableHead className="text-xs sm:text-sm">Деца</TableHead>
+                        <TableHead className="hidden md:table-cell text-xs sm:text-sm">Преподавател</TableHead>
+                        <TableHead className="hidden lg:table-cell text-xs sm:text-sm">Курс</TableHead>
+                        <TableHead className="text-right text-xs sm:text-sm">Действия</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                     {group.items
                       .sort((a, b) => {
                         // First sort by teacher name
@@ -383,24 +385,30 @@ export default function Schedule() {
                       })
                       .map((classGroup) => (
                         <TableRow key={classGroup.id} data-testid={`row-schedule-${classGroup.id}`}>
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-2">
-                              <Clock className="h-4 w-4 text-muted-foreground" />
-                              {classGroup.startTime} - {classGroup.endTime}
+                          <TableCell className="font-medium min-w-[120px]">
+                            <div className="flex items-center gap-1 sm:gap-2">
+                              <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
+                              <span className="text-xs sm:text-sm whitespace-nowrap">
+                                {classGroup.startTime} - {classGroup.endTime}
+                              </span>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="min-w-[200px]">
                             <div className="flex flex-wrap gap-1">
                               {classGroup.children.map((child: any, index: number) => (
-                                <Badge key={child.id} variant="secondary">
+                                <Badge key={child.id} variant="secondary" className="text-xs">
                                   {index + 1}. {child.name}
                                 </Badge>
                               ))}
                             </div>
+                            <div className="md:hidden mt-2 space-y-1">
+                              <div className="text-xs text-muted-foreground">{classGroup.teacherName}</div>
+                              <Badge variant="outline" className="text-xs">{classGroup.courseName}</Badge>
+                            </div>
                           </TableCell>
-                          <TableCell>{classGroup.teacherName}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{classGroup.courseName}</Badge>
+                          <TableCell className="hidden md:table-cell text-sm">{classGroup.teacherName}</TableCell>
+                          <TableCell className="hidden lg:table-cell">
+                            <Badge variant="outline" className="text-xs sm:text-sm">{classGroup.courseName}</Badge>
                           </TableCell>
                           <TableCell className="text-right">
                             <Button
@@ -416,6 +424,7 @@ export default function Schedule() {
                       ))}
                   </TableBody>
                 </Table>
+                </div>
               )}
             </CardContent>
           </Card>

@@ -98,10 +98,10 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="p-8">
-        <div className="animate-pulse space-y-6">
-          <div className="h-10 bg-muted rounded w-1/4"></div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="p-4 sm:p-6 md:p-8">
+        <div className="animate-pulse space-y-4 sm:space-y-6">
+          <div className="h-10 bg-muted rounded w-1/2 sm:w-1/4"></div>
+          <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map(i => (
               <div key={i} className="h-32 bg-muted rounded"></div>
             ))}
@@ -112,25 +112,25 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold" data-testid="text-dashboard-title">Табло</h1>
-        <p className="text-muted-foreground mt-1">Общ преглед на системата</p>
+        <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-dashboard-title">Табло</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Общ преглед на системата</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
         {stats.map((stat, index) => (
           <Card key={index} className="hover-elevate" data-testid={`card-stat-${index}`}>
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground">
                 {stat.title}
               </CardTitle>
-              <div className={`p-2 rounded-lg ${stat.bgColor}`}>
-                <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <div className={`p-1.5 sm:p-2 rounded-lg ${stat.bgColor}`}>
+                <stat.icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${stat.color}`} />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold" data-testid={`text-stat-value-${index}`}>
+              <div className="text-xl sm:text-2xl font-bold" data-testid={`text-stat-value-${index}`}>
                 {stat.value}
               </div>
             </CardContent>
@@ -138,33 +138,33 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Последни плащания</CardTitle>
+            <CardTitle className="text-base sm:text-lg">Последни плащания</CardTitle>
           </CardHeader>
           <CardContent>
             {paymentsData.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">
+              <p className="text-center text-sm text-muted-foreground py-6 sm:py-8">
                 Няма налични плащания
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 {sortedPayments.slice(0, 5).map((payment, index) => {
                   const child = childrenData.find(c => c.id === payment.childId);
                   return (
                     <div 
                       key={payment.id} 
-                      className="flex items-center justify-between p-3 rounded-lg hover-elevate"
+                      className="flex items-center justify-between p-2.5 sm:p-3 rounded-lg hover-elevate"
                       data-testid={`payment-${index}`}
                     >
-                      <div>
-                        <div className="font-medium text-sm">{child?.fullName || 'Неизвестно дете'}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-xs sm:text-sm truncate">{child?.fullName || 'Неизвестно дете'}</div>
                         <div className="text-xs text-muted-foreground">
                           {payment.month}/{payment.year}
                         </div>
                       </div>
-                      <Badge variant="secondary">
+                      <Badge variant="secondary" className="ml-2 text-xs whitespace-nowrap">
                         {parseFloat(payment.amountBGN as string).toFixed(2)} лв
                       </Badge>
                     </div>
@@ -177,15 +177,15 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Активни курсове</CardTitle>
+            <CardTitle className="text-base sm:text-lg">Активни курсове</CardTitle>
           </CardHeader>
           <CardContent>
             {coursesData.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">
+              <p className="text-center text-sm text-muted-foreground py-6 sm:py-8">
                 Няма налични курсове
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 {coursesData.slice(0, 5).map((course, index) => {
                   const courseEnrollments = enrollmentsData.filter(
                     e => e.courseId === course.id && e.status === 'active'
@@ -193,16 +193,16 @@ export default function Dashboard() {
                   return (
                     <div 
                       key={course.id} 
-                      className="flex items-center justify-between p-3 rounded-lg hover-elevate"
+                      className="flex items-center justify-between p-2.5 sm:p-3 rounded-lg hover-elevate"
                       data-testid={`course-${index}`}
                     >
-                      <div>
-                        <div className="font-medium text-sm">{course.name}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-xs sm:text-sm truncate">{course.name}</div>
                         <div className="text-xs text-muted-foreground">
                           {parseFloat(course.monthlyFee as string).toFixed(2)} лв/месец
                         </div>
                       </div>
-                      <Badge variant="secondary">
+                      <Badge variant="secondary" className="ml-2 text-xs whitespace-nowrap">
                         {courseEnrollments} деца
                       </Badge>
                     </div>

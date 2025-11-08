@@ -459,10 +459,10 @@ export default function Payments() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold">Плащания</h1>
+          <h1 className="text-2xl sm:text-3xl font-semibold">Плащания</h1>
           <p className="text-muted-foreground mt-1">
             Управление на плащания за курсове
           </p>
@@ -642,49 +642,27 @@ export default function Payments() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Дете</TableHead>
-                <TableHead>Курс</TableHead>
-                <TableHead>Месец</TableHead>
-                <TableHead>Година</TableHead>
-                <TableHead>Сума</TableHead>
-                <TableHead>Тип</TableHead>
-                <TableHead>Платено на</TableHead>
-                <TableHead className="text-right">Действия</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredPayments.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center text-muted-foreground">
-                    Няма намерени плащания
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredPayments.map((payment) => (
-                  <TableRow key={payment.id} data-testid={`row-payment-${payment.id}`}>
-                    <TableCell className="font-medium">{payment.childName}</TableCell>
-                    <TableCell>{payment.courseName || "—"}</TableCell>
-                    <TableCell>{MONTHS[payment.month - 1]?.label}</TableCell>
-                    <TableCell>{payment.year}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-col">
-                        <span className="font-medium">{payment.amountBGN} лв</span>
-                        <span className="text-sm text-muted-foreground">{payment.amountEUR} €</span>
+        <CardContent className="p-0 md:p-6">
+          {/* Mobile Card View */}
+          <div className="md:hidden space-y-3 p-4">
+            {filteredPayments.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">Няма намерени плащания</p>
+            ) : (
+              filteredPayments.map((payment) => (
+                <Card key={payment.id} className="p-4" data-testid={`row-payment-${payment.id}`}>
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold truncate">{payment.childName}</h3>
+                        <p className="text-sm text-muted-foreground truncate">
+                          {payment.courseName || "—"}
+                        </p>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      {PAYMENT_TYPES.find((t) => t.value === payment.paymentType)?.label}
-                    </TableCell>
-                    <TableCell>{formatDate(payment.paidAt)}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-9 w-9"
                           onClick={() => handleEdit(payment)}
                           data-testid={`button-edit-payment-${payment.id}`}
                         >
@@ -693,18 +671,103 @@ export default function Payments() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-9 w-9"
                           onClick={() => handleDelete(payment.id)}
                           data-testid={`button-delete-payment-${payment.id}`}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div>
+                        <p className="text-muted-foreground">Месец:</p>
+                        <p className="font-medium">{MONTHS[payment.month - 1]?.label} {payment.year}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Сума:</p>
+                        <p className="font-medium">{payment.amountBGN} лв / {payment.amountEUR} €</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Тип:</p>
+                        <p className="font-medium">{PAYMENT_TYPES.find((t) => t.value === payment.paymentType)?.label}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Платено на:</p>
+                        <p className="font-medium">{formatDate(payment.paidAt)}</p>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Дете</TableHead>
+                  <TableHead>Курс</TableHead>
+                  <TableHead>Месец</TableHead>
+                  <TableHead>Година</TableHead>
+                  <TableHead>Сума</TableHead>
+                  <TableHead>Тип</TableHead>
+                  <TableHead>Платено на</TableHead>
+                  <TableHead className="text-right">Действия</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredPayments.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center text-muted-foreground">
+                      Няма намерени плащания
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  filteredPayments.map((payment) => (
+                    <TableRow key={payment.id} data-testid={`row-payment-${payment.id}`}>
+                      <TableCell className="font-medium">{payment.childName}</TableCell>
+                      <TableCell>{payment.courseName || "—"}</TableCell>
+                      <TableCell>{MONTHS[payment.month - 1]?.label}</TableCell>
+                      <TableCell>{payment.year}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-medium">{payment.amountBGN} лв</span>
+                          <span className="text-sm text-muted-foreground">{payment.amountEUR} €</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {PAYMENT_TYPES.find((t) => t.value === payment.paymentType)?.label}
+                      </TableCell>
+                      <TableCell>{formatDate(payment.paidAt)}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEdit(payment)}
+                            data-testid={`button-edit-payment-${payment.id}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(payment.id)}
+                            data-testid={`button-delete-payment-${payment.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 

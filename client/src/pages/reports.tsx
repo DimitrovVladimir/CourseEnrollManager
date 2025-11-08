@@ -268,10 +268,10 @@ export default function Reports() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="max-w-7xl mx-auto p-6 space-y-6">
+      <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Месечен Отчет</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Месечен Отчет</h1>
             <p className="text-muted-foreground">
               Преглед на месечни статистики и отчети
             </p>
@@ -289,31 +289,58 @@ export default function Reports() {
               Списък Записани Деца
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Име на Дете</TableHead>
-                  <TableHead>Курс</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {activeEnrollments.length === 0 ? (
+          <CardContent className="p-0 md:p-6">
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-3 p-4">
+              {activeEnrollments.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">Няма активни записвания</p>
+              ) : (
+                activeEnrollments.map((enrollment, index) => (
+                  <Card key={index} className="p-4" data-testid={`row-enrollment-${index}`}>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm text-muted-foreground">Дете</p>
+                          <p className="font-medium truncate">{enrollment.childName}</p>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Курс</p>
+                        <p className="text-sm">{enrollment.courseName}</p>
+                      </div>
+                    </div>
+                  </Card>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={2} className="text-center text-muted-foreground">
-                      Няма активни записвания
-                    </TableCell>
+                    <TableHead>Име на Дете</TableHead>
+                    <TableHead>Курс</TableHead>
                   </TableRow>
-                ) : (
-                  activeEnrollments.map((enrollment, index) => (
-                    <TableRow key={index} data-testid={`row-enrollment-${index}`}>
-                      <TableCell>{enrollment.childName}</TableCell>
-                      <TableCell>{enrollment.courseName}</TableCell>
+                </TableHeader>
+                <TableBody>
+                  {activeEnrollments.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={2} className="text-center text-muted-foreground">
+                        Няма активни записвания
+                      </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ) : (
+                    activeEnrollments.map((enrollment, index) => (
+                      <TableRow key={index} data-testid={`row-enrollment-${index}`}>
+                        <TableCell>{enrollment.childName}</TableCell>
+                        <TableCell>{enrollment.courseName}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
 

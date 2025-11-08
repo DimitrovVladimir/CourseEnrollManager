@@ -274,10 +274,10 @@ export default function Certificates() {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-8 bg-gradient-to-br from-background to-accent/5">
+    <div className="flex-1 space-y-4 sm:space-y-6 p-4 sm:p-6 md:p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2" data-testid="text-certificates-title">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2" data-testid="text-certificates-title">
             <Award className="h-8 w-8" />
             Сертификати
           </h1>
@@ -331,88 +331,163 @@ export default function Certificates() {
             </Select>
           </div>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-0 md:p-6">
           {filteredEnrollments.length === 0 ? (
             <div className="p-8 text-center text-muted-foreground">
               <Award className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>Няма намерени записи</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Дете</TableHead>
-                  <TableHead>Курс</TableHead>
-                  <TableHead>Преподавател</TableHead>
-                  <TableHead>Дата на завършване</TableHead>
-                  <TableHead>Сертификат</TableHead>
-                  <TableHead className="text-right">Действия</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3 p-4">
                 {filteredEnrollments.map((enrollment) => (
-                  <TableRow key={enrollment.id} data-testid={`row-certificate-${enrollment.id}`}>
-                    <TableCell className="font-medium">{enrollment.childName}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{enrollment.courseName}</Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{enrollment.teacherName}</TableCell>
-                    <TableCell>
-                      {enrollment.completedAt ? formatDate(enrollment.completedAt) : "—"}
-                    </TableCell>
-                    <TableCell>
-                      {editingId === enrollment.id ? (
-                        <Input
-                          value={certificateNumber}
-                          onChange={(e) => setCertificateNumber(e.target.value)}
-                          placeholder="Въведете номер..."
-                          className="w-40"
-                          data-testid={`input-certificate-number-${enrollment.id}`}
-                          autoFocus
-                        />
-                      ) : (
-                        <div className="font-mono text-sm">
-                          {formatCertificateDisplay(enrollment)}
+                  <Card key={enrollment.id} className="p-4" data-testid={`row-certificate-${enrollment.id}`}>
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-semibold truncate">{enrollment.childName}</h3>
+                          <Badge variant="outline" className="mt-1">{enrollment.courseName}</Badge>
                         </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {editingId === enrollment.id ? (
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleSave(enrollment.id)}
-                            disabled={updateCertificateMutation.isPending}
-                            data-testid={`button-save-certificate-${enrollment.id}`}
-                          >
-                            <Check className="h-4 w-4 text-green-600" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={handleCancel}
-                            disabled={updateCertificateMutation.isPending}
-                            data-testid={`button-cancel-certificate-${enrollment.id}`}
-                          >
-                            <X className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      ) : (
                         <Button
                           size="icon"
                           variant="ghost"
+                          className="h-9 w-9"
                           onClick={() => handleEdit(enrollment)}
                           data-testid={`button-edit-certificate-${enrollment.id}`}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
+                      </div>
+                      <div className="grid gap-2 text-sm">
+                        <div>
+                          <p className="text-muted-foreground">Преподавател:</p>
+                          <p className="font-medium truncate">{enrollment.teacherName}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Дата на завършване:</p>
+                          <p className="font-medium">{enrollment.completedAt ? formatDate(enrollment.completedAt) : "—"}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Сертификат:</p>
+                          {editingId === enrollment.id ? (
+                            <div className="flex gap-2 mt-1">
+                              <Input
+                                value={certificateNumber}
+                                onChange={(e) => setCertificateNumber(e.target.value)}
+                                placeholder="Въведете номер..."
+                                className="flex-1"
+                                data-testid={`input-certificate-number-${enrollment.id}`}
+                                autoFocus
+                              />
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleSave(enrollment.id)}
+                                disabled={updateCertificateMutation.isPending}
+                                data-testid={`button-save-certificate-${enrollment.id}`}
+                              >
+                                <Check className="h-4 w-4 text-green-600" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={handleCancel}
+                                disabled={updateCertificateMutation.isPending}
+                                data-testid={`button-cancel-certificate-${enrollment.id}`}
+                              >
+                                <X className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <p className="font-mono text-sm mt-1">{formatCertificateDisplay(enrollment)}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Дете</TableHead>
+                      <TableHead>Курс</TableHead>
+                      <TableHead>Преподавател</TableHead>
+                      <TableHead>Дата на завършване</TableHead>
+                      <TableHead>Сертификат</TableHead>
+                      <TableHead className="text-right">Действия</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredEnrollments.map((enrollment) => (
+                      <TableRow key={enrollment.id} data-testid={`row-certificate-${enrollment.id}`}>
+                        <TableCell className="font-medium">{enrollment.childName}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{enrollment.courseName}</Badge>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{enrollment.teacherName}</TableCell>
+                        <TableCell>
+                          {enrollment.completedAt ? formatDate(enrollment.completedAt) : "—"}
+                        </TableCell>
+                        <TableCell>
+                          {editingId === enrollment.id ? (
+                            <Input
+                              value={certificateNumber}
+                              onChange={(e) => setCertificateNumber(e.target.value)}
+                              placeholder="Въведете номер..."
+                              className="w-40"
+                              data-testid={`input-certificate-number-${enrollment.id}`}
+                              autoFocus
+                            />
+                          ) : (
+                            <div className="font-mono text-sm">
+                              {formatCertificateDisplay(enrollment)}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {editingId === enrollment.id ? (
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleSave(enrollment.id)}
+                                disabled={updateCertificateMutation.isPending}
+                                data-testid={`button-save-certificate-${enrollment.id}`}
+                              >
+                                <Check className="h-4 w-4 text-green-600" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={handleCancel}
+                                disabled={updateCertificateMutation.isPending}
+                                data-testid={`button-cancel-certificate-${enrollment.id}`}
+                              >
+                                <X className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleEdit(enrollment)}
+                              data-testid={`button-edit-certificate-${enrollment.id}`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

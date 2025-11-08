@@ -100,13 +100,13 @@ export default function Users() {
   );
 
   return (
-    <div className="flex-1 space-y-8 p-8 bg-gradient-to-br from-background to-accent/5">
+    <div className="flex-1 space-y-4 sm:space-y-6 md:space-y-8 p-4 sm:p-6 md:p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex justify-between items-center">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight" data-testid="text-users-title">
+        <div className="space-y-1 sm:space-y-2">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-users-title">
             Потребители
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm sm:text-base text-muted-foreground">
             Управление на потребителски акаунти
           </p>
         </div>
@@ -223,11 +223,11 @@ export default function Users() {
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="p-8 text-center text-muted-foreground">
+            <div className="p-6 sm:p-8 text-center text-sm text-muted-foreground">
               Зареждане...
             </div>
           ) : filteredUsers.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground">
+            <div className="p-6 sm:p-8 text-center text-sm text-muted-foreground">
               {searchTerm
                 ? "Няма намерени потребители"
                 : "Все още няма добавени потребители"}
@@ -237,29 +237,30 @@ export default function Users() {
               {filteredUsers.map((user) => (
                 <div
                   key={user.id}
-                  className="p-4 hover-elevate flex items-center justify-between gap-4"
+                  className="p-3 sm:p-4 hover-elevate flex items-center justify-between gap-3 sm:gap-4"
                   data-testid={`row-user-${user.id}`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white shrink-0">
                       {user.role === "admin" ? (
-                        <Shield className="w-5 h-5" />
+                        <Shield className="w-4 h-4 sm:w-5 sm:h-5" />
                       ) : (
-                        <User className="w-5 h-5" />
+                        <User className="w-4 h-4 sm:w-5 sm:h-5" />
                       )}
                     </div>
-                    <div>
-                      <p className="font-medium">{user.username}</p>
-                      <p className="text-sm text-muted-foreground">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm sm:text-base truncate">{user.username}</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground">
                         {formatDate(user.createdAt)}
                       </p>
                     </div>
                   </div>
                   <Badge
                     variant={user.role === "admin" ? "default" : "secondary"}
+                    className="text-xs shrink-0"
                     data-testid={`badge-role-${user.id}`}
                   >
-                    {user.role === "admin" ? "Администратор" : "Преподавател"}
+                    {user.role === "admin" ? "Админ" : "Преподавател"}
                   </Badge>
                 </div>
               ))}
