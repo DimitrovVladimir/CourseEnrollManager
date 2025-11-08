@@ -66,6 +66,14 @@ export default function Children() {
     parentId: "",
     isTwin: false,
   });
+  const [parentMode, setParentMode] = useState<"existing" | "new">("existing");
+  const [newParentData, setNewParentData] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    personalDataConsent: false,
+    photographyConsent: false,
+  });
   const [enrollmentFormData, setEnrollmentFormData] = useState({
     enrolledAt: "",
     startedAt: "",
@@ -207,12 +215,66 @@ export default function Children() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const createParentMutation = useMutation({
+    mutationFn: async (data: typeof newParentData) => {
+      return await apiRequest("POST", "/api/parents", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Грешка",
+        description: error.message || "Не можа да се добави родителят",
+      });
+    },
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
     if (editingChild) {
       updateChildMutation.mutate({ id: editingChild.id, data: formData });
     } else {
-      createChildMutation.mutate(formData);
+      // Validation for existing parent mode
+      if (parentMode === "existing" && !formData.parentId) {
+        toast({
+          variant: "destructive",
+          title: "Грешка",
+          description: "Моля изберете родител",
+        });
+        return;
+      }
+      
+      // Validation for new parent mode
+      if (parentMode === "new") {
+        if (!newParentData.name || !newParentData.phone) {
+          toast({
+            variant: "destructive",
+            title: "Грешка",
+            description: "Моля попълнете името и телефона на родителя",
+          });
+          return;
+        }
+        
+        try {
+          const response = await createParentMutation.mutateAsync(newParentData);
+          const newParent = await response.json();
+          
+          // Now create child with the new parent's ID
+          createChildMutation.mutate({ 
+            fullName: formData.fullName,
+            birthDate: formData.birthDate,
+            isTwin: formData.isTwin,
+            parentId: newParent.id 
+          });
+        } catch (error) {
+          // Error already handled in createParentMutation.onError
+        }
+      } else {
+        createChildMutation.mutate(formData);
+      }
     }
   };
 
@@ -225,6 +287,8 @@ export default function Children() {
       parentId: child.parentId,
       isTwin: child.isTwin,
     });
+    // Reset parent mode to existing when editing
+    setParentMode("existing");
     setIsDialogOpen(true);
   };
 
@@ -237,6 +301,14 @@ export default function Children() {
   const resetForm = () => {
     setEditingChild(null);
     setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
+    setParentMode("existing");
+    setNewParentData({
+      name: "",
+      phone: "",
+      email: "",
+      personalDataConsent: false,
+      photographyConsent: false,
+    });
   };
 
   const handleEditEnrollment = (enrollment: any) => {
@@ -543,66 +615,153 @@ export default function Children() {
                   Близнак
                 </Label>
               </div>
-              <div>
-                <Label htmlFor="parent">Родител*</Label>
-                <Popover 
-                  open={parentComboboxOpen} 
-                  onOpenChange={(open) => {
-                    setParentComboboxOpen(open);
-                    if (!open) {
-                      setParentSearchTerm("");
-                    }
-                  }}
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={parentComboboxOpen}
-                      className="w-full justify-between"
-                      data-testid="select-parent"
+              
+              {/* Parent Section */}
+              <div className="space-y-4 pt-4 border-t">
+                <h3 className="text-sm font-semibold">Информация за Родител</h3>
+                
+                {!editingChild && (
+                  <Select
+                    value={parentMode}
+                    onValueChange={(value: "existing" | "new") => {
+                      setParentMode(value);
+                      if (value === "new") {
+                        setFormData({ ...formData, parentId: "" });
+                      }
+                    }}
+                  >
+                    <SelectTrigger data-testid="select-parent-mode">
+                      <SelectValue placeholder="Избери опция..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="existing">Избери съществуващ родител</SelectItem>
+                      <SelectItem value="new">Създай нов родител</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+
+                {parentMode === "existing" ? (
+                  <div>
+                    <Label htmlFor="parent">Родител*</Label>
+                    <Popover 
+                      open={parentComboboxOpen} 
+                      onOpenChange={(open) => {
+                        setParentComboboxOpen(open);
+                        if (!open) {
+                          setParentSearchTerm("");
+                        }
+                      }}
                     >
-                      {formData.parentId
-                        ? parents.find((parent) => parent.id === formData.parentId)?.name
-                        : "Изберете родител..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-full p-0" align="start">
-                    <Command shouldFilter={false}>
-                      <CommandInput 
-                        placeholder="Търсене на родител..." 
-                        value={parentSearchTerm}
-                        onValueChange={setParentSearchTerm}
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={parentComboboxOpen}
+                          className="w-full justify-between"
+                          data-testid="select-parent"
+                        >
+                          {formData.parentId
+                            ? parents.find((parent) => parent.id === formData.parentId)?.name
+                            : "Изберете родител..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0" align="start">
+                        <Command shouldFilter={false}>
+                          <CommandInput 
+                            placeholder="Търсене на родител..." 
+                            value={parentSearchTerm}
+                            onValueChange={setParentSearchTerm}
+                          />
+                          <CommandList>
+                            <CommandEmpty>Не е намерен родител.</CommandEmpty>
+                            <CommandGroup>
+                              {filteredParents.map((parent) => (
+                                <CommandItem
+                                  key={parent.id}
+                                  value={parent.name}
+                                  onSelect={() => {
+                                    setFormData({ ...formData, parentId: parent.id });
+                                    setParentComboboxOpen(false);
+                                    setParentSearchTerm("");
+                                  }}
+                                  data-testid={`option-parent-${parent.id}`}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      formData.parentId === parent.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {parent.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                ) : (
+                  <div className="space-y-4 bg-muted/50 p-4 rounded-lg">
+                    <div>
+                      <Label htmlFor="parentName">Име на Родител*</Label>
+                      <Input
+                        id="parentName"
+                        value={newParentData.name}
+                        onChange={(e) => setNewParentData({ ...newParentData, name: e.target.value })}
+                        required={parentMode === "new"}
+                        data-testid="input-parent-name"
                       />
-                      <CommandList>
-                        <CommandEmpty>Не е намерен родител.</CommandEmpty>
-                        <CommandGroup>
-                          {filteredParents.map((parent) => (
-                            <CommandItem
-                              key={parent.id}
-                              value={parent.name}
-                              onSelect={() => {
-                                setFormData({ ...formData, parentId: parent.id });
-                                setParentComboboxOpen(false);
-                                setParentSearchTerm("");
-                              }}
-                              data-testid={`option-parent-${parent.id}`}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  formData.parentId === parent.id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              {parent.name}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                    </div>
+                    <div>
+                      <Label htmlFor="parentPhone">Телефон*</Label>
+                      <Input
+                        id="parentPhone"
+                        value={newParentData.phone}
+                        onChange={(e) => setNewParentData({ ...newParentData, phone: e.target.value })}
+                        required={parentMode === "new"}
+                        data-testid="input-parent-phone"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="parentEmail">Имейл</Label>
+                      <Input
+                        id="parentEmail"
+                        type="email"
+                        value={newParentData.email}
+                        onChange={(e) => setNewParentData({ ...newParentData, email: e.target.value })}
+                        data-testid="input-parent-email"
+                      />
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="personalDataConsent"
+                        checked={newParentData.personalDataConsent}
+                        onCheckedChange={(checked) =>
+                          setNewParentData({ ...newParentData, personalDataConsent: checked as boolean })
+                        }
+                        data-testid="checkbox-personal-consent"
+                      />
+                      <Label htmlFor="personalDataConsent" className="text-sm">
+                        Съгласие за лични данни
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="photographyConsent"
+                        checked={newParentData.photographyConsent}
+                        onCheckedChange={(checked) =>
+                          setNewParentData({ ...newParentData, photographyConsent: checked as boolean })
+                        }
+                        data-testid="checkbox-photography-consent"
+                      />
+                      <Label htmlFor="photographyConsent" className="text-sm">
+                        Съгласие за снимки
+                      </Label>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
             <DialogFooter className="mt-6">
