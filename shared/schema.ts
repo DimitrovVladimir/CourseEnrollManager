@@ -155,6 +155,17 @@ export const deletionRequests = pgTable("deletion_requests", {
   resolvedBy: text("resolved_by"),
 });
 
+export const taskCompletionRequests = pgTable("task_completion_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
+  teacherId: varchar("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  status: text("status").notNull().default("pending").$type<"pending" | "approved" | "rejected">(),
+  requestedAt: timestamp("requested_at").notNull().defaultNow(),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedBy: text("resolved_by"),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -270,3 +281,13 @@ export const insertDeletionRequestSchema = createInsertSchema(deletionRequests).
 
 export type DeletionRequest = typeof deletionRequests.$inferSelect;
 export type InsertDeletionRequest = z.infer<typeof insertDeletionRequestSchema>;
+
+export const insertTaskCompletionRequestSchema = createInsertSchema(taskCompletionRequests).omit({
+  id: true,
+  requestedAt: true,
+  resolvedAt: true,
+  resolvedBy: true,
+});
+
+export type TaskCompletionRequest = typeof taskCompletionRequests.$inferSelect;
+export type InsertTaskCompletionRequest = z.infer<typeof insertTaskCompletionRequestSchema>;
