@@ -19,6 +19,7 @@ import Schedule from "@/pages/schedule";
 import Tasks from "@/pages/tasks";
 import Certificates from "@/pages/certificates";
 import DeletionRequests from "@/pages/deletion-requests";
+import CompletionRequests from "@/pages/completion-requests";
 import Info from "@/pages/info";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
@@ -51,6 +52,7 @@ function Router() {
       <Route path="/payments" component={Payments} />
       <Route path="/certificates" component={Certificates} />
       <Route path="/deletion-requests" component={DeletionRequests} />
+      <Route path="/completion-requests" component={CompletionRequests} />
       <Route path="/reports" component={Reports} />
       <Route path="/users" component={Users} />
       <Route component={NotFound} />
