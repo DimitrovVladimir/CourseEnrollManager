@@ -371,12 +371,16 @@ export default function Tasks() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-tasks-title">Задачи</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Управление на задачи за преподаватели</p>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">
+            {user?.role === 'admin' ? 'Управление на задачи за преподаватели' : 'Вашите задачи'}
+          </p>
         </div>
-        <Button onClick={() => handleOpenDialog()} data-testid="button-add-task">
-          <Plus className="h-4 w-4 mr-2" />
-          Нова задача
-        </Button>
+        {user?.role === 'admin' && (
+          <Button onClick={() => handleOpenDialog()} data-testid="button-add-task">
+            <Plus className="h-4 w-4 mr-2" />
+            Нова задача
+          </Button>
+        )}
       </div>
 
       <div className="flex gap-1.5 sm:gap-2 flex-wrap">
@@ -468,17 +472,32 @@ export default function Tasks() {
                           </p>
                         )}
                       </div>
-                      <div className="flex gap-1.5 sm:gap-2 shrink-0">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="text-xs h-8"
-                          onClick={() => handleOpenDialog(task)}
-                          data-testid={`button-edit-${task.id}`}
-                        >
-                          <span className="hidden sm:inline">Редактирай</span>
-                          <span className="sm:hidden">Ред.</span>
-                        </Button>
+                      <div className="flex gap-1.5 sm:gap-2 shrink-0 flex-wrap">
+                        {user?.role === 'teacher' && task.status === 'in_progress' && (
+                          <Button
+                            variant="default"
+                            size="sm"
+                            className="text-xs h-8"
+                            onClick={() => setTaskToComplete(task)}
+                            data-testid={`button-complete-request-${task.id}`}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                            <span className="hidden sm:inline">Заяви завършване</span>
+                            <span className="sm:hidden">Завърши</span>
+                          </Button>
+                        )}
+                        {user?.role === 'admin' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-xs h-8"
+                            onClick={() => handleOpenDialog(task)}
+                            data-testid={`button-edit-${task.id}`}
+                          >
+                            <span className="hidden sm:inline">Редактирай</span>
+                            <span className="sm:hidden">Ред.</span>
+                          </Button>
+                        )}
                         <Button
                           variant="outline"
                           size="icon"
