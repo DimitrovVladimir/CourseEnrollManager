@@ -273,7 +273,7 @@ export default function Timetable() {
 
               return (
                 <div key={timeSlot} className="grid grid-cols-8 gap-2 sm:gap-4">
-                  <div className="font-medium text-xs sm:text-sm px-1 sm:px-2 py-1 flex items-center text-muted-foreground">
+                  <div className="font-medium text-[9px] sm:text-[10px] px-1 sm:px-2 py-1 flex items-center justify-center text-muted-foreground">
                     {timeSlot}
                   </div>
                   {DAYS_OF_WEEK.map(day => {
@@ -284,39 +284,24 @@ export default function Timetable() {
                         {classes.length > 0 ? (
                           <div className="space-y-1 sm:space-y-1.5">
                             {classes.map((classGroup, idx) => (
-                              <div key={idx} className="space-y-0.5">
-                                {/* Top time boundary */}
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[9px] sm:text-[10px] font-semibold whitespace-nowrap">
-                                    {classGroup.startTime}
-                                  </span>
-                                  <div className="flex-1 h-px bg-border"></div>
-                                </div>
-                                
-                                {/* Class card */}
-                                <Card 
-                                  className="hover-elevate active-elevate-2 p-1.5 sm:p-2 cursor-pointer"
-                                  data-testid={`class-${day.value}-${timeSlot}-${idx}`}
-                                  onClick={() => setSelectedClass(classGroup)}
-                                >
-                                  <div className="flex flex-col items-center space-y-0.5">
-                                    <Badge variant="outline" className="text-[10px] sm:text-xs">
-                                      {getDisplayCourseName(classGroup.courseName)}
-                                    </Badge>
-                                    <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
-                                      {classGroup.teachers.join(", ")}
-                                    </div>
+                              <Card 
+                                key={idx}
+                                className="hover-elevate active-elevate-2 p-1.5 sm:p-2 cursor-pointer"
+                                data-testid={`class-${day.value}-${timeSlot}-${idx}`}
+                                onClick={() => setSelectedClass(classGroup)}
+                              >
+                                <div className="flex flex-col items-center space-y-0.5">
+                                  <Badge variant="outline" className="text-[10px] sm:text-xs">
+                                    {getDisplayCourseName(classGroup.courseName)}
+                                  </Badge>
+                                  <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
+                                    {classGroup.teachers.join(", ")}
                                   </div>
-                                </Card>
-                                
-                                {/* Bottom time boundary */}
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[9px] sm:text-[10px] font-semibold text-muted-foreground whitespace-nowrap">
-                                    {classGroup.endTime}
-                                  </span>
-                                  <div className="flex-1 h-px bg-border"></div>
+                                  <div className="text-[8px] sm:text-[9px] text-muted-foreground/70">
+                                    до {classGroup.endTime}
+                                  </div>
                                 </div>
-                              </div>
+                              </Card>
                             ))}
                           </div>
                         ) : (
