@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Trash2, CheckCircle2, Circle, CalendarIcon } from "lucide-react";
+import { Plus, CheckCircle2, Circle, CalendarIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate } from "@/lib/date-utils";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -40,9 +40,6 @@ export default function Tasks() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [filter, setFilter] = useState<'all' | 'pending' | 'in_progress' | 'completed'>('all');
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
-  const [deletionReason, setDeletionReason] = useState("");
-  const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
-  const [completionReason, setCompletionReason] = useState("");
   const [taskToComplete, setTaskToComplete] = useState<Task | null>(null);
   
   const [formData, setFormData] = useState({
@@ -109,47 +106,6 @@ export default function Tasks() {
     },
   });
 
-  const deleteTaskMutation = useMutation({
-    mutationFn: async (id: string) => {
-      return await apiRequest("DELETE", `/api/tasks/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
-      toast({
-        title: "Успех",
-        description: "Задачата е изтрита успешно",
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Грешка",
-        description: error.message || "Грешка при изтриване на задача",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const requestDeletionMutation = useMutation({
-    mutationFn: async (data: { entityType: string; entityId: string; reason: string }) => {
-      return await apiRequest("POST", "/api/deletion-requests", data);
-    },
-    onSuccess: () => {
-      toast({
-        title: "Успех",
-        description: "Заявката за изтриване е изпратена успешно",
-      });
-      setTaskToDelete(null);
-      setDeletionReason("");
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Грешка",
-        description: error.message || "Грешка при създаване на заявка",
-        variant: "destructive",
-      });
-    },
-  });
-
   const requestCompletionMutation = useMutation({
     mutationFn: async (data: { taskId: string; reason: string }) => {
       return await apiRequest("POST", "/api/task-completion-requests", data);
@@ -161,7 +117,6 @@ export default function Tasks() {
         description: "Заявката за завършване е изпратена успешно",
       });
       setTaskToComplete(null);
-      setCompletionReason("");
     },
     onError: (error: any) => {
       toast({
@@ -271,49 +226,11 @@ export default function Tasks() {
     });
   };
 
-  const handleDeleteTask = (taskId: string) => {
-    if (user?.role === "admin") {
-      if (window.confirm("Сигурни ли сте, че искате да изтриете тази задача?")) {
-        deleteTaskMutation.mutate(taskId);
-      }
-    } else {
-      setTaskToDelete(taskId);
-    }
-  };
-
-  const handleRequestDeletion = () => {
-    if (!deletionReason.trim()) {
-      toast({
-        title: "Грешка",
-        description: "Моля, посочете причина за изтриване",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (taskToDelete) {
-      requestDeletionMutation.mutate({
-        entityType: "task",
-        entityId: taskToDelete,
-        reason: deletionReason,
-      });
-    }
-  };
-
   const handleRequestCompletion = () => {
-    if (!completionReason.trim()) {
-      toast({
-        title: "Грешка",
-        description: "Моля, посочете причина за завършване",
-        variant: "destructive",
-      });
-      return;
-    }
-
     if (taskToComplete) {
       requestCompletionMutation.mutate({
         taskId: taskToComplete.id,
-        reason: completionReason,
+        reason: "Приключено",
       });
     }
   };
@@ -482,7 +399,7 @@ export default function Tasks() {
                             data-testid={`button-complete-request-${task.id}`}
                           >
                             <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                            <span className="hidden sm:inline">Заяви завършване</span>
+                            <span className="hidden sm:inline">Завърши задача</span>
                             <span className="sm:hidden">Завърши</span>
                           </Button>
                         )}
@@ -498,15 +415,6 @@ export default function Tasks() {
                             <span className="sm:hidden">Ред.</span>
                           </Button>
                         )}
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => handleDeleteTask(task.id)}
-                          data-testid={`button-delete-${task.id}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-destructive" />
-                        </Button>
                       </div>
                     </div>
                     
@@ -656,78 +564,19 @@ export default function Tasks() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={taskToDelete !== null} onOpenChange={(open) => !open && setTaskToDelete(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle data-testid="dialog-deletion-request-title">Заяви изтриване на задача</DialogTitle>
-            <DialogDescription data-testid="dialog-deletion-request-description">
-              Моля, посочете причина за изтриване. Заявката ще бъде изпратена за одобрение.
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div>
-            <Label htmlFor="deletion-reason">Причина за изтриване*</Label>
-            <Textarea
-              id="deletion-reason"
-              value={deletionReason}
-              onChange={(e) => setDeletionReason(e.target.value)}
-              placeholder="Опишете причината за изтриване"
-              rows={4}
-              data-testid="input-deletion-reason"
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setTaskToDelete(null);
-                setDeletionReason("");
-              }}
-              data-testid="button-cancel-deletion"
-            >
-              Отказ
-            </Button>
-            <Button 
-              onClick={handleRequestDeletion} 
-              data-testid="button-submit-deletion-request"
-              disabled={requestDeletionMutation.isPending}
-              variant="destructive"
-            >
-              {requestDeletionMutation.isPending ? "Изпращане..." : "Изпрати заявка"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={taskToComplete !== null} onOpenChange={(open) => !open && setTaskToComplete(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle data-testid="dialog-completion-request-title">Заяви завършване на задача</DialogTitle>
+            <DialogTitle data-testid="dialog-completion-request-title">Завършване на задача</DialogTitle>
             <DialogDescription data-testid="dialog-completion-request-description">
-              Моля, посочете причина за завършване. Заявката ще бъде изпратена за одобрение от администратор.
+              Сигурни ли сте, че сте приключили задачата?
             </DialogDescription>
           </DialogHeader>
-          
-          <div>
-            <Label htmlFor="completion-reason">Причина за завършване*</Label>
-            <Textarea
-              id="completion-reason"
-              value={completionReason}
-              onChange={(e) => setCompletionReason(e.target.value)}
-              placeholder="Опишете как сте изпълнили задачата"
-              rows={4}
-              data-testid="input-completion-reason"
-            />
-          </div>
 
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => {
-                setTaskToComplete(null);
-                setCompletionReason("");
-              }}
+              onClick={() => setTaskToComplete(null)}
               data-testid="button-cancel-completion"
             >
               Отказ
@@ -737,7 +586,7 @@ export default function Tasks() {
               data-testid="button-submit-completion-request"
               disabled={requestCompletionMutation.isPending}
             >
-              {requestCompletionMutation.isPending ? "Изпращане..." : "Изпрати заявка"}
+              {requestCompletionMutation.isPending ? "Завършване..." : "Да, завърши"}
             </Button>
           </DialogFooter>
         </DialogContent>
