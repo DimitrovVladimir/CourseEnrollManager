@@ -59,6 +59,14 @@ Preferred communication style: Simple, everyday language.
 - **Completion Request System**: Teachers cannot directly mark tasks as completed. When a teacher attempts to complete an in_progress task, a dialog opens to submit a completion request with a reason. Admins review and approve/reject these requests via the `/completion-requests` page. Upon approval, the task is automatically marked as completed.
 - **Authorization**: Backend implements case-insensitive teacher name matching to ensure proper authorization for task updates.
 
+### Schedule Management
+- **Group Display**: Schedules are displayed grouped by day, time, teacher, and course with all children in each class shown together.
+- **Editing Capabilities**: 
+  - **Remove Individual Children**: Each child badge in a schedule group has a hover-activated delete (X) button for precise removal.
+  - **Delete Entire Group**: Option to delete all children from a schedule group at once using the trash icon.
+- **Admin Actions**: Direct deletion with confirmation for both individual children and entire groups.
+- **Teacher Actions**: Must submit deletion requests (with reason) which admins review on the `/deletion-requests` page.
+
 ### Deletion Request System
 - **Purpose**: Teachers request deletion of tasks and schedules, which admins then review and approve/reject.
 - **Workflow**: Teachers submit requests with a reason; requests are highlighted as pending. Admins use a dedicated page to approve (leading to entity deletion) or reject requests.

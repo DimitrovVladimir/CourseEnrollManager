@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Plus, Calendar, Clock, Trash2 } from "lucide-react";
+import { Plus, Calendar, Clock, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,6 +77,7 @@ export default function Schedule() {
   const [courseSearchTerm, setCourseSearchTerm] = useState("");
   const [deletionReason, setDeletionReason] = useState("");
   const [groupToDelete, setGroupToDelete] = useState<any>(null);
+  const [childToDelete, setChildToDelete] = useState<{ scheduleId: string; childName: string } | null>(null);
   const [formData, setFormData] = useState({
     childId: "",
     teacherId: "",
@@ -178,6 +179,27 @@ export default function Schedule() {
     },
   });
 
+  const deleteChildFromScheduleMutation = useMutation({
+    mutationFn: async (scheduleId: string) => {
+      return apiRequest("DELETE", `/api/schedules/${scheduleId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/schedules"] });
+      toast({
+        title: "Успех",
+        description: "Детето беше премахнато от графика",
+      });
+      setChildToDelete(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Неуспешно премахване от график",
+        variant: "destructive",
+      });
+    },
+  });
+
   const requestDeletionMutation = useMutation({
     mutationFn: async (data: { entityType: string; entityId: string; reason: string }) => {
       return await apiRequest("POST", "/api/deletion-requests", data);
@@ -206,6 +228,49 @@ export default function Schedule() {
       }
     } else {
       setGroupToDelete(group);
+    }
+  };
+
+  const handleDeleteChild = (scheduleId: string, childName: string) => {
+    if (user?.role === "admin") {
+      if (window.confirm(`Сигурни ли сте, че искате да премахнете ${childName} от графика?`)) {
+        deleteChildFromScheduleMutation.mutate(scheduleId);
+      }
+    } else {
+      setChildToDelete({ scheduleId, childName });
+    }
+  };
+
+  const handleRequestChildDeletion = async () => {
+    if (!deletionReason.trim()) {
+      toast({
+        title: "Грешка",
+        description: "Моля, посочете причина за премахване",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (childToDelete) {
+      try {
+        await apiRequest("POST", "/api/deletion-requests", {
+          entityType: "schedule",
+          entityId: childToDelete.scheduleId,
+          reason: `Премахване на ${childToDelete.childName}: ${deletionReason}`,
+        });
+        toast({
+          title: "Успех",
+          description: "Заявката за премахване е изпратена успешно",
+        });
+        setChildToDelete(null);
+        setDeletionReason("");
+      } catch (error: any) {
+        toast({
+          title: "Грешка",
+          description: error.message || "Грешка при създаване на заявка",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -395,11 +460,27 @@ export default function Schedule() {
                           </TableCell>
                           <TableCell className="min-w-[200px]">
                             <div className="flex flex-wrap gap-1">
-                              {classGroup.children.map((child: any, index: number) => (
-                                <Badge key={child.id} variant="secondary" className="text-xs">
-                                  {index + 1}. {child.name}
-                                </Badge>
-                              ))}
+                              {classGroup.children.map((child: any, index: number) => {
+                                const scheduleId = classGroup.scheduleIds[index];
+                                return (
+                                  <div key={child.id} className="group inline-flex items-center">
+                                    <Badge variant="secondary" className="text-xs flex items-center gap-1">
+                                      <span>{index + 1}. {child.name}</span>
+                                      <button
+                                        type="button"
+                                        className="ml-1 hover:bg-destructive/20 rounded-sm p-0.5 transition-colors"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleDeleteChild(scheduleId, child.name);
+                                        }}
+                                        data-testid={`button-remove-child-${child.id}-from-schedule`}
+                                      >
+                                        <X className="h-3 w-3 text-destructive" />
+                                      </button>
+                                    </Badge>
+                                  </div>
+                                );
+                              })}
                             </div>
                             <div className="md:hidden mt-2 space-y-1">
                               <div className="text-xs text-muted-foreground">{classGroup.teacherName}</div>
@@ -716,7 +797,12 @@ export default function Schedule() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={groupToDelete !== null} onOpenChange={(open) => !open && setGroupToDelete(null)}>
+      <Dialog open={groupToDelete !== null} onOpenChange={(open) => {
+        if (!open) {
+          setGroupToDelete(null);
+          setDeletionReason("");
+        }
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle data-testid="dialog-deletion-request-title">Заяви изтриване на група</DialogTitle>
@@ -755,6 +841,54 @@ export default function Schedule() {
               variant="destructive"
             >
               {requestDeletionMutation.isPending ? "Изпращане..." : "Изпрати заявка"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={childToDelete !== null} onOpenChange={(open) => {
+        if (!open) {
+          setChildToDelete(null);
+          setDeletionReason("");
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle data-testid="dialog-child-deletion-request-title">Заяви премахване на дете</DialogTitle>
+            <DialogDescription data-testid="dialog-child-deletion-request-description">
+              Моля, посочете причина за премахване на {childToDelete?.childName} от графика.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div>
+            <Label htmlFor="child-deletion-reason">Причина за премахване*</Label>
+            <Textarea
+              id="child-deletion-reason"
+              value={deletionReason}
+              onChange={(e) => setDeletionReason(e.target.value)}
+              placeholder="Опишете причината за премахване"
+              rows={4}
+              data-testid="input-child-deletion-reason"
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setChildToDelete(null);
+                setDeletionReason("");
+              }}
+              data-testid="button-cancel-child-deletion"
+            >
+              Отказ
+            </Button>
+            <Button 
+              onClick={handleRequestChildDeletion} 
+              data-testid="button-submit-child-deletion-request"
+              variant="destructive"
+            >
+              Изпрати заявка
             </Button>
           </DialogFooter>
         </DialogContent>
