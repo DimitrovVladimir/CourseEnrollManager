@@ -451,11 +451,18 @@ export default function Schedule() {
                       .map((classGroup) => (
                         <TableRow key={classGroup.id} data-testid={`row-schedule-${classGroup.id}`}>
                           <TableCell className="font-medium min-w-[120px]">
-                            <div className="flex items-center gap-1 sm:gap-2">
-                              <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
-                              <span className="text-xs sm:text-sm whitespace-nowrap">
-                                {classGroup.startTime} - {classGroup.endTime}
-                              </span>
+                            <div className="flex flex-col gap-1">
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-3 w-3 text-muted-foreground" />
+                                <span className="text-xs sm:text-sm font-semibold">
+                                  {classGroup.startTime}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1 pl-4">
+                                <span className="text-xs sm:text-sm text-muted-foreground">
+                                  {classGroup.endTime}
+                                </span>
+                              </div>
                             </div>
                           </TableCell>
                           <TableCell className="min-w-[200px]">
