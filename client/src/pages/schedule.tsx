@@ -65,6 +65,15 @@ const DAYS_OF_WEEK = [
   { value: 7, label: "Неделя" },
 ];
 
+// Helper function to display course names: S, M, A, R, T, Y -> "МА" (Mental Arithmetic)
+function getDisplayCourseName(courseName: string): string {
+  const mentalArithmeticLevels = ["S", "M", "A", "R", "T", "Y"];
+  if (mentalArithmeticLevels.includes(courseName)) {
+    return "МА";
+  }
+  return courseName;
+}
+
 export default function Schedule() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -484,12 +493,12 @@ export default function Schedule() {
                             </div>
                             <div className="md:hidden mt-2 space-y-1">
                               <div className="text-xs text-muted-foreground">{classGroup.teacherName}</div>
-                              <Badge variant="outline" className="text-xs">{classGroup.courseName}</Badge>
+                              <Badge variant="outline" className="text-xs">{getDisplayCourseName(classGroup.courseName)}</Badge>
                             </div>
                           </TableCell>
                           <TableCell className="hidden md:table-cell text-sm">{classGroup.teacherName}</TableCell>
                           <TableCell className="hidden lg:table-cell">
-                            <Badge variant="outline" className="text-xs sm:text-sm">{classGroup.courseName}</Badge>
+                            <Badge variant="outline" className="text-xs sm:text-sm">{getDisplayCourseName(classGroup.courseName)}</Badge>
                           </TableCell>
                           <TableCell className="text-right">
                             <Button
