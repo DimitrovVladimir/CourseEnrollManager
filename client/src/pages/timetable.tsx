@@ -271,16 +271,17 @@ export default function Timetable() {
               
               if (!hasClasses) return null;
 
-              // Get all unique end times in this row to display full range
+              // Get all unique time ranges in this row
               const allClasses = DAYS_OF_WEEK.map(day => weeklyGrid[day.value][timeSlot] || []).flat();
-              const uniqueEndTimes = Array.from(new Set(allClasses.map(c => c.endTime)));
-              const maxEndTime = uniqueEndTimes.sort().reverse()[0] || timeSlot;
-              const timeRange = `${timeSlot}-${maxEndTime}`;
+              const uniqueRanges = Array.from(
+                new Set(allClasses.map(c => `${c.startTime}-${c.endTime}`))
+              ).sort();
+              const timeDisplay = uniqueRanges.join(', ');
 
               return (
                 <div key={timeSlot} className="grid grid-cols-8 gap-2 sm:gap-4">
                   <div className="font-medium text-[9px] sm:text-[10px] px-1 sm:px-2 py-1 flex items-center justify-center text-muted-foreground">
-                    {timeRange}
+                    {timeDisplay}
                   </div>
                   {DAYS_OF_WEEK.map(day => {
                     const classes = weeklyGrid[day.value][timeSlot] || [];
