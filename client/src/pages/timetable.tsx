@@ -49,11 +49,9 @@ interface ScheduleItem {
 interface ClassGroup {
   startTime: string;
   endTime: string;
-  teacherId: string;
-  teacherName: string;
-  courseId: string;
   courseName: string;
   children: { id: string; name: string }[];
+  teachers: string[]; // Multiple teachers can teach the same course at same time
 }
 
 export default function Timetable() {
@@ -90,35 +88,42 @@ export default function Timetable() {
     });
   });
 
-  // Fill the grid with grouped classes
+  // Fill the grid with grouped classes (by display course name and time)
   filteredSchedules.forEach(schedule => {
     const timeSlot = schedule.startTime;
     if (weeklyGrid[schedule.dayOfWeek] && weeklyGrid[schedule.dayOfWeek][timeSlot]) {
-      // Find or create group
+      // Get display name for grouping (S, M, A, R, T, Y all become "МА")
+      const displayName = getDisplayCourseName(schedule.courseName);
+      
+      // Find or create group - group by DISPLAY name and time
       const existingGroup = weeklyGrid[schedule.dayOfWeek][timeSlot].find(
-        g => g.teacherId === schedule.teacherId && 
-             g.courseId === schedule.courseId &&
+        g => getDisplayCourseName(g.courseName) === displayName &&
              g.startTime === schedule.startTime &&
              g.endTime === schedule.endTime
       );
       
       if (existingGroup) {
-        existingGroup.children.push({
-          id: schedule.childId,
-          name: schedule.childName,
-        });
+        // Add child if not already in the group
+        if (!existingGroup.children.find(c => c.id === schedule.childId)) {
+          existingGroup.children.push({
+            id: schedule.childId,
+            name: schedule.childName,
+          });
+        }
+        // Add teacher if not already in the list
+        if (!existingGroup.teachers.includes(schedule.teacherName)) {
+          existingGroup.teachers.push(schedule.teacherName);
+        }
       } else {
         weeklyGrid[schedule.dayOfWeek][timeSlot].push({
           startTime: schedule.startTime,
           endTime: schedule.endTime,
-          teacherId: schedule.teacherId,
-          teacherName: schedule.teacherName,
-          courseId: schedule.courseId,
-          courseName: schedule.courseName,
+          courseName: schedule.courseName, // Keep original for reference
           children: [{
             id: schedule.childId,
             name: schedule.childName,
           }],
+          teachers: [schedule.teacherName],
         });
       }
     }
@@ -229,7 +234,7 @@ export default function Timetable() {
                               {getDisplayCourseName(classGroup.courseName)}
                             </Badge>
                             <div className="text-sm text-muted-foreground">
-                              {classGroup.teacherName}
+                              {classGroup.teachers.join(", ")}
                             </div>
                           </div>
                         </CardContent>
@@ -299,7 +304,7 @@ export default function Timetable() {
                                       {getDisplayCourseName(classGroup.courseName)}
                                     </Badge>
                                     <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
-                                      {classGroup.teacherName}
+                                      {classGroup.teachers.join(", ")}
                                     </div>
                                   </div>
                                 </Card>
@@ -343,7 +348,7 @@ export default function Timetable() {
                     {selectedClass.startTime} - {selectedClass.endTime}
                   </span>
                 </div>
-                <div className="text-sm font-medium">{selectedClass.teacherName}</div>
+                <div className="text-sm font-medium">{selectedClass.teachers.join(", ")}</div>
               </div>
               <div className="space-y-2 max-h-[50vh] overflow-y-auto">
                 {selectedClass.children.map((child, idx) => (
