@@ -44,7 +44,11 @@ export function UserMenu() {
       await apiRequest("POST", "/api/auth/logout", {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      // Clear auth data immediately to unmount protected pages
+      queryClient.setQueryData(["/api/auth/me"], null);
+      // Clear all cached queries to prevent stale data
+      queryClient.clear();
+      // Navigate to home which will show login
       setLocation("/");
     },
   });
