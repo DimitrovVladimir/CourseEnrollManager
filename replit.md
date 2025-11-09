@@ -61,6 +61,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Schedule Management
 - **Group Display**: Schedules are displayed grouped by day, time, teacher, and course with all children in each class shown together.
+- **Course Name Display**: Mental Arithmetic courses (S, M, A, R, T, Y levels) are displayed as "МА" for simplified visualization. Other courses show their original names.
 - **Editing Capabilities**: 
   - **Remove Individual Children**: Each child badge in a schedule group has an inline X button for precise removal of single children from groups.
   - **Delete Entire Group**: Option to delete all children from a schedule group at once using the trash icon.
