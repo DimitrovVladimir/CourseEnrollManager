@@ -279,17 +279,22 @@ export default function Timetable() {
                         {classes.length > 0 ? (
                           <div className="space-y-1 sm:space-y-1.5">
                             {classes.map((classGroup, idx) => (
-                              <Card 
-                                key={idx} 
-                                className="hover-elevate active-elevate-2 p-1.5 sm:p-2 cursor-pointer"
-                                data-testid={`class-${day.value}-${timeSlot}-${idx}`}
-                                onClick={() => setSelectedClass(classGroup)}
-                              >
-                                <div className="flex flex-col h-full justify-between space-y-1">
-                                  <div className="text-[9px] sm:text-[10px] font-semibold">
+                              <div key={idx} className="space-y-0.5">
+                                {/* Top time boundary */}
+                                <div className="flex items-center gap-1">
+                                  <span className="text-[9px] sm:text-[10px] font-semibold whitespace-nowrap">
                                     {classGroup.startTime}
-                                  </div>
-                                  <div className="flex-1 flex flex-col items-center justify-center space-y-0.5">
+                                  </span>
+                                  <div className="flex-1 h-px bg-border"></div>
+                                </div>
+                                
+                                {/* Class card */}
+                                <Card 
+                                  className="hover-elevate active-elevate-2 p-1.5 sm:p-2 cursor-pointer"
+                                  data-testid={`class-${day.value}-${timeSlot}-${idx}`}
+                                  onClick={() => setSelectedClass(classGroup)}
+                                >
+                                  <div className="flex flex-col items-center space-y-0.5">
                                     <Badge variant="outline" className="text-[10px] sm:text-xs">
                                       {getDisplayCourseName(classGroup.courseName)}
                                     </Badge>
@@ -297,11 +302,16 @@ export default function Timetable() {
                                       {classGroup.teacherName}
                                     </div>
                                   </div>
-                                  <div className="text-[9px] sm:text-[10px] font-semibold text-muted-foreground">
+                                </Card>
+                                
+                                {/* Bottom time boundary */}
+                                <div className="flex items-center gap-1">
+                                  <span className="text-[9px] sm:text-[10px] font-semibold text-muted-foreground whitespace-nowrap">
                                     {classGroup.endTime}
-                                  </div>
+                                  </span>
+                                  <div className="flex-1 h-px bg-border"></div>
                                 </div>
-                              </Card>
+                              </div>
                             ))}
                           </div>
                         ) : (
