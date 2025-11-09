@@ -1,0 +1,6 @@
+id,task_id,teacher_id,reason,status,requested_at,resolved_at,resolved_by
+01764b1b-f07b-4f24-ab66-d20c90b679e6,bff626cc-65ac-4c49-b16a-1be6d4bf3294,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Приключено,pending,2025-11-09 08:32:27.67758,,
+7c878b97-da1c-4f3f-b616-ba7628426f89,bff626cc-65ac-4c49-b16a-1be6d4bf3294,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Приключено,pending,2025-11-09 08:37:36.350148,,
+84cf90ad-3a34-43c4-b66a-d29a55b64df3,97811eda-003e-49e1-bf4c-970e169ce026,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Приключено,pending,2025-11-09 08:37:44.193378,,
+9e3ac261-2a82-497f-9a36-4e492f2a42f3,e94d2936-b42f-4891-8dd1-f64cbe9f1df0,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Task completed successfully,approved,2025-11-08 23:19:20.917356,2025-11-08 23:20:20.241,admin
+b1f96369-27b3-4eb7-921c-82302ddaecbc,bff626cc-65ac-4c49-b16a-1be6d4bf3294,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Задачата е завършена успешно,approved,2025-11-09 06:54:37.916533,2025-11-09 08:38:02.6,admin

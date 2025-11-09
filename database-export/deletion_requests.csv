@@ -1,0 +1,4 @@
+id,entity_type,entity_id,requested_by,reason,status,requested_at,resolved_at,resolved_by
+04b30d21-521e-46cc-a215-9672c130358b,task,baf1b9ed-645c-4cf5-89df-f5ae32baba44,ивка,Teacher 1 deletion request,approved,2025-11-08 13:23:46.843809,2025-11-08 22:28:40.454,admin
+59feaf8e-8b7a-45e5-a7e9-83aaddf6ed39,task,ba9d4faf-6d73-437d-84f4-3c37f80c261e,нина,Teacher 2 deletion request,approved,2025-11-08 13:24:48.494395,2025-11-09 08:38:07.121,admin
+ccabe7cf-eb97-4823-99c1-17012ff1c865,task,c50d61fb-1486-4d60-b914-9d18bb946455,ивка,Task is no longer needed for testing purposes,approved,2025-11-08 13:13:20.071632,2025-11-08 13:15:43.833,admin

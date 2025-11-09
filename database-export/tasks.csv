@@ -1,0 +1,9 @@
+id,teacher_id,title,description,priority,status,deadline,created_at
+bff626cc-65ac-4c49-b16a-1be6d4bf3294,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Test Task for Deletion,Task to test deletion request workflow,medium,completed,2025-11-09 00:00:00,2025-11-08 12:58:54.738812
+97811eda-003e-49e1-bf4c-970e169ce026,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Test Deletion Request,Task to test teacher deletion workflow,medium,in_progress,2025-11-09 00:00:00,2025-11-08 13:04:33.322102
+6d276710-a1ce-401e-beed-1eab48ef3ff0,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Test Task for Completion msqO,Test task to verify completion request workflow,high,in_progress,2025-11-09 00:00:00,2025-11-08 22:53:51.562986
+02c88854-e003-4ce5-9740-6c90f324fb8f,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Test Completion Workflow oOmK,Verify completion request approval,high,pending,2025-11-09 00:00:00,2025-11-08 23:09:24.714314
+24710700-45a7-46a4-ac7e-58ba4627081e,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Test Completion Nodv,Test task,medium,pending,2025-11-09 00:00:00,2025-11-08 23:14:10.197818
+e94d2936-b42f-4891-8dd1-f64cbe9f1df0,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Completion Test UsuN,Testing completion workflow,medium,completed,2025-11-09 00:00:00,2025-11-08 23:18:07.871985
+13cdff0e-5f7a-41cd-a289-f66744fa1c29,a9aa322c-00fc-4760-8736-9e1fc5e3ba57,ss,ss,low,pending,2025-11-20 22:00:00,2025-11-09 06:37:53.250065
+6d93d7d1-c9f9-4915-90d1-f486a161f1df,be9de6c7-5afa-4d28-9715-ab0e95a47fb3,Automated Test Task,This task was created by an automated test to verify admin creation flow.,medium,pending,2025-11-09 00:00:00,2025-11-09 06:52:35.136952
