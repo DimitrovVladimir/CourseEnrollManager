@@ -62,10 +62,11 @@ Preferred communication style: Simple, everyday language.
 ### Schedule Management
 - **Group Display**: Schedules are displayed grouped by day, time, teacher, and course with all children in each class shown together.
 - **Editing Capabilities**: 
-  - **Remove Individual Children**: Each child badge in a schedule group has a hover-activated delete (X) button for precise removal.
+  - **Remove Individual Children**: Each child badge in a schedule group has an inline X button for precise removal of single children from groups.
   - **Delete Entire Group**: Option to delete all children from a schedule group at once using the trash icon.
 - **Admin Actions**: Direct deletion with confirmation for both individual children and entire groups.
 - **Teacher Actions**: Must submit deletion requests (with reason) which admins review on the `/deletion-requests` page.
+- **UI Design**: X button is always visible inline within each child badge, providing clear visual affordance for removal actions.
 
 ### Deletion Request System
 - **Purpose**: Teachers request deletion of tasks and schedules, which admins then review and approve/reject.
