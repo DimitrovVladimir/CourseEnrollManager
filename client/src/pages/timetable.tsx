@@ -252,17 +252,17 @@ export default function Timetable() {
       <div className="hidden md:block overflow-x-auto -mx-4 sm:mx-0">
         <div className="min-w-[800px] px-4 sm:px-0">
           {/* Header row with days - sticky */}
-          <div className="grid grid-cols-8 gap-2 sm:gap-4 mb-3 sticky top-0 bg-background z-10 pb-2">
-            <div className="font-semibold text-xs sm:text-sm text-muted-foreground px-1 sm:px-2 py-1">Час</div>
+          <div className="grid grid-cols-8 gap-0 mb-0 sticky top-0 bg-background z-10">
+            <div className="font-semibold text-xs sm:text-sm text-muted-foreground px-2 py-2 border-r border-b border-border/30">Час</div>
             {DAYS_OF_WEEK.map(day => (
-              <div key={day.value} className="font-semibold text-xs sm:text-sm text-center px-1 sm:px-2 py-1 bg-muted rounded">
+              <div key={day.value} className="font-semibold text-xs sm:text-sm text-center px-2 py-2 border-r border-b border-border/30 last:border-r-0">
                 {day.label}
               </div>
             ))}
           </div>
 
           {/* Time slots */}
-          <div className="space-y-2 sm:space-y-4">
+          <div className="space-y-0">
             {TIME_SLOTS.map(timeSlot => {
               // Check if this time slot has any classes
               const hasClasses = DAYS_OF_WEEK.some(day => 
@@ -279,17 +279,17 @@ export default function Timetable() {
               const timeDisplay = uniqueRanges.join(', ');
 
               return (
-                <div key={timeSlot} className="grid grid-cols-8 gap-2 sm:gap-4">
-                  <div className="font-medium text-[9px] sm:text-[10px] px-1 sm:px-2 py-1 flex items-center justify-center text-muted-foreground">
+                <div key={timeSlot} className="grid grid-cols-8 gap-0">
+                  <div className="font-medium text-[9px] sm:text-[10px] px-2 py-3 flex items-center justify-center text-muted-foreground/60 border-r border-b border-border/30 bg-muted/10">
                     {timeDisplay}
                   </div>
                   {DAYS_OF_WEEK.map(day => {
                     const classes = weeklyGrid[day.value][timeSlot] || [];
                     
                     return (
-                      <div key={day.value} className="min-h-[50px] sm:min-h-[60px]">
+                      <div key={day.value} className="min-h-[80px] sm:min-h-[100px] p-2 border-r border-b border-border/30 last:border-r-0">
                         {classes.length > 0 ? (
-                          <div className="space-y-1 sm:space-y-1.5">
+                          <div className="space-y-1.5">
                             {classes.map((classGroup, idx) => (
                               <Card 
                                 key={idx}
@@ -308,11 +308,7 @@ export default function Timetable() {
                               </Card>
                             ))}
                           </div>
-                        ) : (
-                          <div className="h-full flex items-center justify-center text-muted-foreground/20 text-xs">
-                            -
-                          </div>
-                        )}
+                        ) : null}
                       </div>
                     );
                   })}
