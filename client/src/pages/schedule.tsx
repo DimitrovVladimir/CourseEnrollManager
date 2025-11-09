@@ -387,8 +387,8 @@ export default function Schedule() {
         </div>
         <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-schedule" className="w-fit">
           <Plus className="mr-2 h-4 w-4" />
-          <span className="hidden sm:inline">Добави в График</span>
-          <span className="sm:hidden">Добави</span>
+          <span className="hidden sm:inline">Запиши курс</span>
+          <span className="sm:hidden">Запиши</span>
         </Button>
       </div>
 
@@ -522,7 +522,7 @@ export default function Schedule() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Добави в График</DialogTitle>
+            <DialogTitle>Запиши курс</DialogTitle>
             <DialogDescription>
               Добавете нов запис в седмичния график
             </DialogDescription>
@@ -797,7 +797,7 @@ export default function Schedule() {
                 Отказ
               </Button>
               <Button type="submit" data-testid="button-save-schedule">
-                Запази
+                Запиши курс
               </Button>
             </DialogFooter>
           </form>

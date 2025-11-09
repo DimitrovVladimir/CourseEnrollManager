@@ -39,7 +39,7 @@ const adminMenuItems = [
     icon: FileText,
   },
   {
-    title: "Добави в График",
+    title: "Запиши курс",
     url: "/schedule",
     icon: Plus,
   },
@@ -92,7 +92,7 @@ const teacherMenuItems = [
     icon: FileText,
   },
   {
-    title: "Добави в График",
+    title: "Запиши курс",
     url: "/schedule",
     icon: Plus,
   },
