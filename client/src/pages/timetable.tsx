@@ -285,12 +285,20 @@ export default function Timetable() {
                                 data-testid={`class-${day.value}-${timeSlot}-${idx}`}
                                 onClick={() => setSelectedClass(classGroup)}
                               >
-                                <div className="space-y-0.5 sm:space-y-1">
-                                  <Badge variant="outline" className="text-[10px] sm:text-xs">
-                                    {getDisplayCourseName(classGroup.courseName)}
-                                  </Badge>
-                                  <div className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
-                                    {classGroup.teacherName}
+                                <div className="flex flex-col h-full justify-between space-y-1">
+                                  <div className="text-[9px] sm:text-[10px] font-semibold">
+                                    {classGroup.startTime}
+                                  </div>
+                                  <div className="flex-1 flex flex-col items-center justify-center space-y-0.5">
+                                    <Badge variant="outline" className="text-[10px] sm:text-xs">
+                                      {getDisplayCourseName(classGroup.courseName)}
+                                    </Badge>
+                                    <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
+                                      {classGroup.teacherName}
+                                    </div>
+                                  </div>
+                                  <div className="text-[9px] sm:text-[10px] font-semibold text-muted-foreground">
+                                    {classGroup.endTime}
                                   </div>
                                 </div>
                               </Card>
