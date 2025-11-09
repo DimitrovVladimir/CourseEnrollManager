@@ -38,33 +38,23 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        console.log('[AUTH DEBUG] Login attempt:', { username, passwordLength: password.length });
-        
         const [user] = await db
           .select()
           .from(users)
           .where(eq(users.username, username))
           .limit(1);
 
-        console.log('[AUTH DEBUG] User found:', user ? { id: user.id, username: user.username, role: user.role } : 'NOT FOUND');
-
         if (!user) {
-          console.log('[AUTH DEBUG] User not found in database');
           return done(null, false, { message: "Грешно потребителско име или парола" });
         }
 
         const isValid = verifyPassword(password, user.passwordHash);
-        console.log('[AUTH DEBUG] Password validation:', { isValid, storedHashLength: user.passwordHash?.length });
-        
         if (!isValid) {
-          console.log('[AUTH DEBUG] Password validation failed');
           return done(null, false, { message: "Грешно потребителско име или парола" });
         }
 
-        console.log('[AUTH DEBUG] Login successful');
         return done(null, user);
       } catch (err) {
-        console.error('[AUTH DEBUG] Error during authentication:', err);
         return done(err);
       }
     })
