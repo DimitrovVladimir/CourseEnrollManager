@@ -24,6 +24,15 @@ const TIME_SLOTS = [
   "18:00", "18:30", "19:00", "19:30", "20:00"
 ];
 
+// Helper function to display course names: S, M, A, R, T, Y -> "МА" (Mental Arithmetic)
+function getDisplayCourseName(courseName: string): string {
+  const mentalArithmeticLevels = ["S", "M", "A", "R", "T", "Y"];
+  if (mentalArithmeticLevels.includes(courseName)) {
+    return "МА";
+  }
+  return courseName;
+}
+
 interface ScheduleItem {
   id: string;
   dayOfWeek: number;
@@ -217,7 +226,7 @@ export default function Timetable() {
                           </div>
                           <div className="space-y-2">
                             <Badge variant="outline" className="text-sm">
-                              {classGroup.courseName}
+                              {getDisplayCourseName(classGroup.courseName)}
                             </Badge>
                             <div className="text-sm text-muted-foreground">
                               {classGroup.teacherName}
@@ -278,7 +287,7 @@ export default function Timetable() {
                               >
                                 <div className="space-y-0.5 sm:space-y-1">
                                   <Badge variant="outline" className="text-[10px] sm:text-xs">
-                                    {classGroup.courseName}
+                                    {getDisplayCourseName(classGroup.courseName)}
                                   </Badge>
                                   <div className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate">
                                     {classGroup.teacherName}
@@ -311,7 +320,7 @@ export default function Timetable() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="text-xs sm:text-sm">{selectedClass.courseName}</Badge>
+                  <Badge variant="outline" className="text-xs sm:text-sm">{getDisplayCourseName(selectedClass.courseName)}</Badge>
                   <span className="text-xs sm:text-sm text-muted-foreground">
                     {selectedClass.startTime} - {selectedClass.endTime}
                   </span>
