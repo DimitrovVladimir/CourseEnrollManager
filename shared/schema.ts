@@ -166,6 +166,22 @@ export const taskCompletionRequests = pgTable("task_completion_requests", {
   resolvedBy: text("resolved_by"),
 });
 
+export const feedbackMessages = pgTable("feedback_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  paymentId: varchar("payment_id").notNull().references(() => payments.id, { onDelete: "cascade" }),
+  childId: varchar("child_id").notNull().references(() => children.id, { onDelete: "cascade" }),
+  courseId: varchar("course_id").references(() => courses.id, { onDelete: "cascade" }),
+  month: integer("month").notNull(),
+  year: integer("year").notNull(),
+  amountBGN: decimal("amount_bgn", { precision: 10, scale: 2 }).notNull(),
+  amountEUR: decimal("amount_eur", { precision: 10, scale: 2 }).notNull(),
+  paymentType: text("payment_type").notNull().$type<"monthly" | "quarterly" | "yearly" | "textbooks">(),
+  paidAt: date("paid_at").notNull(),
+  status: text("status").notNull().default("pending").$type<"pending" | "sent">(),
+  sentAt: timestamp("sent_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -291,3 +307,12 @@ export const insertTaskCompletionRequestSchema = createInsertSchema(taskCompleti
 
 export type TaskCompletionRequest = typeof taskCompletionRequests.$inferSelect;
 export type InsertTaskCompletionRequest = z.infer<typeof insertTaskCompletionRequestSchema>;
+
+export const insertFeedbackMessageSchema = createInsertSchema(feedbackMessages).omit({
+  id: true,
+  createdAt: true,
+  sentAt: true,
+});
+
+export type FeedbackMessage = typeof feedbackMessages.$inferSelect;
+export type InsertFeedbackMessage = z.infer<typeof insertFeedbackMessageSchema>;
