@@ -82,6 +82,21 @@ Preferred communication style: Simple, everyday language.
 - **Access Control**: Available to both Admin and Teacher roles.
 - **UI/UX**: Clean table layout with search bar, loading states, and empty state handling. Displays "-" for null values.
 
+### Feedback System
+- **Purpose**: Automated tracking and management of payment feedback messages.
+- **Automatic Generation**: When a payment is created, a feedback message is automatically generated in the `feedbackMessages` table containing all payment details (child, course, month, year, amounts, payment type, payment date).
+- **Message Status**: Messages have two states:
+  - **Pending**: Newly created messages awaiting feedback dispatch, displayed in "За обратна връзка" table.
+  - **Sent**: Messages marked as sent via "ОВ" button, displayed in "Изпратена обратна връзка за плащане" table with timestamp.
+- **Feedback Page** (`/feedback`): Dedicated page with two sections:
+  - **"За обратна връзка"**: Table showing pending messages with child name, course, month (Bulgarian format), amounts (BGN/EUR), payment type badge, payment date, and "ОВ" action button.
+  - **"Изпратена обратна връзка за плащане"**: Table showing sent messages with same information plus sent timestamp.
+- **API Endpoints**:
+  - `GET /api/feedback-messages`: Retrieves all messages with child and course details joined.
+  - `POST /api/feedback-messages/:id/send`: Marks message as sent and records timestamp.
+- **Data Flow**: Payment creation → Auto-generate feedback message (pending) → User clicks "ОВ" → Message status changes to sent → Message appears in sent table.
+- **Access Control**: Available to both Admin and Teacher roles.
+
 ## External Dependencies
 
 - **Database Service**: Neon PostgreSQL.
