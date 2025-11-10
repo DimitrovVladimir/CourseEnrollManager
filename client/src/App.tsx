@@ -21,6 +21,7 @@ import Certificates from "@/pages/certificates";
 import DeletionRequests from "@/pages/deletion-requests";
 import CompletionRequests from "@/pages/completion-requests";
 import Info from "@/pages/info";
+import Feedback from "@/pages/feedback";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
 import { useEffect } from "react";
@@ -50,6 +51,7 @@ function Router() {
       <Route path="/schedule" component={Schedule} />
       <Route path="/tasks" component={Tasks} />
       <Route path="/payments" component={Payments} />
+      <Route path="/feedback" component={Feedback} />
       <Route path="/certificates" component={Certificates} />
       <Route path="/deletion-requests" component={DeletionRequests} />
       <Route path="/completion-requests" component={CompletionRequests} />

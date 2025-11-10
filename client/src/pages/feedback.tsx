@@ -47,9 +47,7 @@ export default function Feedback() {
 
   const sendMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest(`/api/feedback-messages/${id}/send`, {
-        method: "POST",
-      });
+      return await apiRequest("POST", `/api/feedback-messages/${id}/send`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/feedback-messages"] });
