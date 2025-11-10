@@ -752,6 +752,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/feedback-messages", requireAuth, async (req, res) => {
+    try {
+      const allMessages = await db
+        .select({
+          id: feedbackMessages.id,
+          paymentId: feedbackMessages.paymentId,
+          childId: feedbackMessages.childId,
+          childName: children.fullName,
+          courseId: feedbackMessages.courseId,
+          courseName: courses.name,
+          month: feedbackMessages.month,
+          year: feedbackMessages.year,
+          amountBGN: feedbackMessages.amountBGN,
+          amountEUR: feedbackMessages.amountEUR,
+          paymentType: feedbackMessages.paymentType,
+          paidAt: feedbackMessages.paidAt,
+          status: feedbackMessages.status,
+          sentAt: feedbackMessages.sentAt,
+          createdAt: feedbackMessages.createdAt,
+        })
+        .from(feedbackMessages)
+        .leftJoin(children, eq(feedbackMessages.childId, children.id))
+        .leftJoin(courses, eq(feedbackMessages.courseId, courses.id))
+        .orderBy(feedbackMessages.createdAt);
+
+      res.json(allMessages);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на съобщения" });
+    }
+  });
+
+  app.post("/api/feedback-messages/:id/send", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      const [updatedMessage] = await db
+        .update(feedbackMessages)
+        .set({ 
+          status: "sent",
+          sentAt: new Date(),
+        } as any)
+        .where(eq(feedbackMessages.id, id))
+        .returning();
+
+      if (!updatedMessage) {
+        return res.status(404).json({ message: "Съобщението не е намерено" });
+      }
+
+      res.json(updatedMessage);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изпращане на съобщение" });
+    }
+  });
+
   // Helper function to calculate monthly report statistics
   async function calculateReportStatistics(month: number, year: number) {
     // Get all enrollments for the specified month
