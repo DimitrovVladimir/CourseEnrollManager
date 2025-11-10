@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword, verifyPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema, insertTaskCompletionRequestSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests, feedbackMessages } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema, insertTaskCompletionRequestSchema, insertFeedbackMessageSchema } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -697,6 +697,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .insert(payments)
         .values(validatedData as any)
         .returning();
+
+      await db.insert(feedbackMessages).values({
+        paymentId: newPayment.id,
+        childId: newPayment.childId,
+        courseId: newPayment.courseId,
+        month: newPayment.month,
+        year: newPayment.year,
+        amountBGN: newPayment.amountBGN,
+        amountEUR: newPayment.amountEUR,
+        paymentType: newPayment.paymentType,
+        paidAt: newPayment.paidAt,
+        status: "pending",
+      } as any);
 
       res.json(newPayment);
     } catch (error: any) {
