@@ -57,6 +57,11 @@ Preferred communication style: Simple, everyday language.
 - **Access Control**: Admins can create, view, edit, and delete all tasks. Teachers can only view their assigned tasks and update their status (pending ↔ in_progress).
 - **Workflow**: Tasks progress through pending, in_progress, and completed statuses. Visual indicators represent status and priority.
 - **Completion Request System**: Teachers cannot directly mark tasks as completed. When a teacher attempts to complete an in_progress task, a dialog opens to submit a completion request with a reason. Admins review and approve/reject these requests via the `/completion-requests` page. Upon approval, the task is automatically marked as completed.
+- **Teacher View of Completed Tasks**: 
+  - Completed tasks are hidden from default view (all, pending, in_progress filters)
+  - Teachers can view completed tasks by clicking "Завършени" filter
+  - Completed tasks display with green disabled button showing "завършена" text
+  - After admin approval, tasks remain visible only in "Завършени" filter for teachers
 - **Authorization**: Backend implements case-insensitive teacher name matching to ensure proper authorization for task updates.
 
 ### Schedule Management
