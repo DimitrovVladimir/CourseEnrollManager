@@ -128,6 +128,9 @@ export default function Tasks() {
   });
 
   const filteredTasks = tasks.filter(task => {
+    if (user?.role === 'teacher' && task.status === 'completed') {
+      return false;
+    }
     if (filter === 'all') return true;
     return task.status === filter;
   });
@@ -401,6 +404,18 @@ export default function Tasks() {
                             <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
                             <span className="hidden sm:inline">Завърши задача</span>
                             <span className="sm:hidden">Завърши</span>
+                          </Button>
+                        )}
+                        {user?.role === 'teacher' && task.status === 'completed' && (
+                          <Button
+                            variant="default"
+                            size="sm"
+                            className="text-xs h-8 bg-green-600 hover:bg-green-700 text-white"
+                            disabled
+                            data-testid={`button-completed-${task.id}`}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                            завършена
                           </Button>
                         )}
                         {user?.role === 'admin' && (
