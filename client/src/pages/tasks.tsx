@@ -128,7 +128,7 @@ export default function Tasks() {
   });
 
   const filteredTasks = tasks.filter(task => {
-    if (user?.role === 'teacher' && task.status === 'completed') {
+    if (user?.role === 'teacher' && task.status === 'completed' && filter !== 'completed') {
       return false;
     }
     if (filter === 'all') return true;
