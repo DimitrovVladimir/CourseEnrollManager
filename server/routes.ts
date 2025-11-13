@@ -871,6 +871,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const selectedMonth = parseInt(month as string);
       const selectedYear = parseInt(year as string);
 
+      // Check if month is closed
+      const [closedMonth] = await db
+        .select()
+        .from(closedMonthlyStatistics)
+        .where(
+          and(
+            eq(closedMonthlyStatistics.month, selectedMonth),
+            eq(closedMonthlyStatistics.year, selectedYear)
+          )
+        )
+        .limit(1);
+
+      // If month is closed, return archived data
+      if (closedMonth) {
+        return res.json({
+          isClosed: true,
+          closedAt: closedMonth.closedAt,
+          monthName: closedMonth.monthName,
+          income: {
+            total: parseFloat(closedMonth.totalIncome),
+            payments: closedMonth.paymentsCount,
+          },
+          expenses: {
+            salaries: parseFloat(closedMonth.totalSalaries),
+            fixed: {
+              total: parseFloat(closedMonth.totalFixedExpenses),
+              rent: parseFloat(closedMonth.rent),
+              franchise: parseFloat(closedMonth.franchise),
+              socialSecurity: parseFloat(closedMonth.socialSecurity),
+              accounting: parseFloat(closedMonth.accounting),
+              teacherCount: closedMonth.teacherCount,
+            },
+            manual: {
+              total: parseFloat(closedMonth.totalManualExpenses),
+              byCategory: {
+                electricity: parseFloat(closedMonth.expenseElectricity),
+                water: parseFloat(closedMonth.expenseWater),
+                advertising: parseFloat(closedMonth.expenseAdvertising),
+                fuel: parseFloat(closedMonth.expenseFuel),
+                textbooks: parseFloat(closedMonth.expenseTextbooks),
+              },
+            },
+            total: parseFloat(closedMonth.totalSalaries) + parseFloat(closedMonth.totalFixedExpenses) + parseFloat(closedMonth.totalManualExpenses),
+          },
+          netProfit: parseFloat(closedMonth.netProfit),
+        });
+      }
+
       // Get all payments for the selected month
       const monthlyPayments = await db
         .select()
@@ -975,7 +1023,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Net profit
       const netProfit = totalIncome - totalExpenses;
 
+      // Calculate manual expenses by category
+      const expensesByCategory = {
+        electricity: 0,
+        water: 0,
+        advertising: 0,
+        fuel: 0,
+        textbooks: 0,
+      };
+
+      manualExpenses.forEach(expense => {
+        const amount = parseFloat(expense.amount);
+        switch(expense.category) {
+          case "Електричество":
+            expensesByCategory.electricity += amount;
+            break;
+          case "Вода":
+            expensesByCategory.water += amount;
+            break;
+          case "Реклама":
+            expensesByCategory.advertising += amount;
+            break;
+          case "Гориво":
+            expensesByCategory.fuel += amount;
+            break;
+          case "Учебници":
+            expensesByCategory.textbooks += amount;
+            break;
+        }
+      });
+
       res.json({
+        isClosed: false,
         income: {
           total: totalIncome,
           payments: monthlyPayments.length,
@@ -993,6 +1072,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           manual: {
             total: totalManualExpenses,
             items: manualExpenses,
+            byCategory: expensesByCategory,
           },
           total: totalExpenses,
         },
@@ -1000,6 +1080,217 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при зареждане на статистика" });
+    }
+  });
+
+  // Close month route (Admin only)
+  app.post("/api/close-month", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const { month, year } = req.body;
+      const user = req.user as any;
+      
+      if (!month || !year) {
+        return res.status(400).json({ message: "Месец и година са задължителни" });
+      }
+
+      const selectedMonth = parseInt(month);
+      const selectedYear = parseInt(year);
+
+      // Check if already closed
+      const [existing] = await db
+        .select()
+        .from(closedMonthlyStatistics)
+        .where(
+          and(
+            eq(closedMonthlyStatistics.month, selectedMonth),
+            eq(closedMonthlyStatistics.year, selectedYear)
+          )
+        )
+        .limit(1);
+
+      if (existing) {
+        return res.status(400).json({ message: "Този месец вече е затворен" });
+      }
+
+      // Calculate statistics (same logic as GET /api/statistics)
+      const monthlyPayments = await db
+        .select()
+        .from(payments)
+        .where(
+          and(
+            eq(payments.month, selectedMonth),
+            eq(payments.year, selectedYear)
+          )
+        );
+
+      const totalIncome = monthlyPayments.reduce((sum, payment) => {
+        return sum + parseFloat(payment.amountBGN);
+      }, 0);
+
+      const allEnrollments = await db
+        .select({
+          id: enrollments.id,
+          childId: enrollments.childId,
+          teacherId: enrollments.teacherId,
+          status: enrollments.status,
+          startedAt: enrollments.startedAt,
+          enrolledAt: enrollments.enrolledAt,
+          completedAt: enrollments.completedAt,
+        })
+        .from(enrollments);
+
+      const allTeachers = await db
+        .select()
+        .from(teachers);
+
+      const isActiveForMonth = (enrollment: typeof allEnrollments[0]) => {
+        if (enrollment.status !== 'active') return false;
+        const lastDayOfMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+        const reportEndDate = new Date(selectedYear, selectedMonth - 1, lastDayOfMonth);
+        if (enrollment.startedAt) {
+          const startDate = new Date(enrollment.startedAt);
+          if (startDate > reportEndDate) return false;
+        }
+        if (enrollment.completedAt) {
+          const completedDate = new Date(enrollment.completedAt);
+          if (completedDate <= reportEndDate) return false;
+        }
+        return true;
+      };
+
+      let totalSalaries = 0;
+      allTeachers.forEach(teacher => {
+        const teacherEnrollments = allEnrollments.filter(
+          e => e.teacherId === teacher.id && isActiveForMonth(e)
+        );
+        const uniqueChildIds = new Set(teacherEnrollments.map(e => e.childId));
+        const studentCount = uniqueChildIds.size;
+        const ratePerChild = teacher.name.toLowerCase().trim() === "детската градина" ? 23 : 50;
+        totalSalaries += studentCount * ratePerChild;
+      });
+
+      const teacherCount = allTeachers.length;
+      const fixedExpenses = {
+        rent: 791,
+        franchise: 420,
+        socialSecurityPerTeacher: 600,
+        accounting: 150,
+      };
+
+      const totalFixedExpenses = 
+        fixedExpenses.rent +
+        fixedExpenses.franchise +
+        (fixedExpenses.socialSecurityPerTeacher * teacherCount) +
+        fixedExpenses.accounting;
+
+      const manualExpenses = await db
+        .select()
+        .from(expenses)
+        .where(
+          and(
+            eq(expenses.month, selectedMonth),
+            eq(expenses.year, selectedYear)
+          )
+        );
+
+      const totalManualExpenses = manualExpenses.reduce((sum, expense) => {
+        return sum + parseFloat(expense.amount);
+      }, 0);
+
+      // Calculate expenses by category
+      const expensesByCategory = {
+        electricity: 0,
+        water: 0,
+        advertising: 0,
+        fuel: 0,
+        textbooks: 0,
+      };
+
+      manualExpenses.forEach(expense => {
+        const amount = parseFloat(expense.amount);
+        switch(expense.category) {
+          case "Електричество":
+            expensesByCategory.electricity += amount;
+            break;
+          case "Вода":
+            expensesByCategory.water += amount;
+            break;
+          case "Реклама":
+            expensesByCategory.advertising += amount;
+            break;
+          case "Гориво":
+            expensesByCategory.fuel += amount;
+            break;
+          case "Учебници":
+            expensesByCategory.textbooks += amount;
+            break;
+        }
+      });
+
+      const totalExpenses = totalSalaries + totalFixedExpenses + totalManualExpenses;
+      const netProfit = totalIncome - totalExpenses;
+
+      // Month names in Bulgarian
+      const monthNames = [
+        "Януари", "Февруари", "Март", "Април", "Май", "Юни",
+        "Юли", "Август", "Септември", "Октомври", "Ноември", "Декември"
+      ];
+      const monthName = `${monthNames[selectedMonth - 1]} ${selectedYear}`;
+
+      // Save closed month statistics
+      const [closedStat] = await db
+        .insert(closedMonthlyStatistics)
+        .values({
+          month: selectedMonth,
+          year: selectedYear,
+          monthName,
+          totalIncome: totalIncome.toString(),
+          paymentsCount: monthlyPayments.length,
+          totalSalaries: totalSalaries.toString(),
+          totalFixedExpenses: totalFixedExpenses.toString(),
+          totalManualExpenses: totalManualExpenses.toString(),
+          expenseElectricity: expensesByCategory.electricity.toString(),
+          expenseWater: expensesByCategory.water.toString(),
+          expenseAdvertising: expensesByCategory.advertising.toString(),
+          expenseFuel: expensesByCategory.fuel.toString(),
+          expenseTextbooks: expensesByCategory.textbooks.toString(),
+          rent: fixedExpenses.rent.toString(),
+          franchise: fixedExpenses.franchise.toString(),
+          socialSecurity: (fixedExpenses.socialSecurityPerTeacher * teacherCount).toString(),
+          accounting: fixedExpenses.accounting.toString(),
+          teacherCount,
+          netProfit: netProfit.toString(),
+          closedByUserId: user.id,
+        })
+        .returning();
+
+      res.json({ 
+        message: `Месец ${monthName} беше успешно затворен`,
+        closedStatistic: closedStat,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при затваряне на месец" });
+    }
+  });
+
+  // Reopen closed month route (Admin only)
+  app.delete("/api/closed-statistics/:month/:year", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const month = parseInt(req.params.month);
+      const year = parseInt(req.params.year);
+
+      await db
+        .delete(closedMonthlyStatistics)
+        .where(
+          and(
+            eq(closedMonthlyStatistics.month, month),
+            eq(closedMonthlyStatistics.year, year)
+          )
+        );
+
+      res.json({ message: "Месецът беше успешно отворен за редакция" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при отваряне на месец" });
     }
   });
 
