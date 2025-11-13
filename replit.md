@@ -111,6 +111,36 @@ Preferred communication style: Simple, everyday language.
 - **Data Flow**: Payment creation → Auto-generate feedback message (pending) → User clicks "ОВ" → Message status changes to sent → Message appears in sent table.
 - **Access Control**: Available to both Admin and Teacher roles.
 
+### Statistics and Financial Management
+- **Purpose**: Comprehensive financial tracking and reporting system showing income, expenses, and net profit by month.
+- **Statistics Page** (`/statistics`): Admin-only page with month/year selectors and the following sections:
+  - **Income Summary**: Total revenue from payments for selected month with payment count.
+  - **Expenses Summary**: Total expenses broken down by category (salaries, fixed expenses, manual expenses).
+  - **Net Profit**: Calculated as income minus total expenses, color-coded (green for profit, red for loss).
+  - **Fixed Expenses Card**: Shows monthly fixed costs:
+    - Rent (Наем): 791 BGN
+    - Franchise (Франчайз): 420 BGN
+    - Social Security + Utilities (Осигуровки + счет.): 600 BGN × number of teachers
+    - Accounting (Счетоводство): 150 BGN
+  - **Salaries Card**: Auto-calculated total teacher salaries for the selected month using `isActiveForMonth` logic to count only enrollments active during that month.
+  - **Manual Expenses Table**: User-managed expenses with columns for description, amount, category, and date. Includes "Add Expense" button and delete functionality.
+- **Expense Management**:
+  - **Database Table**: `expenses` table with fields: id, description, amount, category, month, year, expenseDate, createdAt.
+  - **Admin-Only Access**: All expense CRUD operations require admin role via `requireAdmin` middleware.
+  - **Server-Side Filtering**: Expenses filtered by month/year on server to ensure consistency and performance.
+- **API Endpoints** (Admin-only):
+  - `GET /api/statistics?month=X&year=Y`: Returns complete financial breakdown for specified month including income, expenses breakdown, and net profit.
+  - `GET /api/expenses?month=X&year=Y`: Returns manual expenses filtered by month/year.
+  - `POST /api/expenses`: Creates new manual expense with validation.
+  - `DELETE /api/expenses/:id`: Deletes manual expense.
+- **Salary Calculation Logic**: Uses same `isActiveForMonth` helper as monthlyReports to ensure consistency. Only counts enrollments where:
+  - Status is 'active'
+  - Started by the end of reporting month
+  - Not completed before the end of reporting month
+  - Each child counted once per teacher (Set-based deduplication)
+  - Rate: 50 BGN per child (23 BGN for "детската градина" teacher)
+- **Access Control**: Entire statistics feature restricted to Admin role only.
+
 ## External Dependencies
 
 - **Database Service**: Neon PostgreSQL.

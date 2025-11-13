@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword, verifyPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents, payments, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests, feedbackMessages } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema, insertTaskCompletionRequestSchema, insertFeedbackMessageSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, expenses, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests, feedbackMessages } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertExpenseSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema, insertTaskCompletionRequestSchema, insertFeedbackMessageSchema } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -803,6 +803,203 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(updatedMessage);
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при изпращане на съобщение" });
+    }
+  });
+
+  // Expenses routes (Admin only)
+  app.get("/api/expenses", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const { month, year } = req.query;
+      
+      let query = db.select().from(expenses);
+      
+      if (month && year) {
+        query = query.where(
+          and(
+            eq(expenses.month, parseInt(month as string)),
+            eq(expenses.year, parseInt(year as string))
+          )
+        ) as any;
+      }
+      
+      const allExpenses = await query.orderBy(expenses.expenseDate);
+
+      res.json(allExpenses);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на разходи" });
+    }
+  });
+
+  app.post("/api/expenses", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertExpenseSchema.parse(req.body);
+      
+      const [newExpense] = await db
+        .insert(expenses)
+        .values(validatedData as any)
+        .returning();
+
+      res.json(newExpense);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Грешка при създаване на разход" });
+    }
+  });
+
+  app.delete("/api/expenses/:id", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db
+        .delete(expenses)
+        .where(eq(expenses.id, id));
+
+      res.json({ message: "Разходът е изтрит успешно" });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при изтриване на разход" });
+    }
+  });
+
+  // Statistics route (Admin only)
+  app.get("/api/statistics", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const { month, year } = req.query;
+      
+      if (!month || !year) {
+        return res.status(400).json({ message: "Месец и година са задължителни" });
+      }
+
+      const selectedMonth = parseInt(month as string);
+      const selectedYear = parseInt(year as string);
+
+      // Get all payments for the selected month
+      const monthlyPayments = await db
+        .select()
+        .from(payments)
+        .where(
+          and(
+            eq(payments.month, selectedMonth),
+            eq(payments.year, selectedYear)
+          )
+        );
+
+      // Calculate total income
+      const totalIncome = monthlyPayments.reduce((sum, payment) => {
+        return sum + parseFloat(payment.amountBGN);
+      }, 0);
+
+      // Get all enrollments for salary calculation
+      const allEnrollments = await db
+        .select({
+          id: enrollments.id,
+          childId: enrollments.childId,
+          teacherId: enrollments.teacherId,
+          status: enrollments.status,
+          startedAt: enrollments.startedAt,
+          enrolledAt: enrollments.enrolledAt,
+          completedAt: enrollments.completedAt,
+        })
+        .from(enrollments);
+
+      const allTeachers = await db
+        .select()
+        .from(teachers);
+
+      // Helper to check if enrollment is active for this month
+      const isActiveForMonth = (enrollment: typeof allEnrollments[0]) => {
+        if (enrollment.status !== 'active') return false;
+        
+        // Last day of the reporting month
+        const lastDayOfMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+        const reportEndDate = new Date(selectedYear, selectedMonth - 1, lastDayOfMonth);
+        
+        // Enrollment must have started by the end of the reporting month
+        if (enrollment.startedAt) {
+          const startDate = new Date(enrollment.startedAt);
+          if (startDate > reportEndDate) return false;
+        }
+        
+        // If completed, must be completed AFTER the reporting month
+        if (enrollment.completedAt) {
+          const completedDate = new Date(enrollment.completedAt);
+          if (completedDate <= reportEndDate) return false;
+        }
+        
+        return true;
+      };
+
+      // Calculate total salaries based on active enrollments for this month
+      let totalSalaries = 0;
+      allTeachers.forEach(teacher => {
+        const teacherEnrollments = allEnrollments.filter(
+          e => e.teacherId === teacher.id && isActiveForMonth(e)
+        );
+        const uniqueChildIds = new Set(teacherEnrollments.map(e => e.childId));
+        const studentCount = uniqueChildIds.size;
+        const ratePerChild = teacher.name.toLowerCase().trim() === "детската градина" ? 23 : 50;
+        totalSalaries += studentCount * ratePerChild;
+      });
+
+      // Fixed monthly expenses
+      const teacherCount = allTeachers.length;
+      const fixedExpenses = {
+        rent: 791,
+        franchise: 420,
+        socialSecurityPerTeacher: 600,
+        accounting: 150,
+      };
+
+      const totalFixedExpenses = 
+        fixedExpenses.rent +
+        fixedExpenses.franchise +
+        (fixedExpenses.socialSecurityPerTeacher * teacherCount) +
+        fixedExpenses.accounting;
+
+      // Get manual expenses for the selected month
+      const manualExpenses = await db
+        .select()
+        .from(expenses)
+        .where(
+          and(
+            eq(expenses.month, selectedMonth),
+            eq(expenses.year, selectedYear)
+          )
+        );
+
+      const totalManualExpenses = manualExpenses.reduce((sum, expense) => {
+        return sum + parseFloat(expense.amount);
+      }, 0);
+
+      // Total expenses
+      const totalExpenses = totalSalaries + totalFixedExpenses + totalManualExpenses;
+
+      // Net profit
+      const netProfit = totalIncome - totalExpenses;
+
+      res.json({
+        income: {
+          total: totalIncome,
+          payments: monthlyPayments.length,
+        },
+        expenses: {
+          salaries: totalSalaries,
+          fixed: {
+            total: totalFixedExpenses,
+            rent: fixedExpenses.rent,
+            franchise: fixedExpenses.franchise,
+            socialSecurity: fixedExpenses.socialSecurityPerTeacher * teacherCount,
+            accounting: fixedExpenses.accounting,
+            teacherCount,
+          },
+          manual: {
+            total: totalManualExpenses,
+            items: manualExpenses,
+          },
+          total: totalExpenses,
+        },
+        netProfit,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на статистика" });
     }
   });
 

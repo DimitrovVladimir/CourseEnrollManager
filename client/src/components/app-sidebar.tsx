@@ -1,4 +1,4 @@
-import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, TrendingUp, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -72,6 +72,11 @@ const adminMenuItems = [
     title: "Справки",
     url: "/reports",
     icon: BarChart3,
+  },
+  {
+    title: "Статистика",
+    url: "/statistics",
+    icon: TrendingUp,
   },
 ];
 

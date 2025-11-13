@@ -14,6 +14,7 @@ import Teachers from "@/pages/teachers";
 import Courses from "@/pages/courses";
 import Payments from "@/pages/payments";
 import Reports from "@/pages/reports";
+import Statistics from "@/pages/statistics";
 import Users from "@/pages/users";
 import Schedule from "@/pages/schedule";
 import Tasks from "@/pages/tasks";
@@ -31,7 +32,7 @@ function Router() {
   const [location, setLocation] = useLocation();
 
   // Pages that teachers cannot access
-  const teacherRestrictedPages = ["/reports", "/courses", "/teachers", "/users", "/"];
+  const teacherRestrictedPages = ["/reports", "/statistics", "/courses", "/teachers", "/users", "/"];
 
   // Redirect teachers away from restricted pages using useEffect
   useEffect(() => {
@@ -56,6 +57,7 @@ function Router() {
       <Route path="/deletion-requests" component={DeletionRequests} />
       <Route path="/completion-requests" component={CompletionRequests} />
       <Route path="/reports" component={Reports} />
+      <Route path="/statistics" component={Statistics} />
       <Route path="/users" component={Users} />
       <Route component={NotFound} />
     </Switch>
