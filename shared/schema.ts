@@ -4,13 +4,15 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Expense categories enum
-export const expenseCategoryEnum = pgEnum("expense_category", [
+export const EXPENSE_CATEGORIES = [
   "Електричество",
   "Вода",
   "Реклама",
   "Гориво",
   "Учебници"
-]);
+] as const;
+
+export const expenseCategoryEnum = pgEnum("expense_category", EXPENSE_CATEGORIES);
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -287,10 +289,21 @@ export const insertPaymentSchema = createInsertSchema(payments).omit({
   createdAt: true,
 });
 
-export const insertExpenseSchema = createInsertSchema(expenses).omit({
-  id: true,
-  createdAt: true,
-});
+export const insertExpenseSchema = createInsertSchema(expenses)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    category: z.enum(EXPENSE_CATEGORIES),
+    amount: z.union([z.string(), z.number()]).transform(val => {
+      return typeof val === 'number' ? val.toString() : val;
+    }),
+    expenseDate: z.union([z.string(), z.date()]).transform(val => {
+      if (typeof val === 'string') return val;
+      return val;
+    }),
+  });
 
 export const insertScheduleSchema = createInsertSchema(schedules).omit({
   id: true,
