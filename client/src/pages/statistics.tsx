@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import type { Expense } from "@shared/schema";
+import { EXPENSE_CATEGORIES } from "@shared/schema";
 
 export default function Statistics() {
   const { toast } = useToast();
@@ -493,11 +494,11 @@ export default function Statistics() {
                     <SelectValue placeholder="Изберете категория" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Електричество">Електричество</SelectItem>
-                    <SelectItem value="Вода">Вода</SelectItem>
-                    <SelectItem value="Реклама">Реклама</SelectItem>
-                    <SelectItem value="Гориво">Гориво</SelectItem>
-                    <SelectItem value="Учебници">Учебници</SelectItem>
+                    {EXPENSE_CATEGORIES.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

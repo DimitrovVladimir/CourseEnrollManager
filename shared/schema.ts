@@ -3,14 +3,22 @@ import { pgTable, text, varchar, boolean, date, integer, decimal, timestamp, tim
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Expense categories enum
-export const EXPENSE_CATEGORIES = [
-  "Електричество",
-  "Вода",
-  "Реклама",
-  "Гориво",
-  "Учебници"
-] as const;
+// Expense category labels - primary definition
+export const EXPENSE_CATEGORIES = ["Комунални", "ремонти", "канцеларски", "лекторски"] as const;
+
+// Mapping from category labels to database column names
+export const EXPENSE_CATEGORY_COLUMN_MAP = {
+  "Комунални": "expenseUtilities",
+  "ремонти": "expenseRepairs",
+  "канцеларски": "expenseOfficeSupplies",
+  "лекторски": "expenseLecture"
+} as const;
+
+// Helper to get all metadata entries
+export const EXPENSE_CATEGORY_METADATA = EXPENSE_CATEGORIES.map(label => ({
+  label,
+  column: EXPENSE_CATEGORY_COLUMN_MAP[label]
+}));
 
 export const expenseCategoryEnum = pgEnum("expense_category", EXPENSE_CATEGORIES);
 
@@ -115,11 +123,10 @@ export const closedMonthlyStatistics = pgTable("closed_monthly_statistics", {
   totalManualExpenses: decimal("total_manual_expenses", { precision: 10, scale: 2 }).notNull(),
   
   // Manual expenses by category
-  expenseElectricity: decimal("expense_electricity", { precision: 10, scale: 2 }).notNull().default("0"),
-  expenseWater: decimal("expense_water", { precision: 10, scale: 2 }).notNull().default("0"),
-  expenseAdvertising: decimal("expense_advertising", { precision: 10, scale: 2 }).notNull().default("0"),
-  expenseFuel: decimal("expense_fuel", { precision: 10, scale: 2 }).notNull().default("0"),
-  expenseTextbooks: decimal("expense_textbooks", { precision: 10, scale: 2 }).notNull().default("0"),
+  expenseUtilities: decimal("expense_utilities", { precision: 10, scale: 2 }).notNull().default("0"),
+  expenseRepairs: decimal("expense_repairs", { precision: 10, scale: 2 }).notNull().default("0"),
+  expenseOfficeSupplies: decimal("expense_office_supplies", { precision: 10, scale: 2 }).notNull().default("0"),
+  expenseLecture: decimal("expense_lecture", { precision: 10, scale: 2 }).notNull().default("0"),
   
   // Fixed expenses breakdown
   rent: decimal("rent", { precision: 10, scale: 2 }).notNull(),

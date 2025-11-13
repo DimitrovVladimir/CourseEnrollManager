@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword, verifyPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents, payments, expenses, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests, feedbackMessages, closedMonthlyStatistics } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, expenses, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests, feedbackMessages, closedMonthlyStatistics, EXPENSE_CATEGORY_METADATA } from "@shared/schema";
 import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertExpenseSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema, insertTaskCompletionRequestSchema, insertFeedbackMessageSchema, insertClosedMonthlyStatisticSchema } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 
@@ -905,13 +905,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             },
             manual: {
               total: parseFloat(closedMonth.totalManualExpenses),
-              byCategory: {
-                electricity: parseFloat(closedMonth.expenseElectricity),
-                water: parseFloat(closedMonth.expenseWater),
-                advertising: parseFloat(closedMonth.expenseAdvertising),
-                fuel: parseFloat(closedMonth.expenseFuel),
-                textbooks: parseFloat(closedMonth.expenseTextbooks),
-              },
+              byCategory: Object.fromEntries(
+                EXPENSE_CATEGORY_METADATA.map(meta => [
+                  meta.label,
+                  parseFloat((closedMonth as any)[meta.column] || "0")
+                ])
+              ),
             },
             total: parseFloat(closedMonth.totalSalaries) + parseFloat(closedMonth.totalFixedExpenses) + parseFloat(closedMonth.totalManualExpenses),
           },
@@ -1023,33 +1022,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Net profit
       const netProfit = totalIncome - totalExpenses;
 
-      // Calculate manual expenses by category
-      const expensesByCategory = {
-        electricity: 0,
-        water: 0,
-        advertising: 0,
-        fuel: 0,
-        textbooks: 0,
-      };
+      // Calculate manual expenses by category using metadata
+      const expensesByCategoryLive: Record<string, number> = {};
+      EXPENSE_CATEGORY_METADATA.forEach(meta => {
+        expensesByCategoryLive[meta.label] = 0;
+      });
 
       manualExpenses.forEach(expense => {
         const amount = parseFloat(expense.amount);
-        switch(expense.category) {
-          case "Електричество":
-            expensesByCategory.electricity += amount;
-            break;
-          case "Вода":
-            expensesByCategory.water += amount;
-            break;
-          case "Реклама":
-            expensesByCategory.advertising += amount;
-            break;
-          case "Гориво":
-            expensesByCategory.fuel += amount;
-            break;
-          case "Учебници":
-            expensesByCategory.textbooks += amount;
-            break;
+        if (expensesByCategoryLive.hasOwnProperty(expense.category)) {
+          expensesByCategoryLive[expense.category] += amount;
         }
       });
 
@@ -1072,7 +1054,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           manual: {
             total: totalManualExpenses,
             items: manualExpenses,
-            byCategory: expensesByCategory,
+            byCategory: expensesByCategoryLive,
           },
           total: totalExpenses,
         },
@@ -1197,33 +1179,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return sum + parseFloat(expense.amount);
       }, 0);
 
-      // Calculate expenses by category
-      const expensesByCategory = {
-        electricity: 0,
-        water: 0,
-        advertising: 0,
-        fuel: 0,
-        textbooks: 0,
-      };
+      // Calculate expenses by category using metadata
+      const expensesByCategory: Record<string, number> = {};
+      EXPENSE_CATEGORY_METADATA.forEach(meta => {
+        expensesByCategory[meta.column] = 0;
+      });
 
       manualExpenses.forEach(expense => {
         const amount = parseFloat(expense.amount);
-        switch(expense.category) {
-          case "Електричество":
-            expensesByCategory.electricity += amount;
-            break;
-          case "Вода":
-            expensesByCategory.water += amount;
-            break;
-          case "Реклама":
-            expensesByCategory.advertising += amount;
-            break;
-          case "Гориво":
-            expensesByCategory.fuel += amount;
-            break;
-          case "Учебници":
-            expensesByCategory.textbooks += amount;
-            break;
+        const categoryMeta = EXPENSE_CATEGORY_METADATA.find(m => m.label === expense.category);
+        if (categoryMeta) {
+          expensesByCategory[categoryMeta.column] += amount;
         }
       });
 
@@ -1237,6 +1203,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ];
       const monthName = `${monthNames[selectedMonth - 1]} ${selectedYear}`;
 
+      // Build expense category values dynamically from metadata
+      const categoryValues: any = {};
+      EXPENSE_CATEGORY_METADATA.forEach(meta => {
+        categoryValues[meta.column] = expensesByCategory[meta.column].toString();
+      });
+
       // Save closed month statistics
       const [closedStat] = await db
         .insert(closedMonthlyStatistics)
@@ -1249,11 +1221,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           totalSalaries: totalSalaries.toString(),
           totalFixedExpenses: totalFixedExpenses.toString(),
           totalManualExpenses: totalManualExpenses.toString(),
-          expenseElectricity: expensesByCategory.electricity.toString(),
-          expenseWater: expensesByCategory.water.toString(),
-          expenseAdvertising: expensesByCategory.advertising.toString(),
-          expenseFuel: expensesByCategory.fuel.toString(),
-          expenseTextbooks: expensesByCategory.textbooks.toString(),
+          ...categoryValues,
           rent: fixedExpenses.rent.toString(),
           franchise: fixedExpenses.franchise.toString(),
           socialSecurity: (fixedExpenses.socialSecurityPerTeacher * teacherCount).toString(),
