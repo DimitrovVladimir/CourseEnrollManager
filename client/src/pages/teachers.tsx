@@ -129,9 +129,16 @@ export default function Teachers() {
       };
     });
     
+    // Count unique children (not enrollments)
+    const uniqueChildIds = new Set(teacherEnrollments.map(e => e.childId));
+    const studentCount = uniqueChildIds.size;
+    const ratePerChild = teacher.name.toLowerCase().trim() === "детската градина" ? 23 : 50;
+    const salary = studentCount * ratePerChild;
+    
     return {
       ...teacher,
-      studentCount: teacherEnrollments.length,
+      studentCount,
+      salary,
       enrollments: enrollmentDetails,
     };
   });
@@ -207,8 +214,9 @@ export default function Teachers() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold text-base truncate">{teacher.name}</h3>
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
                       <Badge variant="secondary" className="text-xs">{teacher.studentCount} деца</Badge>
+                      <Badge variant="outline" className="text-xs font-semibold">{teacher.salary} лв</Badge>
                     </div>
                   </div>
                   <div className="flex gap-1 shrink-0">
@@ -264,6 +272,7 @@ export default function Teachers() {
                 <TableHead className="w-12"></TableHead>
                 <TableHead>Име</TableHead>
                 <TableHead>Брой Деца</TableHead>
+                <TableHead>Заплата</TableHead>
                 <TableHead className="text-right">Действия</TableHead>
               </TableRow>
             </TableHeader>
@@ -294,6 +303,9 @@ export default function Teachers() {
                     <TableCell>
                       <Badge variant="secondary">{teacher.studentCount}</Badge>
                     </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-semibold">{teacher.salary} лв</Badge>
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         <Button
@@ -317,7 +329,7 @@ export default function Teachers() {
                   </TableRow>
                   {expandedTeacherId === teacher.id && (
                     <TableRow key={`${teacher.id}-details`}>
-                      <TableCell colSpan={4} className="bg-muted/30">
+                      <TableCell colSpan={5} className="bg-muted/30">
                         <div className="py-4 px-6">
                           <h4 className="font-semibold mb-3 text-sm">Записани деца:</h4>
                           <div className="space-y-2">
