@@ -1,7 +1,16 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, boolean, date, integer, decimal, timestamp, time, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, boolean, date, integer, decimal, timestamp, time, unique, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// Expense categories enum
+export const expenseCategoryEnum = pgEnum("expense_category", [
+  "Електричество",
+  "Вода",
+  "Реклама",
+  "Гориво",
+  "Учебници"
+]);
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -81,12 +90,50 @@ export const expenses = pgTable("expenses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   description: text("description").notNull(),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  category: text("category"),
+  category: expenseCategoryEnum("category").notNull(),
   month: integer("month").notNull(),
   year: integer("year").notNull(),
   expenseDate: date("expense_date").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const closedMonthlyStatistics = pgTable("closed_monthly_statistics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  month: integer("month").notNull(),
+  year: integer("year").notNull(),
+  monthName: text("month_name").notNull(), // e.g. "Януари 2025"
+  
+  // Income data
+  totalIncome: decimal("total_income", { precision: 10, scale: 2 }).notNull(),
+  paymentsCount: integer("payments_count").notNull(),
+  
+  // Expenses data
+  totalSalaries: decimal("total_salaries", { precision: 10, scale: 2 }).notNull(),
+  totalFixedExpenses: decimal("total_fixed_expenses", { precision: 10, scale: 2 }).notNull(),
+  totalManualExpenses: decimal("total_manual_expenses", { precision: 10, scale: 2 }).notNull(),
+  
+  // Manual expenses by category
+  expenseElectricity: decimal("expense_electricity", { precision: 10, scale: 2 }).notNull().default("0"),
+  expenseWater: decimal("expense_water", { precision: 10, scale: 2 }).notNull().default("0"),
+  expenseAdvertising: decimal("expense_advertising", { precision: 10, scale: 2 }).notNull().default("0"),
+  expenseFuel: decimal("expense_fuel", { precision: 10, scale: 2 }).notNull().default("0"),
+  expenseTextbooks: decimal("expense_textbooks", { precision: 10, scale: 2 }).notNull().default("0"),
+  
+  // Fixed expenses breakdown
+  rent: decimal("rent", { precision: 10, scale: 2 }).notNull(),
+  franchise: decimal("franchise", { precision: 10, scale: 2 }).notNull(),
+  socialSecurity: decimal("social_security", { precision: 10, scale: 2 }).notNull(),
+  accounting: decimal("accounting", { precision: 10, scale: 2 }).notNull(),
+  teacherCount: integer("teacher_count").notNull(),
+  
+  // Net profit
+  netProfit: decimal("net_profit", { precision: 10, scale: 2 }).notNull(),
+  
+  closedAt: timestamp("closed_at").notNull().defaultNow(),
+  closedByUserId: varchar("closed_by_user_id").notNull().references(() => users.id),
+}, (table) => ({
+  monthYearUnique: unique().on(table.month, table.year),
+}));
 
 export const schedules = pgTable("schedules", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -335,3 +382,11 @@ export const insertFeedbackMessageSchema = createInsertSchema(feedbackMessages).
 
 export type FeedbackMessage = typeof feedbackMessages.$inferSelect;
 export type InsertFeedbackMessage = z.infer<typeof insertFeedbackMessageSchema>;
+
+export const insertClosedMonthlyStatisticSchema = createInsertSchema(closedMonthlyStatistics).omit({
+  id: true,
+  closedAt: true,
+});
+
+export type ClosedMonthlyStatistic = typeof closedMonthlyStatistics.$inferSelect;
+export type InsertClosedMonthlyStatistic = z.infer<typeof insertClosedMonthlyStatisticSchema>;

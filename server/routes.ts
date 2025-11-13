@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import passport from "passport";
 import { requireAuth, requireAdmin, hashPassword, verifyPassword } from "./auth";
 import { db } from "./db";
-import { users, schedules, children, teachers, courses, parents, payments, expenses, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests, feedbackMessages } from "@shared/schema";
-import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertExpenseSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema, insertTaskCompletionRequestSchema, insertFeedbackMessageSchema } from "@shared/schema";
+import { users, schedules, children, teachers, courses, parents, payments, expenses, enrollments, monthlyReports, tasks, deletionRequests, taskCompletionRequests, feedbackMessages, closedMonthlyStatistics } from "@shared/schema";
+import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertExpenseSchema, insertChildSchema, insertEnrollmentSchema, insertTeacherSchema, insertParentSchema, insertMonthlyReportSchema, insertTaskSchema, insertDeletionRequestSchema, insertTaskCompletionRequestSchema, insertFeedbackMessageSchema, insertClosedMonthlyStatisticSchema } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
