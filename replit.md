@@ -64,6 +64,15 @@ Preferred communication style: Simple, everyday language.
   - After admin approval, tasks remain visible only in "Завършени" filter for teachers
 - **Authorization**: Backend implements case-insensitive teacher name matching to ensure proper authorization for task updates.
 
+### Teacher Management
+- **Salary Calculation**: Automatic salary calculation displayed on teachers page based on number of unique children taught.
+  - **Standard Rate**: Most teachers receive 50 BGN per unique child
+  - **Special Rate**: Teacher "детската градина" receives 23 BGN per unique child (case-insensitive matching with whitespace trimming)
+  - **Unique Child Counting**: Uses Set-based deduplication to count each child only once, even if enrolled in multiple courses with the same teacher
+  - **Display**: Salary shown in both desktop table view (dedicated "Заплата" column) and mobile card view (badge format)
+- **Student Count**: Shows number of unique children per teacher, not total enrollments
+- **Enrollment Details**: Expandable view shows all child-course combinations for each teacher
+
 ### Schedule Management
 - **Group Display**: Schedules are displayed grouped by day, time, teacher, and course with all children in each class shown together.
 - **Course Name Display**: Mental Arithmetic courses (S, M, A, R, T, Y levels) are displayed as "МА" for simplified visualization. Other courses show their original names.
