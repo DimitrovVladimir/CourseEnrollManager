@@ -1989,6 +1989,179 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Excel Templates Export
+  app.get("/api/templates/:entity", requireAdmin, async (req, res) => {
+    try {
+      const { entity } = req.params;
+      const XLSX = await import("xlsx");
+
+      let workbook;
+      let filename;
+
+      switch (entity) {
+        case "parents": {
+          const ws = XLSX.utils.aoa_to_sheet([
+            ["Име на родител", "Телефон", "Email", "Съгласие лични данни (да/не)", "Съгласие снимки (да/не)"],
+            ["Иван Петров", "0888123456", "ivan@example.com", "да", "да"],
+            ["Мария Георгиева", "0887654321", "maria@example.com", "да", "не"],
+          ]);
+          ws["!cols"] = [
+            { wch: 25 },
+            { wch: 15 },
+            { wch: 25 },
+            { wch: 30 },
+            { wch: 30 },
+          ];
+          workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, ws, "Родители");
+          filename = "shablon_roditeli.xlsx";
+          break;
+        }
+
+        case "children": {
+          const ws = XLSX.utils.aoa_to_sheet([
+            ["Име на дете", "Рождена дата (ГГГГ-ММ-ДД)", "Близнак (да/не)", "Email на родител"],
+            ["Георги Иванов Петров", "2015-03-15", "не", "ivan@example.com"],
+            ["Петър Иванов Петров", "2015-03-15", "да", "ivan@example.com"],
+            ["София Николова Георгиева", "2016-07-22", "не", "maria@example.com"],
+          ]);
+          ws["!cols"] = [
+            { wch: 30 },
+            { wch: 25 },
+            { wch: 20 },
+            { wch: 25 },
+          ];
+          
+          const instructionsWs = XLSX.utils.aoa_to_sheet([
+            ["ИНСТРУКЦИИ:"],
+            [""],
+            ["1. Първо попълнете шаблона 'Родители'"],
+            ["2. В колона 'Email на родител' използвайте същия email като в шаблона 'Родители'"],
+            ["3. След импортиране системата ще свърже децата с родителите автоматично"],
+            ["4. Датата трябва да е във формат ГГГГ-ММ-ДД (пример: 2015-03-15)"],
+            ["5. За близнаци използвайте 'да', за останалите 'не'"],
+          ]);
+          instructionsWs["!cols"] = [{ wch: 80 }];
+          
+          workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, ws, "Деца");
+          XLSX.utils.book_append_sheet(workbook, instructionsWs, "Инструкции");
+          filename = "shablon_deca.xlsx";
+          break;
+        }
+
+        case "teachers": {
+          const ws = XLSX.utils.aoa_to_sheet([
+            ["Име на учител"],
+            ["Мария Иванова"],
+            ["Елена Петрова"],
+            ["Иван Георгиев"],
+          ]);
+          ws["!cols"] = [{ wch: 30 }];
+          workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, ws, "Учители");
+          filename = "shablon_uchiteli.xlsx";
+          break;
+        }
+
+        case "courses": {
+          const ws = XLSX.utils.aoa_to_sheet([
+            ["Име на курс", "Месечна такса (лв)", "Префикс за сертификат"],
+            ["S", "80.00", "MA-S"],
+            ["M", "80.00", "MA-M"],
+            ["A", "80.00", "MA-A"],
+            ["Скорочетене", "100.00", "SR"],
+            ["Финансова грамотност", "100.00", "FG"],
+          ]);
+          ws["!cols"] = [
+            { wch: 30 },
+            { wch: 20 },
+            { wch: 25 },
+          ];
+          workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, ws, "Курсове");
+          filename = "shablon_kursove.xlsx";
+          break;
+        }
+
+        case "enrollments": {
+          const ws = XLSX.utils.aoa_to_sheet([
+            ["Име на дете", "Курс", "Учител", "Статус (active/completed)", "Дата записване (ГГГГ-ММ-ДД)", "Дата начало (ГГГГ-ММ-ДД)"],
+            ["Георги Иванов Петров", "S", "Мария Иванова", "active", "2024-09-01", "2024-09-15"],
+            ["София Николова Георгиева", "M", "Елена Петрова", "active", "2024-09-10", "2024-09-20"],
+          ]);
+          ws["!cols"] = [
+            { wch: 30 },
+            { wch: 20 },
+            { wch: 25 },
+            { wch: 25 },
+            { wch: 28 },
+            { wch: 28 },
+          ];
+          
+          const instructionsWs = XLSX.utils.aoa_to_sheet([
+            ["ИНСТРУКЦИИ:"],
+            [""],
+            ["1. Първо попълнете шаблоните: Деца, Учители и Курсове"],
+            ["2. Използвайте точните имена както сте ги въвели в другите шаблони"],
+            ["3. Статус може да е: active (активен), completed (завършен), unfinished (незавършен)"],
+            ["4. Дати във формат ГГГГ-ММ-ДД"],
+          ]);
+          instructionsWs["!cols"] = [{ wch: 80 }];
+          
+          workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, ws, "Записвания");
+          XLSX.utils.book_append_sheet(workbook, instructionsWs, "Инструкции");
+          filename = "shablon_zapisvania.xlsx";
+          break;
+        }
+
+        case "schedules": {
+          const ws = XLSX.utils.aoa_to_sheet([
+            ["Име на дете", "Учител", "Курс", "Ден (1-7)", "Начален час (ЧЧ:ММ)", "Краен час (ЧЧ:ММ)"],
+            ["Георги Иванов Петров", "Мария Иванова", "S", "1", "17:00", "18:00"],
+            ["София Николова Георгиева", "Елена Петрова", "M", "3", "18:00", "19:00"],
+          ]);
+          ws["!cols"] = [
+            { wch: 30 },
+            { wch: 25 },
+            { wch: 15 },
+            { wch: 12 },
+            { wch: 20 },
+            { wch: 20 },
+          ];
+          
+          const instructionsWs = XLSX.utils.aoa_to_sheet([
+            ["ИНСТРУКЦИИ:"],
+            [""],
+            ["1. Първо попълнете: Деца, Учители и Курсове"],
+            ["2. Ден на седмицата: 1=Понеделник, 2=Вторник, 3=Сряда, 4=Четвъртък, 5=Петък, 6=Събота, 7=Неделя"],
+            ["3. Час във формат ЧЧ:ММ (пример: 17:00, 18:30)"],
+            ["4. Използвайте точните имена както в другите шаблони"],
+          ]);
+          instructionsWs["!cols"] = [{ wch: 80 }];
+          
+          workbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workbook, ws, "График");
+          XLSX.utils.book_append_sheet(workbook, instructionsWs, "Инструкции");
+          filename = "shablon_grafik.xlsx";
+          break;
+        }
+
+        default:
+          return res.status(404).json({ message: "Неизвестен шаблон" });
+      }
+
+      const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+      
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.send(buffer);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Грешка при генериране на шаблон" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

@@ -1,4 +1,4 @@
-import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, TrendingUp, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, TrendingUp, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare, FileSpreadsheet } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -170,6 +170,14 @@ export function AppSidebar() {
                     <Link href="/completion-requests" data-testid="link-completion-requests">
                       <CheckCircle2 className="w-4 h-4" />
                       <span>Заявки за завършване</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={location === "/templates"}>
+                    <Link href="/templates" data-testid="link-templates">
+                      <FileSpreadsheet className="w-4 h-4" />
+                      <span>Excel Шаблони</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
