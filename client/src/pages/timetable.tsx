@@ -226,9 +226,11 @@ export default function Timetable() {
                             <Badge variant="outline" className="text-sm">
                               {getDisplayCourseName(classGroup.courseName)}
                             </Badge>
-                            <div className="text-sm text-muted-foreground">
-                              {classGroup.teachers.join(", ")}
-                            </div>
+                            {user?.role !== "teacher" && (
+                              <div className="text-sm text-muted-foreground">
+                                {classGroup.teachers.join(", ")}
+                              </div>
+                            )}
                           </div>
                         </CardContent>
                       </Card>
@@ -294,9 +296,11 @@ export default function Timetable() {
                                   <Badge variant="outline" className="text-[10px] sm:text-xs">
                                     {getDisplayCourseName(classGroup.courseName)}
                                   </Badge>
-                                  <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
-                                    {classGroup.teachers.join(", ")}
-                                  </div>
+                                  {user?.role !== "teacher" && (
+                                    <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
+                                      {classGroup.teachers.join(", ")}
+                                    </div>
+                                  )}
                                 </div>
                               </Card>
                             ))}
@@ -326,7 +330,9 @@ export default function Timetable() {
                     {selectedClass.startTime} - {selectedClass.endTime}
                   </span>
                 </div>
-                <div className="text-sm font-medium">{selectedClass.teachers.join(", ")}</div>
+                {user?.role !== "teacher" && (
+                  <div className="text-sm font-medium">{selectedClass.teachers.join(", ")}</div>
+                )}
               </div>
               <div className="space-y-2 max-h-[50vh] overflow-y-auto">
                 {selectedClass.children.map((child, idx) => (
