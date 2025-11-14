@@ -19,13 +19,14 @@ PostgreSQL, via Neon serverless database, is used for data storage, with Drizzle
 
 ### Key Features
 *   **Role-Based Access Control**: Admins have full access; Teachers have restricted access to relevant sections like Tasks, Timetable, and specific reporting.
+*   **Role-Based Schedule Filtering**: Teachers see only their own schedules (backend enforces filtering by teacherId), while admins see all schedules. The system includes user-teacher account linking via FK in users table, conditional backend filtering on GET /api/schedules, ownership validation on mutations, and role-based UI (teachers get readonly pre-filled teacher field, admins get interactive dropdown). Anonymous users can access the public timetable page without authentication.
 *   **Child and Parent Management**: Parent information is managed through the Children page; there is no separate Parents page. A unified registration form allows creating new parents or selecting existing ones during child registration.
 *   **Enrollment Management**: Tracks `enrolledAt` and `startedAt` dates, supports multi-course enrollments, and allows editing of enrollment dates.
 *   **Payment System**: Payments are linked to specific children and their course enrollments. Monthly fees are per course, with differential pricing for twins.
 *   **Certificate Management**: Tracks and automatically generates certificate numbers for enrollments, with a dedicated page for management.
 *   **Task Management System**: Allows admins to assign tasks to teachers with priorities and deadlines. Teachers can view their tasks and update their status (pending/in\_progress). A completion request system requires admin approval for task completion.
 *   **Teacher Management**: Automatically calculates teacher salaries based on unique children taught, with a special rate for a specific teacher.
-*   **Schedule Management**: Schedules are grouped by day, time, teacher, and course. Admins can remove individual children or delete entire groups. Teachers must submit deletion requests for schedules.
+*   **Schedule Management**: Schedules are grouped by day, time, teacher, and course. Admins can remove individual children or delete entire groups. Teachers have role-based access: they can only create, view, and delete their own schedules through backend enforcement.
 *   **Deletion Request System**: Teachers submit requests for deleting tasks and schedules, which admins review and approve/reject.
 *   **Info Page**: Provides an Excel-like table view of children with parent contact information and search functionality, accessible to both Admins and Teachers.
 *   **Feedback System**: Automatically generates feedback messages upon payment creation, tracking their status (pending/sent) on a dedicated page.

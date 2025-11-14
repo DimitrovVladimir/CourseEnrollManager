@@ -31,7 +31,7 @@ async function seed() {
 
   const now = new Date();
 
-  // 1. Create users (admin + 3 teachers)
+  // 1. Create admin user
   const adminPassword = await hashPassword("admin");
   const teacherPassword = await hashPassword("teacher");
 
@@ -41,27 +41,7 @@ async function seed() {
     role: "admin"
   }).returning();
 
-  const [userMaria] = await db.insert(users).values({
-    username: "maria",
-    passwordHash: teacherPassword,
-    role: "teacher"
-  }).returning();
-
-  const [userElena] = await db.insert(users).values({
-    username: "elena",
-    passwordHash: teacherPassword,
-    role: "teacher"
-  }).returning();
-
-  const [userIvan] = await db.insert(users).values({
-    username: "ivan",
-    passwordHash: teacherPassword,
-    role: "teacher"
-  }).returning();
-
-  console.log("✅ Created users (admin + 3 teachers)");
-
-  // 2. Create teachers
+  // 2. Create teachers first (so we can reference their IDs)
   const [teacherMaria] = await db.insert(teachers).values({
     name: "Мария Иванова"
   }).returning();
@@ -76,7 +56,31 @@ async function seed() {
 
   console.log("✅ Created teachers");
 
-  // 3. Create courses
+  // 3. Create teacher users with teacherId links
+  const [userMaria] = await db.insert(users).values({
+    username: "maria",
+    passwordHash: teacherPassword,
+    role: "teacher",
+    teacherId: teacherMaria.id
+  }).returning();
+
+  const [userElena] = await db.insert(users).values({
+    username: "elena",
+    passwordHash: teacherPassword,
+    role: "teacher",
+    teacherId: teacherElena.id
+  }).returning();
+
+  const [userIvan] = await db.insert(users).values({
+    username: "ivan",
+    passwordHash: teacherPassword,
+    role: "teacher",
+    teacherId: teacherIvan.id
+  }).returning();
+
+  console.log("✅ Created users (admin + 3 teachers)");
+
+  // 4. Create courses
   const [courseMentalArithmetic] = await db.insert(courses).values({
     name: "Ментална Аритметика",
     monthlyFee: "80.00",

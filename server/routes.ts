@@ -47,6 +47,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: user.id,
         username: user.username,
         role: user.role,
+        teacherId: user.teacherId || undefined,
       });
     }
     res.status(401).json({ message: "Не сте влезли в системата" });
@@ -417,6 +418,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Schedule routes
   app.get("/api/schedules", async (req, res) => {
     try {
+      const user = req.user as any; // May be undefined for anonymous requests
+      
+      // Build query conditions based on user role (if authenticated)
+      const conditions = [];
+      if (user?.role === "teacher" && user.teacherId) {
+        // Teachers can only see their own schedules
+        conditions.push(eq(schedules.teacherId, user.teacherId));
+      }
+      // Anonymous users and admins see all schedules (no filter)
+
       const allSchedules = await db
         .select({
           id: schedules.id,
@@ -434,7 +445,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .from(schedules)
         .leftJoin(children, eq(schedules.childId, children.id))
         .leftJoin(teachers, eq(schedules.teacherId, teachers.id))
-        .leftJoin(courses, eq(schedules.courseId, courses.id));
+        .leftJoin(courses, eq(schedules.courseId, courses.id))
+        .where(conditions.length > 0 ? and(...conditions) : undefined);
 
       // Format times to HH:MM (remove seconds)
       const formattedSchedules = allSchedules.map(schedule => ({
@@ -449,9 +461,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/schedules", async (req, res) => {
+  app.post("/api/schedules", requireAuth, async (req, res) => {
     try {
-      const { childId, teacherId, courseId, dayOfWeek, startTime, endTime, courseStartDate, status } = req.body;
+      const user = req.user as any;
+      let { childId, teacherId, courseId, dayOfWeek, startTime, endTime, courseStartDate, status } = req.body;
+      
+      // SECURITY: Teachers can only create schedules for themselves
+      if (user.role === "teacher") {
+        if (!user.teacherId) {
+          return res.status(403).json({ message: "Нямате преподавателски профил" });
+        }
+        teacherId = user.teacherId; // Override with teacher's own ID
+      }
       
       // Check if enrollment already exists for this child-course-teacher combination
       const existingEnrollment = await db
@@ -516,9 +537,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/schedules/:id", async (req, res) => {
+  app.delete("/api/schedules/:id", requireAuth, async (req, res) => {
     try {
+      const user = req.user as any;
       const { id } = req.params;
+      
+      // SECURITY: Teachers can only delete their own schedules
+      if (user.role === "teacher" && user.teacherId) {
+        // First check if this schedule belongs to the teacher
+        const [schedule] = await db
+          .select()
+          .from(schedules)
+          .where(eq(schedules.id, id))
+          .limit(1);
+        
+        if (!schedule) {
+          return res.status(404).json({ message: "Записът не е намерен" });
+        }
+        
+        if (schedule.teacherId !== user.teacherId) {
+          return res.status(403).json({ message: "Нямате право да изтриете този запис" });
+        }
+      }
       
       await db
         .delete(schedules)
@@ -530,25 +570,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/schedules/group/delete", async (req, res) => {
+  app.post("/api/schedules/group/delete", requireAuth, async (req, res) => {
     try {
+      const user = req.user as any;
       const { dayOfWeek, startTime, endTime, teacherId, courseId } = req.body;
       
-      // Normalize time format: append ":00" if not present (HH:MM -> HH:MM:SS)
-      const normalizedStartTime = startTime.length === 5 ? `${startTime}:00` : startTime;
-      const normalizedEndTime = endTime.length === 5 ? `${endTime}:00` : endTime;
+      // SECURITY: Build WHERE clause based on role - teachers scope by authenticated teacherId
+      let whereConditions;
+      
+      if (user.role === "teacher") {
+        if (!user.teacherId) {
+          return res.status(403).json({ message: "Нямате преподавателски профил" });
+        }
+        
+        // Teachers: scope deletion to their own schedules only (ignore request teacherId)
+        const normalizedStartTime = startTime.length === 5 ? `${startTime}:00` : startTime;
+        const normalizedEndTime = endTime.length === 5 ? `${endTime}:00` : endTime;
+        
+        whereConditions = and(
+          eq(schedules.dayOfWeek, dayOfWeek),
+          eq(schedules.startTime, normalizedStartTime),
+          eq(schedules.endTime, normalizedEndTime),
+          eq(schedules.teacherId, user.teacherId), // Use authenticated user's teacherId
+          eq(schedules.courseId, courseId)
+        );
+      } else {
+        // Admins: use teacherId from request
+        const normalizedStartTime = startTime.length === 5 ? `${startTime}:00` : startTime;
+        const normalizedEndTime = endTime.length === 5 ? `${endTime}:00` : endTime;
+        
+        whereConditions = and(
+          eq(schedules.dayOfWeek, dayOfWeek),
+          eq(schedules.startTime, normalizedStartTime),
+          eq(schedules.endTime, normalizedEndTime),
+          eq(schedules.teacherId, teacherId),
+          eq(schedules.courseId, courseId)
+        );
+      }
       
       const deletedRows = await db
         .delete(schedules)
-        .where(
-          and(
-            eq(schedules.dayOfWeek, dayOfWeek),
-            eq(schedules.startTime, normalizedStartTime),
-            eq(schedules.endTime, normalizedEndTime),
-            eq(schedules.teacherId, teacherId),
-            eq(schedules.courseId, courseId)
-          )
-        )
+        .where(whereConditions)
         .returning();
 
       if (deletedRows.length === 0) {

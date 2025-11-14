@@ -58,7 +58,7 @@ export default function Timetable() {
   const [selectedTeacher, setSelectedTeacher] = useState<string>("all");
   const [selectedClass, setSelectedClass] = useState<ClassGroup | null>(null);
 
-  const { data: user } = useQuery<{ username: string; role: string }>({
+  const { data: user } = useQuery<{ username: string; role: string; teacherId?: string }>({
     queryKey: ["/api/auth/me"],
   });
 
@@ -66,17 +66,10 @@ export default function Timetable() {
     queryKey: ["/api/schedules"],
   });
 
-  // For teachers, find their teacherId based on username
-  const teacherId = user?.role === "teacher" 
-    ? schedules.find(s => s.teacherName.toLowerCase().replace(/\s+/g, '') === user.username)?.teacherId
-    : null;
-
-  // Filter schedules by teacher
-  const filteredSchedules = user?.role === "teacher" && teacherId
-    ? schedules.filter(s => s.teacherId === teacherId)
-    : selectedTeacher === "all" 
-      ? schedules 
-      : schedules.filter(s => s.teacherId === selectedTeacher);
+  // Backend already filters schedules for teachers, so we only need client-side filtering for admin teacher selection
+  const filteredSchedules = user?.role === "admin" && selectedTeacher !== "all"
+    ? schedules.filter(s => s.teacherId === selectedTeacher)
+    : schedules;
 
   // Create weekly grid data
   const weeklyGrid: Record<number, Record<string, ClassGroup[]>> = {};

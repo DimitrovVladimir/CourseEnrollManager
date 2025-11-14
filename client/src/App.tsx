@@ -64,6 +64,21 @@ function Router() {
   );
 }
 
+// Public app wrapper for anonymous-accessible routes
+function PublicApp() {
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="flex items-center justify-between gap-2 px-6 py-4 border-b border-border/50 bg-card/30 backdrop-blur-sm sticky top-0 z-10">
+        <h1 className="text-xl font-semibold">График</h1>
+        <ThemeToggle />
+      </header>
+      <main>
+        <Timetable />
+      </main>
+    </div>
+  );
+}
+
 function AuthenticatedApp() {
   const { data: user, isLoading, refetch } = useQuery({
     queryKey: ["/api/auth/me"],
@@ -123,7 +138,10 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AuthenticatedApp />
+        <Switch>
+          <Route path="/timetable" component={PublicApp} />
+          <Route path="/*" component={AuthenticatedApp} />
+        </Switch>
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

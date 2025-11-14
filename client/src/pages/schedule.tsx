@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Plus, Calendar, Clock, Trash2, X } from "lucide-react";
@@ -89,7 +89,7 @@ export default function Schedule() {
     status: "active" as "active" | "completed" | "unfinished",
   });
 
-  const { data: user } = useQuery<{ role: string; username: string }>({
+  const { data: user } = useQuery<{ role: string; username: string; teacherId?: string }>({
     queryKey: ['/api/auth/me'],
   });
 
@@ -112,6 +112,15 @@ export default function Schedule() {
   const children = childrenData;
   const teachers = teachersData;
   const courses = coursesData;
+
+  // Auto-fill teacherId for teachers when dialog opens
+  useEffect(() => {
+    if (isDialogOpen && user?.role === "teacher" && user.teacherId) {
+      setFormData(prev => 
+        prev.teacherId === user.teacherId ? prev : { ...prev, teacherId: user.teacherId! }
+      );
+    }
+  }, [isDialogOpen, user]);
 
   const createScheduleMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -385,7 +394,11 @@ export default function Schedule() {
             Седмичен график на учениците и преподавателите
           </p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-schedule" className="w-fit">
+        <Button 
+          onClick={() => setIsDialogOpen(true)}
+          data-testid="button-add-schedule" 
+          className="w-fit"
+        >
           <Plus className="mr-2 h-4 w-4" />
           <span className="hidden sm:inline">Запиши курс</span>
           <span className="sm:hidden">Запиши</span>
@@ -593,64 +606,74 @@ export default function Schedule() {
 
               <div>
                 <Label htmlFor="teacher">Преподавател*</Label>
-                <Popover
-                  open={teacherComboboxOpen}
-                  onOpenChange={(open) => {
-                    setTeacherComboboxOpen(open);
-                    if (!open) {
-                      setTeacherSearchTerm("");
-                    }
-                  }}
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={teacherComboboxOpen}
-                      className="w-full justify-between"
-                      data-testid="select-schedule-teacher"
-                    >
-                      {formData.teacherId
-                        ? teachers.find((teacher) => teacher.id === formData.teacherId)?.name
-                        : "Изберете преподавател..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-full p-0" align="start">
-                    <Command shouldFilter={false}>
-                      <CommandInput
-                        placeholder="Търсене на преподавател..."
-                        value={teacherSearchTerm}
-                        onValueChange={setTeacherSearchTerm}
-                      />
-                      <CommandList>
-                        <CommandEmpty>Не е намерен преподавател.</CommandEmpty>
-                        <CommandGroup>
-                          {filteredTeachers.map((teacher) => (
-                            <CommandItem
-                              key={teacher.id}
-                              value={teacher.name}
-                              onSelect={() => {
-                                setFormData({ ...formData, teacherId: teacher.id });
-                                setTeacherComboboxOpen(false);
-                                setTeacherSearchTerm("");
-                              }}
-                              data-testid={`option-schedule-teacher-${teacher.id}`}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  formData.teacherId === teacher.id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              {teacher.name}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                {user?.role === "teacher" ? (
+                  <Input
+                    value={teachers.find((t) => t.id === formData.teacherId)?.name || ""}
+                    readOnly
+                    disabled
+                    className="bg-muted"
+                    data-testid="input-schedule-teacher-readonly"
+                  />
+                ) : (
+                  <Popover
+                    open={teacherComboboxOpen}
+                    onOpenChange={(open) => {
+                      setTeacherComboboxOpen(open);
+                      if (!open) {
+                        setTeacherSearchTerm("");
+                      }
+                    }}
+                  >
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={teacherComboboxOpen}
+                        className="w-full justify-between"
+                        data-testid="select-schedule-teacher"
+                      >
+                        {formData.teacherId
+                          ? teachers.find((teacher) => teacher.id === formData.teacherId)?.name
+                          : "Изберете преподавател..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command shouldFilter={false}>
+                        <CommandInput
+                          placeholder="Търсене на преподавател..."
+                          value={teacherSearchTerm}
+                          onValueChange={setTeacherSearchTerm}
+                        />
+                        <CommandList>
+                          <CommandEmpty>Не е намерен преподавател.</CommandEmpty>
+                          <CommandGroup>
+                            {filteredTeachers.map((teacher) => (
+                              <CommandItem
+                                key={teacher.id}
+                                value={teacher.name}
+                                onSelect={() => {
+                                  setFormData({ ...formData, teacherId: teacher.id });
+                                  setTeacherComboboxOpen(false);
+                                  setTeacherSearchTerm("");
+                                }}
+                                data-testid={`option-schedule-teacher-${teacher.id}`}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    formData.teacherId === teacher.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {teacher.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                )}
               </div>
 
               <div>

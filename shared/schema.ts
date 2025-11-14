@@ -22,11 +22,18 @@ export const EXPENSE_CATEGORY_METADATA = EXPENSE_CATEGORIES.map(label => ({
 
 export const expenseCategoryEnum = pgEnum("expense_category", EXPENSE_CATEGORIES);
 
+export const teachers = pgTable("teachers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   role: text("role").notNull().$type<"admin" | "teacher">(),
+  teacherId: varchar("teacher_id").references(() => teachers.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -46,12 +53,6 @@ export const children = pgTable("children", {
   fullName: text("full_name").notNull(),
   birthDate: date("birth_date").notNull(),
   isTwin: boolean("is_twin").notNull().default(false),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
-
-export const teachers = pgTable("teachers", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: text("name").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
