@@ -7,6 +7,8 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 import Dashboard from "@/pages/dashboard";
 import Timetable from "@/pages/timetable";
 import Children from "@/pages/children";
@@ -66,10 +68,39 @@ function Router() {
 
 // Public app wrapper for anonymous-accessible routes
 function PublicApp() {
+  const { data: user } = useQuery<{ role: string }>({ 
+    queryKey: ["/api/auth/me"],
+    retry: false,
+  });
+  const [, setLocation] = useLocation();
+
+  const handleBackToMenu = () => {
+    if (user?.role === "teacher") {
+      setLocation("/tasks");
+    } else if (user?.role === "admin") {
+      setLocation("/");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between gap-2 px-6 py-4 border-b border-border/50 bg-card/30 backdrop-blur-sm sticky top-0 z-10">
-        <h1 className="text-xl font-semibold">График</h1>
+        <div className="flex items-center gap-3">
+          {user && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleBackToMenu}
+              className="gap-2"
+              data-testid="button-back-to-menu"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Меню
+            </Button>
+          )}
+          <h1 className="text-xl font-semibold">График</h1>
+        </div>
         <ThemeToggle />
       </header>
       <main>
