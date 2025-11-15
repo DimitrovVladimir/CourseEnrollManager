@@ -22,9 +22,15 @@ export const EXPENSE_CATEGORY_METADATA = EXPENSE_CATEGORIES.map(label => ({
 
 export const expenseCategoryEnum = pgEnum("expense_category", EXPENSE_CATEGORIES);
 
+// Contract types for teachers
+export const CONTRACT_TYPES = ["permanent", "civil", "none"] as const;
+export const contractTypeEnum = pgEnum("contract_type", CONTRACT_TYPES);
+
 export const teachers = pgTable("teachers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
+  contractType: contractTypeEnum("contract_type").notNull().default("permanent"),
+  civilInsuranceRate: decimal("civil_insurance_rate", { precision: 5, scale: 2 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

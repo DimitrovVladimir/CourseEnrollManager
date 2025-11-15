@@ -1038,6 +1038,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Calculate total salaries based on active enrollments for this month
       let totalSalaries = 0;
+      const teacherSalaries: { teacherId: string; salary: number; contractType: string; civilInsuranceRate: string | null }[] = [];
+      
       allTeachers.forEach(teacher => {
         const teacherEnrollments = allEnrollments.filter(
           e => e.teacherId === teacher.id && isActiveForMonth(e)
@@ -1045,7 +1047,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const uniqueChildIds = new Set(teacherEnrollments.map(e => e.childId));
         const studentCount = uniqueChildIds.size;
         const ratePerChild = teacher.name.toLowerCase().trim() === "детската градина" ? 23 : 50;
-        totalSalaries += studentCount * ratePerChild;
+        const salary = studentCount * ratePerChild;
+        totalSalaries += salary;
+        
+        teacherSalaries.push({
+          teacherId: teacher.id,
+          salary,
+          contractType: teacher.contractType || "permanent",
+          civilInsuranceRate: teacher.civilInsuranceRate,
+        });
+      });
+
+      // Calculate social security based on contract types
+      let totalSocialSecurity = 0;
+      teacherSalaries.forEach(ts => {
+        if (ts.contractType === "permanent") {
+          // Fixed rate for permanent contracts
+          totalSocialSecurity += 600;
+        } else if (ts.contractType === "civil" && ts.civilInsuranceRate) {
+          // Percentage of salary for civil contracts
+          const rate = parseFloat(ts.civilInsuranceRate) / 100;
+          totalSocialSecurity += ts.salary * rate;
+        }
+        // "none" contract type = no insurance (0)
       });
 
       // Fixed monthly expenses
@@ -1053,14 +1077,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fixedExpenses = {
         rent: 791,
         franchise: 420,
-        socialSecurityPerTeacher: 600,
+        socialSecurity: totalSocialSecurity,
         accounting: 150,
       };
 
       const totalFixedExpenses = 
         fixedExpenses.rent +
         fixedExpenses.franchise +
-        (fixedExpenses.socialSecurityPerTeacher * teacherCount) +
+        fixedExpenses.socialSecurity +
         fixedExpenses.accounting;
 
       // Get manual expenses for the selected month
@@ -1109,7 +1133,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             total: totalFixedExpenses,
             rent: fixedExpenses.rent,
             franchise: fixedExpenses.franchise,
-            socialSecurity: fixedExpenses.socialSecurityPerTeacher * teacherCount,
+            socialSecurity: fixedExpenses.socialSecurity,
             accounting: fixedExpenses.accounting,
             teacherCount,
           },
@@ -1203,6 +1227,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       let totalSalaries = 0;
+      const teacherSalaries: { teacherId: string; salary: number; contractType: string; civilInsuranceRate: string | null }[] = [];
+      
       allTeachers.forEach(teacher => {
         const teacherEnrollments = allEnrollments.filter(
           e => e.teacherId === teacher.id && isActiveForMonth(e)
@@ -1210,21 +1236,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const uniqueChildIds = new Set(teacherEnrollments.map(e => e.childId));
         const studentCount = uniqueChildIds.size;
         const ratePerChild = teacher.name.toLowerCase().trim() === "детската градина" ? 23 : 50;
-        totalSalaries += studentCount * ratePerChild;
+        const salary = studentCount * ratePerChild;
+        totalSalaries += salary;
+        
+        teacherSalaries.push({
+          teacherId: teacher.id,
+          salary,
+          contractType: teacher.contractType || "permanent",
+          civilInsuranceRate: teacher.civilInsuranceRate,
+        });
+      });
+
+      // Calculate social security based on contract types
+      let totalSocialSecurity = 0;
+      teacherSalaries.forEach(ts => {
+        if (ts.contractType === "permanent") {
+          totalSocialSecurity += 600;
+        } else if (ts.contractType === "civil" && ts.civilInsuranceRate) {
+          const rate = parseFloat(ts.civilInsuranceRate) / 100;
+          totalSocialSecurity += ts.salary * rate;
+        }
       });
 
       const teacherCount = allTeachers.length;
       const fixedExpenses = {
         rent: 791,
         franchise: 420,
-        socialSecurityPerTeacher: 600,
+        socialSecurity: totalSocialSecurity,
         accounting: 150,
       };
 
       const totalFixedExpenses = 
         fixedExpenses.rent +
         fixedExpenses.franchise +
-        (fixedExpenses.socialSecurityPerTeacher * teacherCount) +
+        fixedExpenses.socialSecurity +
         fixedExpenses.accounting;
 
       const manualExpenses = await db
@@ -1286,7 +1331,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ...categoryValues,
           rent: fixedExpenses.rent.toString(),
           franchise: fixedExpenses.franchise.toString(),
-          socialSecurity: (fixedExpenses.socialSecurityPerTeacher * teacherCount).toString(),
+          socialSecurity: fixedExpenses.socialSecurity.toString(),
           accounting: fixedExpenses.accounting.toString(),
           teacherCount,
           netProfit: netProfit.toString(),
@@ -2052,14 +2097,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         case "teachers": {
           const ws = XLSX.utils.aoa_to_sheet([
-            ["Име на учител"],
-            ["Мария Иванова"],
-            ["Елена Петрова"],
-            ["Иван Георгиев"],
+            ["Име на учител", "Вид договор", "Осигуровки при граждански договор (%)"],
+            ["Мария Иванова", "Постоянен", ""],
+            ["Елена Петрова", "Граждански", "10.00"],
+            ["Иван Георгиев", "Без договор", ""],
           ]);
-          ws["!cols"] = [{ wch: 30 }];
+          ws["!cols"] = [
+            { wch: 30 },
+            { wch: 20 },
+            { wch: 40 },
+          ];
+          
+          const instructionsWs = XLSX.utils.aoa_to_sheet([
+            ["ИНСТРУКЦИИ:"],
+            [""],
+            ["Видове договори:"],
+            ["• Постоянен - осигуровки 600 лв на месец"],
+            ["• Граждански - осигуровки като процент от заплатата (въведете процента в колона 3)"],
+            ["• Без договор - без осигуровки (0 лв)"],
+            [""],
+            ["Примери:"],
+            ["1. Учител с постоянен договор → 'Постоянен' + празно поле за осигуровки"],
+            ["2. Учител с граждански договор и 10% осигуровки → 'Граждански' + '10.00'"],
+            ["3. Учител без договор → 'Без договор' + празно поле за осигуровки"],
+          ]);
+          instructionsWs["!cols"] = [{ wch: 80 }];
+          
           workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, ws, "Учители");
+          XLSX.utils.book_append_sheet(workbook, instructionsWs, "Инструкции");
           filename = "shablon_uchiteli.xlsx";
           break;
         }

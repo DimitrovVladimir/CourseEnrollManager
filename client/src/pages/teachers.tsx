@@ -23,8 +23,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import type { Teacher } from "@shared/schema";
+import { CONTRACT_TYPES } from "@shared/schema";
 
 export default function Teachers() {
   const { toast } = useToast();
@@ -34,10 +42,14 @@ export default function Teachers() {
   const [expandedTeacherId, setExpandedTeacherId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
+    contractType: "permanent" as "permanent" | "civil" | "none",
+    civilInsuranceRate: "",
   });
 
   const { data: teachers = [], isLoading: teachersLoading } = useQuery<Teacher[]>({
     queryKey: ["/api/teachers"],
+    staleTime: 0,
+    gcTime: 0,
   });
 
   const { data: enrollments = [] } = useQuery<any[]>({
@@ -53,17 +65,20 @@ export default function Teachers() {
   });
 
   const createTeacherMutation = useMutation({
-    mutationFn: async (data: { name: string }) => {
-      return apiRequest("POST", "/api/teachers", data);
+    mutationFn: async (data: { name: string; contractType: "permanent" | "civil" | "none"; civilInsuranceRate?: string }) => {
+      const res = await apiRequest("POST", "/api/teachers", data);
+      return res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teachers"] });
+    onSuccess: async (newTeacher) => {
+      // Optimistically update cache with new teacher data
+      queryClient.setQueryData(["/api/teachers"], (old: Teacher[] = []) => [...old, newTeacher]);
+      
       toast({
         title: "Успех",
         description: "Преподавателят беше добавен успешно",
       });
       setIsDialogOpen(false);
-      setFormData({ name: "" });
+      setFormData({ name: "", contractType: "permanent", civilInsuranceRate: "" });
     },
     onError: () => {
       toast({
@@ -75,18 +90,23 @@ export default function Teachers() {
   });
 
   const updateTeacherMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: { name: string } }) => {
-      return apiRequest("PATCH", `/api/teachers/${id}`, data);
+    mutationFn: async ({ id, data }: { id: string; data: { name: string; contractType: "permanent" | "civil" | "none"; civilInsuranceRate?: string } }) => {
+      const res = await apiRequest("PATCH", `/api/teachers/${id}`, data);
+      return res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teachers"] });
+    onSuccess: async (updatedTeacher, variables) => {
+      // Optimistically update cache with updated teacher data
+      queryClient.setQueryData(["/api/teachers"], (old: Teacher[] = []) => 
+        old.map(t => t.id === variables.id ? updatedTeacher : t)
+      );
+      
       toast({
         title: "Успех",
         description: "Преподавателят беше редактиран успешно",
       });
       setIsDialogOpen(false);
       setEditingTeacher(null);
-      setFormData({ name: "" });
+      setFormData({ name: "", contractType: "permanent", civilInsuranceRate: "" });
     },
     onError: () => {
       toast({
@@ -149,16 +169,27 @@ export default function Teachers() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const submitData = {
+      name: formData.name,
+      contractType: formData.contractType,
+      civilInsuranceRate: formData.contractType === "civil" && formData.civilInsuranceRate 
+        ? formData.civilInsuranceRate 
+        : undefined,
+    };
     if (editingTeacher) {
-      updateTeacherMutation.mutate({ id: editingTeacher.id, data: formData });
+      updateTeacherMutation.mutate({ id: editingTeacher.id, data: submitData });
     } else {
-      createTeacherMutation.mutate(formData);
+      createTeacherMutation.mutate(submitData);
     }
   };
 
   const handleEdit = (teacher: Teacher) => {
     setEditingTeacher(teacher);
-    setFormData({ name: teacher.name });
+    setFormData({ 
+      name: teacher.name,
+      contractType: teacher.contractType || "permanent",
+      civilInsuranceRate: teacher.civilInsuranceRate || "",
+    });
     setIsDialogOpen(true);
   };
 
@@ -172,7 +203,7 @@ export default function Teachers() {
     setIsDialogOpen(open);
     if (!open) {
       setEditingTeacher(null);
-      setFormData({ name: "" });
+      setFormData({ name: "", contractType: "permanent", civilInsuranceRate: "" });
     }
   };
 
@@ -374,6 +405,45 @@ export default function Teachers() {
                   data-testid="input-teacher-name"
                 />
               </div>
+              
+              <div>
+                <Label htmlFor="contractType">Вид договор*</Label>
+                <Select
+                  value={formData.contractType}
+                  onValueChange={(value: "permanent" | "civil" | "none") => 
+                    setFormData({ ...formData, contractType: value })
+                  }
+                >
+                  <SelectTrigger id="contractType" data-testid="select-contract-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="permanent">Постоянен</SelectItem>
+                    <SelectItem value="civil">Граждански</SelectItem>
+                    <SelectItem value="none">Без договор</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {formData.contractType === "civil" && (
+                <div>
+                  <Label htmlFor="civilInsuranceRate">Осигуровки при граждански договор (%)</Label>
+                  <Input
+                    id="civilInsuranceRate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    placeholder="Напр. 10.00"
+                    value={formData.civilInsuranceRate}
+                    onChange={(e) => setFormData({ ...formData, civilInsuranceRate: e.target.value })}
+                    data-testid="input-civil-insurance-rate"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Въведете процента осигуровки за граждански договор
+                  </p>
+                </div>
+              )}
             </div>
             <DialogFooter className="mt-6">
               <Button
