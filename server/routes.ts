@@ -247,6 +247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           birthDate: children.birthDate,
           parentId: children.parentId,
           isTwin: children.isTwin,
+          contractNumber: children.contractNumber,
           archived: children.archived,
           createdAt: children.createdAt,
         })
@@ -269,6 +270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           birthDate: children.birthDate,
           parentId: children.parentId,
           isTwin: children.isTwin,
+          contractNumber: children.contractNumber,
           archived: children.archived,
           createdAt: children.createdAt,
         })
