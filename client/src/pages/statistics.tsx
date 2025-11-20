@@ -32,6 +32,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import type { Expense } from "@shared/schema";
 import { EXPENSE_CATEGORIES } from "@shared/schema";
+import { formatDate } from "@/lib/date-utils";
 
 export default function Statistics() {
   const { toast } = useToast();
@@ -420,7 +421,7 @@ export default function Statistics() {
                   <TableRow key={expense.id} data-testid={`row-expense-${expense.id}`}>
                     <TableCell className="font-medium">{expense.description}</TableCell>
                     <TableCell>{expense.category || "-"}</TableCell>
-                    <TableCell>{new Date(expense.expenseDate).toLocaleDateString('bg-BG')}</TableCell>
+                    <TableCell>{formatDate(expense.expenseDate)}</TableCell>
                     <TableCell className="text-right font-semibold">{parseFloat(expense.amount).toFixed(2)} лв</TableCell>
                     <TableCell className="text-right">
                       <Button
