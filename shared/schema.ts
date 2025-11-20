@@ -59,6 +59,7 @@ export const children = pgTable("children", {
   fullName: text("full_name").notNull(),
   birthDate: date("birth_date").notNull(),
   isTwin: boolean("is_twin").notNull().default(false),
+  archived: boolean("archived").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
