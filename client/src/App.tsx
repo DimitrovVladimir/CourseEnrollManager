@@ -12,6 +12,7 @@ import { ArrowLeft } from "lucide-react";
 import Dashboard from "@/pages/dashboard";
 import Timetable from "@/pages/timetable";
 import Children from "@/pages/children";
+import ArchivedChildren from "@/pages/archived-children";
 import Teachers from "@/pages/teachers";
 import Courses from "@/pages/courses";
 import Payments from "@/pages/payments";
@@ -49,6 +50,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/timetable" component={Timetable} />
       <Route path="/children" component={Children} />
+      <Route path="/archived-children" component={ArchivedChildren} />
       <Route path="/info" component={Info} />
       <Route path="/teachers" component={Teachers} />
       <Route path="/courses" component={Courses} />

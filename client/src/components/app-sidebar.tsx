@@ -1,4 +1,4 @@
-import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, TrendingUp, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare, FileSpreadsheet } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, TrendingUp, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare, FileSpreadsheet, Archive } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -32,6 +32,11 @@ const adminMenuItems = [
     title: "Деца",
     url: "/children",
     icon: GraduationCap,
+  },
+  {
+    title: "Стари клиенти",
+    url: "/archived-children",
+    icon: Archive,
   },
   {
     title: "Инфо",
@@ -95,6 +100,11 @@ const teacherMenuItems = [
     title: "Деца",
     url: "/children",
     icon: GraduationCap,
+  },
+  {
+    title: "Стари клиенти",
+    url: "/archived-children",
+    icon: Archive,
   },
   {
     title: "Инфо",
