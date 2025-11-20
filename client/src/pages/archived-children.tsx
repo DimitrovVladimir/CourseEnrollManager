@@ -154,6 +154,7 @@ export default function ArchivedChildren() {
                     <TableRow>
                       <TableHead>Име на дете</TableHead>
                       <TableHead>Възраст</TableHead>
+                      <TableHead>Номер Договор</TableHead>
                       <TableHead>Родител</TableHead>
                       <TableHead>Телефон</TableHead>
                       <TableHead>Имейл</TableHead>
@@ -180,6 +181,9 @@ export default function ArchivedChildren() {
                             </div>
                           </TableCell>
                           <TableCell>{age ? `${age} г.` : "-"}</TableCell>
+                          <TableCell data-testid={`text-contract-number-${child.id}`}>
+                            {child.contractNumber || "-"}
+                          </TableCell>
                           <TableCell>{parent?.name || "Неизвестен"}</TableCell>
                           <TableCell className="font-mono text-sm">{parent?.phone || "-"}</TableCell>
                           <TableCell className="text-sm">{parent?.email || "-"}</TableCell>
@@ -245,6 +249,12 @@ export default function ArchivedChildren() {
                       </div>
 
                       <div className="space-y-2 text-sm">
+                        <div>
+                          <span className="text-muted-foreground">Номер договор: </span>
+                          <span className="font-medium" data-testid={`text-contract-number-${child.id}`}>
+                            {child.contractNumber || "-"}
+                          </span>
+                        </div>
                         <div>
                           <span className="text-muted-foreground">Родител: </span>
                           <span className="font-medium">{parent?.name || "Неизвестен"}</span>

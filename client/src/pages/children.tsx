@@ -138,7 +138,7 @@ export default function Children() {
       });
       setIsDialogOpen(false);
       setEditingChild(null);
-      setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
+      setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false, contractNumber: "" });
     },
     onError: (error: any) => {
       toast({
@@ -160,7 +160,7 @@ export default function Children() {
       });
       setIsDialogOpen(false);
       setEditingChild(null);
-      setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
+      setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false, contractNumber: "" });
     },
     onError: (error: any) => {
       toast({
