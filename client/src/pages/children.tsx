@@ -65,6 +65,7 @@ export default function Children() {
     birthDate: "",
     parentId: "",
     isTwin: false,
+    contractNumber: "",
   });
   const [parentMode, setParentMode] = useState<"existing" | "new">("existing");
   const [newParentData, setNewParentData] = useState({
@@ -268,6 +269,7 @@ export default function Children() {
             fullName: formData.fullName,
             birthDate: formData.birthDate,
             isTwin: formData.isTwin,
+            contractNumber: formData.contractNumber,
             parentId: newParent.id 
           });
         } catch (error) {
@@ -287,6 +289,7 @@ export default function Children() {
       birthDate: child.birthDate,
       parentId: child.parentId,
       isTwin: child.isTwin,
+      contractNumber: child.contractNumber || "",
     });
     // Reset parent mode to existing when editing
     setParentMode("existing");
@@ -299,7 +302,7 @@ export default function Children() {
 
   const resetForm = () => {
     setEditingChild(null);
-    setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false });
+    setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false, contractNumber: "" });
     setParentMode("existing");
     setNewParentData({
       name: "",
@@ -471,6 +474,12 @@ export default function Children() {
                         <span className="font-medium">{age} г.</span>
                       </div>
                       <div className="flex justify-between">
+                        <span className="text-muted-foreground">Номер договор:</span>
+                        <span className="font-medium" data-testid={`text-contract-number-${child.id}`}>
+                          {child.contractNumber || '-'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Родител:</span>
                         <span className="font-medium">{parent?.name || 'Неизвестен'}</span>
                       </div>
@@ -499,6 +508,7 @@ export default function Children() {
                   <TableHead>Пълно Име</TableHead>
                   <TableHead>Рождена Дата</TableHead>
                   <TableHead>Възраст</TableHead>
+                  <TableHead>Номер Договор</TableHead>
                   <TableHead>Родител</TableHead>
                   <TableHead>Записвания (Курс - Преподавател)</TableHead>
                   <TableHead className="text-right">Действия</TableHead>
@@ -522,6 +532,9 @@ export default function Children() {
                       </TableCell>
                       <TableCell>{formatDate(child.birthDate)}</TableCell>
                       <TableCell>{age} г.</TableCell>
+                      <TableCell data-testid={`text-contract-number-${child.id}`}>
+                        {child.contractNumber || '-'}
+                      </TableCell>
                       <TableCell>{parent?.name || 'Неизвестен'}</TableCell>
                       <TableCell>
                         <Button
@@ -603,6 +616,19 @@ export default function Children() {
                     Възраст: {calculateAge(formData.birthDate)} години
                   </p>
                 )}
+              </div>
+              <div>
+                <Label htmlFor="contractNumber">Номер на Договор</Label>
+                <Input
+                  id="contractNumber"
+                  value={formData.contractNumber}
+                  onChange={(e) => setFormData({ ...formData, contractNumber: e.target.value })}
+                  placeholder="Въведете номер на договор"
+                  data-testid="input-contract-number"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Може да се използва същият номер за братя/близнаци
+                </p>
               </div>
               <div className="flex items-center space-x-2">
                 <Checkbox
