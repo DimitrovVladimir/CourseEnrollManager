@@ -92,6 +92,11 @@ const teacherMenuItems = [
     icon: CheckSquare,
   },
   {
+    title: "Мой деца",
+    url: "/my-children",
+    icon: Users,
+  },
+  {
     title: "График",
     url: "/timetable",
     icon: Calendar,

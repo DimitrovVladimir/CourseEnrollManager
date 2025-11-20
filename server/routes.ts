@@ -364,6 +364,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // My Children route - for teachers to see their students
+  app.get("/api/my-children", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      
+      // Only teachers can access this endpoint
+      if (user.role !== "teacher") {
+        return res.status(403).json({ message: "Достъпът е разрешен само за учители" });
+      }
+      
+      if (!user.teacherId) {
+        return res.status(403).json({ message: "Нямате преподавателски профил" });
+      }
+
+      // Get unique children taught by this teacher through enrollments
+      const myChildren = await db
+        .selectDistinctOn([children.id], {
+          childId: children.id,
+          childName: children.fullName,
+          birthDate: children.birthDate,
+          contractNumber: children.contractNumber,
+          parentId: parents.id,
+          parentName: parents.name,
+          gsm: parents.phone,
+          email: parents.email,
+        })
+        .from(enrollments)
+        .innerJoin(children, eq(enrollments.childId, children.id))
+        .leftJoin(parents, eq(children.parentId, parents.id))
+        .where(
+          and(
+            eq(enrollments.teacherId, user.teacherId),
+            eq(children.archived, false)
+          )
+        )
+        .orderBy(children.id, children.fullName);
+
+      res.json(myChildren);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на деца" });
+    }
+  });
+
   // Teachers routes
   app.get("/api/teachers", async (req, res) => {
     try {
