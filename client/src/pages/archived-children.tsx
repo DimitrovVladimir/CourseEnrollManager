@@ -93,9 +93,7 @@ export default function ArchivedChildren() {
   );
 
   const handleRestore = (id: string) => {
-    if (window.confirm("Сигурни ли сте, че искате да възстановите това дете?")) {
-      restoreChildMutation.mutate(id);
-    }
+    restoreChildMutation.mutate(id);
   };
 
   if (isLoading) {

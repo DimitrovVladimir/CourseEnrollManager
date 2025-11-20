@@ -176,15 +176,16 @@ export default function Children() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/children"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/children/archived"] });
       toast({
-        title: "Детето е изтрито успешно",
+        title: "Детето е архивирано успешно",
       });
     },
     onError: (error: any) => {
       toast({
         variant: "destructive",
         title: "Грешка",
-        description: error.message || "Не можа да се изтрие детето",
+        description: error.message || "Не можа да се архивира детето",
       });
     },
   });
@@ -293,9 +294,7 @@ export default function Children() {
   };
 
   const handleDelete = (child: any) => {
-    if (window.confirm(`Сигурни ли сте, че искате да изтриете ${child.fullName}?`)) {
-      deleteChildMutation.mutate(child.id);
-    }
+    deleteChildMutation.mutate(child.id);
   };
 
   const resetForm = () => {
