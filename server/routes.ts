@@ -247,13 +247,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
           birthDate: children.birthDate,
           parentId: children.parentId,
           isTwin: children.isTwin,
+          archived: children.archived,
           createdAt: children.createdAt,
         })
-        .from(children);
+        .from(children)
+        .where(eq(children.archived, false));
 
       res.json(allChildren);
     } catch (error: any) {
       res.status(500).json({ message: "Грешка при зареждане на деца" });
+    }
+  });
+
+  // Get archived children
+  app.get("/api/children/archived", async (req, res) => {
+    try {
+      const archivedChildren = await db
+        .select({
+          id: children.id,
+          fullName: children.fullName,
+          birthDate: children.birthDate,
+          parentId: children.parentId,
+          isTwin: children.isTwin,
+          archived: children.archived,
+          createdAt: children.createdAt,
+        })
+        .from(children)
+        .where(eq(children.archived, true));
+
+      res.json(archivedChildren);
+    } catch (error: any) {
+      res.status(500).json({ message: "Грешка при зареждане на архивирани деца" });
     }
   });
 
@@ -297,13 +321,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       
-      await db
-        .delete(children)
-        .where(eq(children.id, id));
+      // Soft delete - mark as archived instead of deleting
+      const [archivedChild] = await db
+        .update(children)
+        .set({ archived: true })
+        .where(eq(children.id, id))
+        .returning();
 
-      res.json({ message: "Детето е изтрито успешно" });
+      if (!archivedChild) {
+        return res.status(404).json({ message: "Детето не е намерено" });
+      }
+
+      res.json(archivedChild);
     } catch (error: any) {
-      res.status(500).json({ message: "Грешка при изтриване на дете" });
+      res.status(500).json({ message: "Грешка при архивиране на дете" });
     }
   });
 
@@ -321,6 +352,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
         .from(children)
         .leftJoin(parents, eq(children.parentId, parents.id))
+        .where(eq(children.archived, false))
         .orderBy(children.fullName);
 
       res.json(info);
