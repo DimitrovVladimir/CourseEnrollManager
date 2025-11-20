@@ -31,6 +31,7 @@ PostgreSQL, via Neon serverless database, is used for data storage, with Drizzle
 *   **Info Page**: Provides an Excel-like table view of children with parent contact information and search functionality, accessible to both Admins and Teachers.
 *   **Feedback System**: Automatically generates feedback messages upon payment creation, tracking their status (pending/sent) on a dedicated page.
 *   **Statistics and Financial Management**: An Admin-only page provides monthly income, expense, and net profit summaries. It includes fixed expenses, auto-calculated teacher salaries, and manual expense tracking with four categories (Комунални, ремонти, канцеларски, лекторски). A monthly archiving feature allows creating immutable financial snapshots, with the ability to reopen months for editing. The expense category system uses a shared constant (EXPENSE_CATEGORIES) across database enum, Zod validation, and frontend dropdown to ensure consistency.
+*   **Excel Templates**: Provides downloadable Excel templates for organizing data before manual entry. The Children template includes columns for name, birth date, twin status, contract number (optional, shareable among siblings), and parent email.
 
 ## External Dependencies
 
