@@ -345,6 +345,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .select({
           childId: children.id,
           childName: children.fullName,
+          contractNumber: children.contractNumber,
           parentId: parents.id,
           parentName: parents.name,
           gsm: parents.phone,

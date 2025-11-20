@@ -15,6 +15,7 @@ import {
 interface InfoRecord {
   childId: string;
   childName: string;
+  contractNumber: string | null;
   parentId: string | null;
   parentName: string | null;
   gsm: string | null;
@@ -32,6 +33,7 @@ export default function Info() {
     const searchLower = searchTerm.toLowerCase();
     return (
       record.childName?.toLowerCase().includes(searchLower) ||
+      record.contractNumber?.toLowerCase().includes(searchLower) ||
       record.parentName?.toLowerCase().includes(searchLower) ||
       record.gsm?.toLowerCase().includes(searchLower) ||
       record.email?.toLowerCase().includes(searchLower)
@@ -68,6 +70,7 @@ export default function Info() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Име на дете</TableHead>
+                    <TableHead>Номер Договор</TableHead>
                     <TableHead>Име на родител</TableHead>
                     <TableHead>GSM</TableHead>
                     <TableHead>E-mail</TableHead>
@@ -78,6 +81,9 @@ export default function Info() {
                     <TableRow key={record.childId} data-testid={`row-info-${record.childId}`}>
                       <TableCell className="font-medium" data-testid={`text-child-name-${record.childId}`}>
                         {record.childName}
+                      </TableCell>
+                      <TableCell data-testid={`text-contract-number-${record.childId}`}>
+                        {record.contractNumber || "-"}
                       </TableCell>
                       <TableCell data-testid={`text-parent-name-${record.childId}`}>
                         {record.parentName || "-"}
