@@ -24,6 +24,21 @@ const TIME_SLOTS = [
   "18:00", "18:30", "19:00", "19:30", "20:00"
 ];
 
+// Color palette for teachers
+const TEACHER_COLORS = [
+  "bg-blue-100 dark:bg-blue-950 border-blue-300 dark:border-blue-800",
+  "bg-green-100 dark:bg-green-950 border-green-300 dark:border-green-800",
+  "bg-purple-100 dark:bg-purple-950 border-purple-300 dark:border-purple-800",
+  "bg-orange-100 dark:bg-orange-950 border-orange-300 dark:border-orange-800",
+  "bg-pink-100 dark:bg-pink-950 border-pink-300 dark:border-pink-800",
+  "bg-cyan-100 dark:bg-cyan-950 border-cyan-300 dark:border-cyan-800",
+];
+
+// Helper function to get consistent color for a teacher
+function getTeacherColor(teacherName: string, teacherIndex: number): string {
+  return TEACHER_COLORS[teacherIndex % TEACHER_COLORS.length];
+}
+
 // Helper function to display course names: S, M, A, R, T, Y -> "МА" (Mental Arithmetic)
 function getDisplayCourseName(courseName: string): string {
   const mentalArithmeticLevels = ["S", "M", "A", "R", "T", "Y"];
@@ -52,6 +67,7 @@ interface ClassGroup {
   courseName: string;
   children: { id: string; name: string }[];
   teachers: string[]; // Multiple teachers can teach the same course at same time
+  teacherIds: string[]; // Teacher IDs for color mapping
 }
 
 export default function Timetable() {
@@ -106,6 +122,7 @@ export default function Timetable() {
         // Add teacher if not already in the list
         if (!existingGroup.teachers.includes(schedule.teacherName)) {
           existingGroup.teachers.push(schedule.teacherName);
+          existingGroup.teacherIds.push(schedule.teacherId);
         }
       } else {
         weeklyGrid[schedule.dayOfWeek][timeSlot].push({
@@ -117,6 +134,7 @@ export default function Timetable() {
             name: schedule.childName,
           }],
           teachers: [schedule.teacherName],
+          teacherIds: [schedule.teacherId],
         });
       }
     }
@@ -204,37 +222,45 @@ export default function Timetable() {
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4 pt-2">
                   <div className="space-y-3">
-                    {dayClasses.map((classGroup, idx) => (
-                      <Card
-                        key={idx}
-                        className="hover-elevate active-elevate-2 cursor-pointer"
-                        data-testid={`mobile-class-${day.value}-${idx}`}
-                        onClick={() => setSelectedClass(classGroup)}
-                      >
-                        <CardContent className="p-4 space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 text-sm font-medium">
-                              <Clock className="h-4 w-4 text-muted-foreground" />
-                              <span>{classGroup.startTime} - {classGroup.endTime}</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                              <Users className="h-4 w-4" />
-                              <span>{classGroup.children.length}</span>
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            <Badge variant="outline" className="text-sm">
-                              {getDisplayCourseName(classGroup.courseName)}
-                            </Badge>
-                            {user?.role !== "teacher" && (
-                              <div className="text-sm text-muted-foreground">
-                                {classGroup.teachers.join(", ")}
+                    {dayClasses.map((classGroup, idx) => {
+                      // Get color based on first teacher in the group
+                      const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
+                      const colorClass = user?.role === "admin" && teacherIndex >= 0
+                        ? getTeacherColor(classGroup.teachers[0], teacherIndex)
+                        : "";
+                      
+                      return (
+                        <Card
+                          key={idx}
+                          className={`hover-elevate active-elevate-2 cursor-pointer ${colorClass}`}
+                          data-testid={`mobile-class-${day.value}-${idx}`}
+                          onClick={() => setSelectedClass(classGroup)}
+                        >
+                          <CardContent className="p-4 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 text-sm font-medium">
+                                <Clock className="h-4 w-4 text-muted-foreground" />
+                                <span>{classGroup.startTime} - {classGroup.endTime}</span>
                               </div>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+                              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <Users className="h-4 w-4" />
+                                <span>{classGroup.children.length}</span>
+                              </div>
+                            </div>
+                            <div className="space-y-2">
+                              <Badge variant="outline" className="text-sm">
+                                {getDisplayCourseName(classGroup.courseName)}
+                              </Badge>
+                              {user?.role !== "teacher" && (
+                                <div className="text-sm text-muted-foreground">
+                                  {classGroup.teachers.join(", ")}
+                                </div>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
                   </div>
                 </AccordionContent>
               </AccordionItem>
@@ -285,25 +311,33 @@ export default function Timetable() {
                       <div key={day.value} className="min-h-[80px] sm:min-h-[100px] p-2 border-r border-b border-border/30 last:border-r-0">
                         {classes.length > 0 ? (
                           <div className="space-y-1.5">
-                            {classes.map((classGroup, idx) => (
-                              <Card 
-                                key={idx}
-                                className="hover-elevate active-elevate-2 p-1.5 sm:p-2 cursor-pointer"
-                                data-testid={`class-${day.value}-${timeSlot}-${idx}`}
-                                onClick={() => setSelectedClass(classGroup)}
-                              >
-                                <div className="flex flex-col items-center space-y-0.5">
-                                  <Badge variant="outline" className="text-[10px] sm:text-xs">
-                                    {getDisplayCourseName(classGroup.courseName)}
-                                  </Badge>
-                                  {user?.role !== "teacher" && (
-                                    <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
-                                      {classGroup.teachers.join(", ")}
-                                    </div>
-                                  )}
-                                </div>
-                              </Card>
-                            ))}
+                            {classes.map((classGroup, idx) => {
+                              // Get color based on first teacher in the group
+                              const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
+                              const colorClass = user?.role === "admin" && teacherIndex >= 0
+                                ? getTeacherColor(classGroup.teachers[0], teacherIndex)
+                                : "";
+                              
+                              return (
+                                <Card 
+                                  key={idx}
+                                  className={`hover-elevate active-elevate-2 p-1.5 sm:p-2 cursor-pointer ${colorClass}`}
+                                  data-testid={`class-${day.value}-${timeSlot}-${idx}`}
+                                  onClick={() => setSelectedClass(classGroup)}
+                                >
+                                  <div className="flex flex-col items-center space-y-0.5">
+                                    <Badge variant="outline" className="text-[10px] sm:text-xs">
+                                      {getDisplayCourseName(classGroup.courseName)}
+                                    </Badge>
+                                    {user?.role !== "teacher" && (
+                                      <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
+                                        {classGroup.teachers.join(", ")}
+                                      </div>
+                                    )}
+                                  </div>
+                                </Card>
+                              );
+                            })}
                           </div>
                         ) : null}
                       </div>
