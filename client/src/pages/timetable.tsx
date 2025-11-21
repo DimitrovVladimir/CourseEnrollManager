@@ -40,17 +40,55 @@ function getTeacherColor(teacherIndex: number) {
   return TEACHER_COLORS[teacherIndex % TEACHER_COLORS.length];
 }
 
-// Helper to calculate time slot index
+// Helper to normalize time format (remove seconds if present)
+function normalizeTime(time: string): string {
+  // If time has seconds (HH:MM:SS), return just HH:MM
+  // Otherwise return as is
+  return time.substring(0, 5);
+}
+
+// Helper to find the closest time slot index (rounds down to nearest half-hour)
 function getTimeSlotIndex(time: string): number {
-  return TIME_SLOTS.indexOf(time);
+  const normalized = normalizeTime(time);
+  
+  // First try exact match
+  const exactIndex = TIME_SLOTS.indexOf(normalized);
+  if (exactIndex !== -1) return exactIndex;
+  
+  // If not found, find the closest slot (round down)
+  const [hours, minutes] = normalized.split(':').map(Number);
+  const totalMinutes = hours * 60 + minutes;
+  
+  // Find the largest slot that is <= this time
+  for (let i = TIME_SLOTS.length - 1; i >= 0; i--) {
+    const [slotHours, slotMinutes] = TIME_SLOTS[i].split(':').map(Number);
+    const slotTotalMinutes = slotHours * 60 + slotMinutes;
+    
+    if (slotTotalMinutes <= totalMinutes) {
+      return i;
+    }
+  }
+  
+  return 0; // Default to first slot if nothing found
 }
 
 // Helper to calculate duration in half-hour slots
 function calculateSlotSpan(startTime: string, endTime: string): number {
-  const startIndex = getTimeSlotIndex(startTime);
-  const endIndex = getTimeSlotIndex(endTime);
-  if (startIndex === -1 || endIndex === -1) return 1;
-  return Math.max(1, endIndex - startIndex);
+  const normalizedStart = normalizeTime(startTime);
+  const normalizedEnd = normalizeTime(endTime);
+  
+  const [startHours, startMinutes] = normalizedStart.split(':').map(Number);
+  const [endHours, endMinutes] = normalizedEnd.split(':').map(Number);
+  
+  const startTotalMinutes = startHours * 60 + startMinutes;
+  const endTotalMinutes = endHours * 60 + endMinutes;
+  
+  const durationMinutes = endTotalMinutes - startTotalMinutes;
+  
+  // Convert to number of 30-minute slots, rounding up
+  const slots = Math.ceil(durationMinutes / 30);
+  
+  return Math.max(1, slots);
 }
 
 // Helper function to display course names: S, M, A, R, T, Y -> "МА" (Mental Arithmetic)
