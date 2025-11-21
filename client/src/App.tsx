@@ -176,7 +176,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Switch>
-          <Route path="/timetable" component={PublicApp} />
+          <Route path="/public-timetable" component={PublicApp} />
           <Route path="/*" component={AuthenticatedApp} />
         </Switch>
         <Toaster />
