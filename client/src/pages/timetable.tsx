@@ -313,72 +313,125 @@ export default function Timetable() {
 
           {/* Time grid with blocks */}
           <div className="relative">
-            {/* Time labels column */}
-            <div className="absolute left-0 top-0 w-[calc(12.5%)] h-full border-r border-border bg-background/50 z-10">
-              {TIME_SLOTS.map((timeSlot, idx) => (
-                <div 
-                  key={timeSlot} 
-                  className="h-12 flex items-center justify-center text-[10px] text-muted-foreground border-b border-border/30 last:border-b-0"
-                  style={{ gridRow: idx + 1 }}
-                >
-                  {timeSlot}
-                </div>
-              ))}
-            </div>
+            {(() => {
+              // For teachers, only show time slots that have classes
+              // For admins, show all time slots
+              const visibleTimeSlots = user?.role === "teacher"
+                ? TIME_SLOTS.filter(slot => {
+                    const slotIndex = getTimeSlotIndex(slot);
+                    return timeBlocks.some(block => 
+                      block.rowStart <= slotIndex && slotIndex < block.rowStart + block.rowSpan
+                    );
+                  })
+                : TIME_SLOTS;
 
-            {/* Days columns with time blocks */}
-            <div className="grid grid-cols-8 gap-0" style={{ gridTemplateRows: `repeat(${TIME_SLOTS.length}, 3rem)` }}>
-              {/* Empty column for time labels */}
-              <div></div>
-              
-              {/* Days */}
-              {DAYS_OF_WEEK.map(day => {
-                const dayBlocks = timeBlocks.filter(block => block.day === day.value);
-                
-                return (
-                  <div key={day.value} className="relative border-r border-border/30 last:border-r-0">
-                    {/* Grid lines */}
-                    {TIME_SLOTS.map((_, idx) => (
+              // Create a mapping from original index to visible index for positioning
+              const timeSlotMapping = new Map<string, number>();
+              visibleTimeSlots.forEach((slot, visibleIdx) => {
+                timeSlotMapping.set(slot, visibleIdx);
+              });
+
+              return (
+                <>
+                  {/* Time labels column */}
+                  <div className="absolute left-0 top-0 w-[calc(12.5%)] h-full border-r border-border bg-background/50 z-10">
+                    {visibleTimeSlots.map((timeSlot, idx) => (
                       <div 
-                        key={idx} 
-                        className="absolute w-full h-12 border-b border-border/30 last:border-b-0"
-                        style={{ top: `${idx * 3}rem` }}
-                      ></div>
+                        key={timeSlot} 
+                        className="h-12 flex items-center justify-center text-[10px] text-muted-foreground border-b border-border/30 last:border-b-0"
+                      >
+                        {timeSlot}
+                      </div>
                     ))}
+                  </div>
+
+                  {/* Days columns with time blocks */}
+                  <div className="grid grid-cols-8 gap-0" style={{ gridTemplateRows: `repeat(${visibleTimeSlots.length}, 3rem)` }}>
+                    {/* Empty column for time labels */}
+                    <div></div>
                     
-                    {/* Time blocks */}
-                    {dayBlocks.map((block, idx) => {
-                      const teacherIndex = uniqueTeachers.findIndex(t => t.id === block.teacherId);
-                      const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
-                      const height = block.rowSpan * 3; // 3rem per slot
-                      const top = block.rowStart * 3;
+                    {/* Days */}
+                    {DAYS_OF_WEEK.map(day => {
+                      const dayBlocks = timeBlocks.filter(block => block.day === day.value);
                       
                       return (
-                        <div
-                          key={idx}
-                          className={`absolute w-full px-1 cursor-pointer border-2 flex items-center justify-center font-bold text-base hover-elevate active-elevate-2 ${colors ? `${colors.bg} ${colors.text} border-border` : 'bg-muted border-border'}`}
-                          style={{ 
-                            top: `${top}rem`, 
-                            height: `${height}rem`,
-                          }}
-                          data-testid={`class-${day.value}-${block.startTime}`}
-                          onClick={() => setSelectedClass({
-                            startTime: block.startTime,
-                            endTime: block.endTime,
-                            courseName: block.courseName,
-                            children: block.children,
-                            teachers: [block.teacherName],
-                            teacherIds: [block.teacherId],
+                        <div key={day.value} className="relative border-r border-border/30 last:border-r-0">
+                          {/* Grid lines */}
+                          {visibleTimeSlots.map((_, idx) => (
+                            <div 
+                              key={idx} 
+                              className="absolute w-full h-12 border-b border-border/30 last:border-b-0"
+                              style={{ top: `${idx * 3}rem` }}
+                            ></div>
+                          ))}
+                          
+                          {/* Time blocks */}
+                          {dayBlocks.map((block, idx) => {
+                            const teacherIndex = uniqueTeachers.findIndex(t => t.id === block.teacherId);
+                            const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
+                            
+                            // Calculate position based on visible time slots
+                            let visualRowStart = 0;
+                            let visualRowSpan = 0;
+
+                            if (user?.role === "teacher") {
+                              // For teachers, calculate position based on visible slots only
+                              const blockStartSlot = TIME_SLOTS[block.rowStart];
+                              const blockEndSlot = TIME_SLOTS[Math.min(block.rowStart + block.rowSpan, TIME_SLOTS.length - 1)];
+                              
+                              const startVisibleIdx = visibleTimeSlots.indexOf(blockStartSlot);
+                              if (startVisibleIdx === -1) return null; // Block not in visible range
+                              
+                              // Count how many visible slots this block spans
+                              let endVisibleIdx = startVisibleIdx;
+                              for (let i = block.rowStart; i < block.rowStart + block.rowSpan && i < TIME_SLOTS.length; i++) {
+                                const slot = TIME_SLOTS[i];
+                                const visIdx = visibleTimeSlots.indexOf(slot);
+                                if (visIdx !== -1 && visIdx > endVisibleIdx) {
+                                  endVisibleIdx = visIdx;
+                                }
+                              }
+                              
+                              visualRowStart = startVisibleIdx;
+                              visualRowSpan = endVisibleIdx - startVisibleIdx + 1;
+                            } else {
+                              // For admins, use original positioning
+                              visualRowStart = block.rowStart;
+                              visualRowSpan = block.rowSpan;
+                            }
+
+                            const height = visualRowSpan * 3;
+                            const top = visualRowStart * 3;
+                            
+                            return (
+                              <div
+                                key={idx}
+                                className={`absolute w-full px-1 cursor-pointer border-2 flex items-center justify-center font-bold text-base hover-elevate active-elevate-2 ${colors ? `${colors.bg} ${colors.text} border-border` : 'bg-muted border-border'}`}
+                                style={{ 
+                                  top: `${top}rem`, 
+                                  height: `${height}rem`,
+                                }}
+                                data-testid={`class-${day.value}-${block.startTime}`}
+                                onClick={() => setSelectedClass({
+                                  startTime: block.startTime,
+                                  endTime: block.endTime,
+                                  courseName: block.courseName,
+                                  children: block.children,
+                                  teachers: [block.teacherName],
+                                  teacherIds: [block.teacherId],
+                                })}
+                              >
+                                {getDisplayCourseName(block.courseName)}
+                              </div>
+                            );
                           })}
-                        >
-                          {getDisplayCourseName(block.courseName)}
                         </div>
                       );
                     })}
                   </div>
-                );
-              })}
-            </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>
