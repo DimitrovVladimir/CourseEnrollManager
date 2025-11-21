@@ -24,18 +24,18 @@ const TIME_SLOTS = [
   "18:00", "18:30", "19:00", "19:30", "20:00"
 ];
 
-// Color palette for teachers
+// Color palette for teachers with sufficient contrast for text readability
 const TEACHER_COLORS = [
-  "bg-blue-100 dark:bg-blue-950 border-blue-300 dark:border-blue-800",
-  "bg-green-100 dark:bg-green-950 border-green-300 dark:border-green-800",
-  "bg-purple-100 dark:bg-purple-950 border-purple-300 dark:border-purple-800",
-  "bg-orange-100 dark:bg-orange-950 border-orange-300 dark:border-orange-800",
-  "bg-pink-100 dark:bg-pink-950 border-pink-300 dark:border-pink-800",
-  "bg-cyan-100 dark:bg-cyan-950 border-cyan-300 dark:border-cyan-800",
+  "bg-blue-200 dark:bg-blue-900 border-blue-400 dark:border-blue-700 text-blue-950 dark:text-blue-100",
+  "bg-green-200 dark:bg-green-900 border-green-400 dark:border-green-700 text-green-950 dark:text-green-100",
+  "bg-purple-200 dark:bg-purple-900 border-purple-400 dark:border-purple-700 text-purple-950 dark:text-purple-100",
+  "bg-orange-200 dark:bg-orange-900 border-orange-400 dark:border-orange-700 text-orange-950 dark:text-orange-100",
+  "bg-pink-200 dark:bg-pink-900 border-pink-400 dark:border-pink-700 text-pink-950 dark:text-pink-100",
+  "bg-cyan-200 dark:bg-cyan-900 border-cyan-400 dark:border-cyan-700 text-cyan-950 dark:text-cyan-100",
 ];
 
 // Helper function to get consistent color for a teacher
-function getTeacherColor(teacherName: string, teacherIndex: number): string {
+function getTeacherColor(teacherIndex: number): string {
   return TEACHER_COLORS[teacherIndex % TEACHER_COLORS.length];
 }
 
@@ -226,7 +226,7 @@ export default function Timetable() {
                       // Get color based on first teacher in the group
                       const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
                       const colorClass = user?.role === "admin" && teacherIndex >= 0
-                        ? getTeacherColor(classGroup.teachers[0], teacherIndex)
+                        ? getTeacherColor(teacherIndex)
                         : "";
                       
                       return (
@@ -239,10 +239,10 @@ export default function Timetable() {
                           <CardContent className="p-4 space-y-3">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 text-sm font-medium">
-                                <Clock className="h-4 w-4 text-muted-foreground" />
+                                <Clock className="h-4 w-4" />
                                 <span>{classGroup.startTime} - {classGroup.endTime}</span>
                               </div>
-                              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                              <div className="flex items-center gap-1.5 text-sm font-medium">
                                 <Users className="h-4 w-4" />
                                 <span>{classGroup.children.length}</span>
                               </div>
@@ -252,7 +252,7 @@ export default function Timetable() {
                                 {getDisplayCourseName(classGroup.courseName)}
                               </Badge>
                               {user?.role !== "teacher" && (
-                                <div className="text-sm text-muted-foreground">
+                                <div className="text-sm font-medium">
                                   {classGroup.teachers.join(", ")}
                                 </div>
                               )}
@@ -315,7 +315,7 @@ export default function Timetable() {
                               // Get color based on first teacher in the group
                               const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
                               const colorClass = user?.role === "admin" && teacherIndex >= 0
-                                ? getTeacherColor(classGroup.teachers[0], teacherIndex)
+                                ? getTeacherColor(teacherIndex)
                                 : "";
                               
                               return (
@@ -330,7 +330,7 @@ export default function Timetable() {
                                       {getDisplayCourseName(classGroup.courseName)}
                                     </Badge>
                                     {user?.role !== "teacher" && (
-                                      <div className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate">
+                                      <div className="text-[9px] sm:text-[10px] font-medium truncate">
                                         {classGroup.teachers.join(", ")}
                                       </div>
                                     )}
