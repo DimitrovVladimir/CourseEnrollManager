@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, Users } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useState } from "react";
 
@@ -24,19 +24,33 @@ const TIME_SLOTS = [
   "18:00", "18:30", "19:00", "19:30", "20:00"
 ];
 
-// Color palette for teachers with sufficient contrast for text readability
+// Color palette for teachers - matching the reference design
 const TEACHER_COLORS = [
-  "bg-blue-200 dark:bg-blue-900 border-blue-400 dark:border-blue-700 text-blue-950 dark:text-blue-100",
-  "bg-green-200 dark:bg-green-900 border-green-400 dark:border-green-700 text-green-950 dark:text-green-100",
-  "bg-purple-200 dark:bg-purple-900 border-purple-400 dark:border-purple-700 text-purple-950 dark:text-purple-100",
-  "bg-orange-200 dark:bg-orange-900 border-orange-400 dark:border-orange-700 text-orange-950 dark:text-orange-100",
-  "bg-pink-200 dark:bg-pink-900 border-pink-400 dark:border-pink-700 text-pink-950 dark:text-pink-100",
-  "bg-cyan-200 dark:bg-cyan-900 border-cyan-400 dark:border-cyan-700 text-cyan-950 dark:text-cyan-100",
+  { bg: "bg-blue-400", text: "text-blue-950", legendBg: "bg-blue-400" },
+  { bg: "bg-orange-300", text: "text-orange-950", legendBg: "bg-orange-300" },
+  { bg: "bg-green-300", text: "text-green-950", legendBg: "bg-green-300" },
+  { bg: "bg-purple-300", text: "text-purple-950", legendBg: "bg-purple-300" },
+  { bg: "bg-pink-300", text: "text-pink-950", legendBg: "bg-pink-300" },
+  { bg: "bg-cyan-300", text: "text-cyan-950", legendBg: "bg-cyan-300" },
+  { bg: "bg-amber-300", text: "text-amber-950", legendBg: "bg-amber-300" },
 ];
 
 // Helper function to get consistent color for a teacher
-function getTeacherColor(teacherIndex: number): string {
+function getTeacherColor(teacherIndex: number) {
   return TEACHER_COLORS[teacherIndex % TEACHER_COLORS.length];
+}
+
+// Helper to calculate time slot index
+function getTimeSlotIndex(time: string): number {
+  return TIME_SLOTS.indexOf(time);
+}
+
+// Helper to calculate duration in half-hour slots
+function calculateSlotSpan(startTime: string, endTime: string): number {
+  const startIndex = getTimeSlotIndex(startTime);
+  const endIndex = getTimeSlotIndex(endTime);
+  if (startIndex === -1 || endIndex === -1) return 1;
+  return Math.max(1, endIndex - startIndex);
 }
 
 // Helper function to display course names: S, M, A, R, T, Y -> "МА" (Mental Arithmetic)
@@ -70,6 +84,18 @@ interface ClassGroup {
   teacherIds: string[]; // Teacher IDs for color mapping
 }
 
+interface TimeBlock {
+  day: number;
+  startTime: string;
+  endTime: string;
+  courseName: string;
+  teacherId: string;
+  teacherName: string;
+  children: { id: string; name: string }[];
+  rowStart: number;
+  rowSpan: number;
+}
+
 export default function Timetable() {
   const [selectedTeacher, setSelectedTeacher] = useState<string>("all");
   const [selectedClass, setSelectedClass] = useState<ClassGroup | null>(null);
@@ -87,60 +113,7 @@ export default function Timetable() {
     ? schedules.filter(s => s.teacherId === selectedTeacher)
     : schedules;
 
-  // Create weekly grid data
-  const weeklyGrid: Record<number, Record<string, ClassGroup[]>> = {};
-  
-  DAYS_OF_WEEK.forEach(day => {
-    weeklyGrid[day.value] = {};
-    TIME_SLOTS.forEach(time => {
-      weeklyGrid[day.value][time] = [];
-    });
-  });
-
-  // Fill the grid with grouped classes (by display course name and time)
-  filteredSchedules.forEach(schedule => {
-    const timeSlot = schedule.startTime;
-    if (weeklyGrid[schedule.dayOfWeek] && weeklyGrid[schedule.dayOfWeek][timeSlot]) {
-      // Get display name for grouping (S, M, A, R, T, Y all become "МА")
-      const displayName = getDisplayCourseName(schedule.courseName);
-      
-      // Find or create group - group by DISPLAY name and time
-      const existingGroup = weeklyGrid[schedule.dayOfWeek][timeSlot].find(
-        g => getDisplayCourseName(g.courseName) === displayName &&
-             g.startTime === schedule.startTime &&
-             g.endTime === schedule.endTime
-      );
-      
-      if (existingGroup) {
-        // Add child if not already in the group
-        if (!existingGroup.children.find(c => c.id === schedule.childId)) {
-          existingGroup.children.push({
-            id: schedule.childId,
-            name: schedule.childName,
-          });
-        }
-        // Add teacher if not already in the list
-        if (!existingGroup.teachers.includes(schedule.teacherName)) {
-          existingGroup.teachers.push(schedule.teacherName);
-          existingGroup.teacherIds.push(schedule.teacherId);
-        }
-      } else {
-        weeklyGrid[schedule.dayOfWeek][timeSlot].push({
-          startTime: schedule.startTime,
-          endTime: schedule.endTime,
-          courseName: schedule.courseName, // Keep original for reference
-          children: [{
-            id: schedule.childId,
-            name: schedule.childName,
-          }],
-          teachers: [schedule.teacherName],
-          teacherIds: [schedule.teacherId],
-        });
-      }
-    }
-  });
-
-  // Get unique teachers for filter
+  // Get unique teachers for filter and legend
   const uniqueTeachers = Array.from(
     new Set(schedules.map(s => s.teacherId))
   ).map(teacherId => {
@@ -150,6 +123,49 @@ export default function Timetable() {
       name: schedule?.teacherName || "",
     };
   }).filter(t => t.name);
+
+  // Create time blocks for visualization
+  const timeBlocks: TimeBlock[] = [];
+  const processedSlots = new Set<string>();
+
+  filteredSchedules.forEach(schedule => {
+    const key = `${schedule.dayOfWeek}-${schedule.startTime}-${schedule.teacherId}-${schedule.courseName}`;
+    
+    if (!processedSlots.has(key)) {
+      processedSlots.add(key);
+      
+      // Find all children in this class
+      const classChildren = filteredSchedules
+        .filter(s => 
+          s.dayOfWeek === schedule.dayOfWeek &&
+          s.startTime === schedule.startTime &&
+          s.endTime === schedule.endTime &&
+          s.teacherId === schedule.teacherId &&
+          getDisplayCourseName(s.courseName) === getDisplayCourseName(schedule.courseName)
+        )
+        .map(s => ({ id: s.childId, name: s.childName }))
+        .filter((child, index, self) => 
+          index === self.findIndex(c => c.id === child.id)
+        );
+
+      const rowStart = getTimeSlotIndex(schedule.startTime);
+      const rowSpan = calculateSlotSpan(schedule.startTime, schedule.endTime);
+
+      if (rowStart !== -1) {
+        timeBlocks.push({
+          day: schedule.dayOfWeek,
+          startTime: schedule.startTime,
+          endTime: schedule.endTime,
+          courseName: schedule.courseName,
+          teacherId: schedule.teacherId,
+          teacherName: schedule.teacherName,
+          children: classChildren,
+          rowStart,
+          rowSpan,
+        });
+      }
+    }
+  });
 
   if (isLoading) {
     return (
@@ -166,9 +182,9 @@ export default function Timetable() {
     <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-timetable-title">График</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-timetable-title">График: Дни и Часове</h1>
           <p className="text-muted-foreground text-sm sm:text-base mt-1">
-            Седмична програма
+            Координатна система с 0-точка (9:00) най-отгоре
           </p>
         </div>
         {user?.role === "admin" && (
@@ -191,20 +207,30 @@ export default function Timetable() {
         )}
       </div>
 
+      {/* Legend */}
+      {uniqueTeachers.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="font-semibold text-sm">легенда:</h3>
+          <div className="flex flex-wrap gap-4">
+            {uniqueTeachers.map((teacher, index) => {
+              const colors = getTeacherColor(index);
+              return (
+                <div key={teacher.id} className="flex items-center gap-2" data-testid={`legend-teacher-${index}`}>
+                  <div className={`w-12 h-6 ${colors.legendBg} border border-border`}></div>
+                  <span className="text-sm font-medium">{teacher.name}:</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Mobile View - Accordion by Day */}
       <div className="md:hidden space-y-3">
         <Accordion type="multiple" className="space-y-3">
           {DAYS_OF_WEEK.map(day => {
-            // Get all classes for this day sorted by time
-            const dayClasses: Array<ClassGroup & { timeSlot: string }> = [];
-            TIME_SLOTS.forEach(timeSlot => {
-              const classes = weeklyGrid[day.value][timeSlot] || [];
-              classes.forEach(classGroup => {
-                dayClasses.push({ ...classGroup, timeSlot });
-              });
-            });
-
-            if (dayClasses.length === 0) return null;
+            const dayBlocks = timeBlocks.filter(block => block.day === day.value);
+            if (dayBlocks.length === 0) return null;
 
             return (
               <AccordionItem key={day.value} value={`day-${day.value}`} className="border rounded-lg">
@@ -216,49 +242,49 @@ export default function Timetable() {
                     <Calendar className="h-4 w-4" />
                     <span className="font-semibold">{day.label}</span>
                     <Badge variant="secondary" className="ml-2">
-                      {dayClasses.length}
+                      {dayBlocks.length}
                     </Badge>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4 pt-2">
                   <div className="space-y-3">
-                    {dayClasses.map((classGroup, idx) => {
-                      // Get color based on first teacher in the group
-                      const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
-                      const colorClass = user?.role === "admin" && teacherIndex >= 0
-                        ? getTeacherColor(teacherIndex)
-                        : "";
+                    {dayBlocks.map((block, idx) => {
+                      const teacherIndex = uniqueTeachers.findIndex(t => t.id === block.teacherId);
+                      const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
                       
                       return (
-                        <Card
+                        <div
                           key={idx}
-                          className={`hover-elevate active-elevate-2 cursor-pointer ${colorClass}`}
+                          className={`p-3 border rounded-md cursor-pointer hover-elevate active-elevate-2 ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
                           data-testid={`mobile-class-${day.value}-${idx}`}
-                          onClick={() => setSelectedClass(classGroup)}
+                          onClick={() => setSelectedClass({
+                            startTime: block.startTime,
+                            endTime: block.endTime,
+                            courseName: block.courseName,
+                            children: block.children,
+                            teachers: [block.teacherName],
+                            teacherIds: [block.teacherId],
+                          })}
                         >
-                          <CardContent className="p-4 space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 text-sm font-medium">
-                                <Clock className="h-4 w-4" />
-                                <span>{classGroup.startTime} - {classGroup.endTime}</span>
-                              </div>
-                              <div className="flex items-center gap-1.5 text-sm font-medium">
-                                <Users className="h-4 w-4" />
-                                <span>{classGroup.children.length}</span>
-                              </div>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="flex items-center gap-2 text-sm font-semibold">
+                              <Clock className="h-4 w-4" />
+                              <span>{block.startTime} - {block.endTime}</span>
                             </div>
-                            <div className="space-y-2">
-                              <Badge variant="outline" className="text-sm">
-                                {getDisplayCourseName(classGroup.courseName)}
-                              </Badge>
-                              {user?.role !== "teacher" && (
-                                <div className="text-sm font-medium">
-                                  {classGroup.teachers.join(", ")}
-                                </div>
-                              )}
+                            <div className="flex items-center gap-1.5 text-sm font-semibold">
+                              <Users className="h-4 w-4" />
+                              <span>{block.children.length}</span>
                             </div>
-                          </CardContent>
-                        </Card>
+                          </div>
+                          <div className="text-lg font-bold text-center">
+                            {getDisplayCourseName(block.courseName)}
+                          </div>
+                          {user?.role !== "teacher" && (
+                            <div className="text-xs font-medium text-center mt-1">
+                              {block.teacherName}
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
@@ -271,81 +297,88 @@ export default function Timetable() {
 
       {/* Desktop View - Grid Layout */}
       <div className="hidden md:block overflow-x-auto -mx-4 sm:mx-0">
-        <div className="min-w-[800px] px-4 sm:px-0">
-          {/* Header row with days - sticky */}
-          <div className="grid grid-cols-8 gap-0 mb-0 sticky top-0 bg-background z-10">
-            <div className="font-semibold text-xs sm:text-sm text-muted-foreground px-2 py-2 border-r border-b border-border/30">Час</div>
+        <div className="min-w-[900px] px-4 sm:px-0 border border-border rounded-lg">
+          {/* Header row with day labels and time column */}
+          <div className="grid grid-cols-8 gap-0 sticky top-0 bg-background z-10 border-b border-border">
+            <div className="text-center py-2 px-1 border-r border-border">
+              <div className="text-xs font-medium text-muted-foreground">Дни от седмицата</div>
+              <div className="text-[10px] text-muted-foreground/60 mt-0.5">Часове</div>
+            </div>
             {DAYS_OF_WEEK.map(day => (
-              <div key={day.value} className="font-semibold text-xs sm:text-sm text-center px-2 py-2 border-r border-b border-border/30 last:border-r-0">
-                {day.label}
+              <div key={day.value} className="text-center py-3 px-2 border-r border-border last:border-r-0">
+                <span className="font-semibold text-sm">{day.label}</span>
               </div>
             ))}
           </div>
 
-          {/* Time slots */}
-          <div className="space-y-0">
-            {TIME_SLOTS.map(timeSlot => {
-              // Check if this time slot has any classes
-              const hasClasses = DAYS_OF_WEEK.some(day => 
-                weeklyGrid[day.value][timeSlot]?.length > 0
-              );
-              
-              if (!hasClasses) return null;
-
-              // Get all unique time ranges in this row
-              const allClasses = DAYS_OF_WEEK.map(day => weeklyGrid[day.value][timeSlot] || []).flat();
-              const uniqueRanges = Array.from(
-                new Set(allClasses.map(c => `${c.startTime}-${c.endTime}`))
-              ).sort();
-              const timeDisplay = uniqueRanges.join(', ');
-
-              return (
-                <div key={timeSlot} className="grid grid-cols-8 gap-0">
-                  <div className="font-medium text-[9px] sm:text-[10px] px-2 py-3 flex items-center justify-center text-muted-foreground/60 border-r border-b border-border/30 bg-muted/10">
-                    {timeDisplay}
-                  </div>
-                  {DAYS_OF_WEEK.map(day => {
-                    const classes = weeklyGrid[day.value][timeSlot] || [];
-                    
-                    return (
-                      <div key={day.value} className="min-h-[80px] sm:min-h-[100px] p-2 border-r border-b border-border/30 last:border-r-0">
-                        {classes.length > 0 ? (
-                          <div className="space-y-1.5">
-                            {classes.map((classGroup, idx) => {
-                              // Get color based on first teacher in the group
-                              const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
-                              const colorClass = user?.role === "admin" && teacherIndex >= 0
-                                ? getTeacherColor(teacherIndex)
-                                : "";
-                              
-                              return (
-                                <Card 
-                                  key={idx}
-                                  className={`hover-elevate active-elevate-2 p-1.5 sm:p-2 cursor-pointer ${colorClass}`}
-                                  data-testid={`class-${day.value}-${timeSlot}-${idx}`}
-                                  onClick={() => setSelectedClass(classGroup)}
-                                >
-                                  <div className="flex flex-col items-center space-y-0.5">
-                                    <Badge variant="outline" className="text-[10px] sm:text-xs">
-                                      {getDisplayCourseName(classGroup.courseName)}
-                                    </Badge>
-                                    {user?.role !== "teacher" && (
-                                      <div className="text-[9px] sm:text-[10px] font-medium truncate">
-                                        {classGroup.teachers.join(", ")}
-                                      </div>
-                                    )}
-                                  </div>
-                                </Card>
-                              );
-                            })}
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+          {/* Time grid with blocks */}
+          <div className="relative">
+            {/* Time labels column */}
+            <div className="absolute left-0 top-0 w-[calc(12.5%)] h-full border-r border-border bg-background/50 z-10">
+              {TIME_SLOTS.map((timeSlot, idx) => (
+                <div 
+                  key={timeSlot} 
+                  className="h-12 flex items-center justify-center text-[10px] text-muted-foreground border-b border-border/30 last:border-b-0"
+                  style={{ gridRow: idx + 1 }}
+                >
+                  {timeSlot}
                 </div>
-              );
-            })}
+              ))}
+            </div>
+
+            {/* Days columns with time blocks */}
+            <div className="grid grid-cols-8 gap-0" style={{ gridTemplateRows: `repeat(${TIME_SLOTS.length}, 3rem)` }}>
+              {/* Empty column for time labels */}
+              <div></div>
+              
+              {/* Days */}
+              {DAYS_OF_WEEK.map(day => {
+                const dayBlocks = timeBlocks.filter(block => block.day === day.value);
+                
+                return (
+                  <div key={day.value} className="relative border-r border-border/30 last:border-r-0">
+                    {/* Grid lines */}
+                    {TIME_SLOTS.map((_, idx) => (
+                      <div 
+                        key={idx} 
+                        className="absolute w-full h-12 border-b border-border/30 last:border-b-0"
+                        style={{ top: `${idx * 3}rem` }}
+                      ></div>
+                    ))}
+                    
+                    {/* Time blocks */}
+                    {dayBlocks.map((block, idx) => {
+                      const teacherIndex = uniqueTeachers.findIndex(t => t.id === block.teacherId);
+                      const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
+                      const height = block.rowSpan * 3; // 3rem per slot
+                      const top = block.rowStart * 3;
+                      
+                      return (
+                        <div
+                          key={idx}
+                          className={`absolute w-full px-1 cursor-pointer border-2 flex items-center justify-center font-bold text-base hover-elevate active-elevate-2 ${colors ? `${colors.bg} ${colors.text} border-border` : 'bg-muted border-border'}`}
+                          style={{ 
+                            top: `${top}rem`, 
+                            height: `${height}rem`,
+                          }}
+                          data-testid={`class-${day.value}-${block.startTime}`}
+                          onClick={() => setSelectedClass({
+                            startTime: block.startTime,
+                            endTime: block.endTime,
+                            courseName: block.courseName,
+                            children: block.children,
+                            teachers: [block.teacherName],
+                            teacherIds: [block.teacherId],
+                          })}
+                        >
+                          {getDisplayCourseName(block.courseName)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
