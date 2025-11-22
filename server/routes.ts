@@ -196,6 +196,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // One-click setup: Create admin + Import all data (ONLY works if DB has NO users - security!)
+  // IMPORTANT: This must be BEFORE app.use("/api/*", requireAuth) to work without authentication!
+  app.post("/api/setup-production", async (req, res) => {
+    try {
+      console.log('🚀 Starting production setup...');
+      
+      // SECURITY: Check if users exist - if YES, refuse to run!
+      const existingUsers = await db.select().from(users).limit(1);
+      const hasUsers = existingUsers.length > 0;
+      
+      console.log(`Users in DB: ${hasUsers ? 'YES' : 'NO'}`);
+      
+      // SECURITY: Only allow setup if database is completely empty (no users)
+      if (hasUsers) {
+        console.log('⛔ Setup rejected - users already exist');
+        return res.status(403).json({ 
+          message: "Setup вече е направен. Базата данни вече има потребители." 
+        });
+      }
+      
+      // Create admin user
+      console.log('Creating admin user...');
+      const adminPasswordHash = hashPassword('@b@kus123');
+      await db.insert(users).values({
+        username: 'admin',
+        passwordHash: adminPasswordHash,
+        role: 'admin',
+      });
+      console.log('✅ Admin user created');
+      
+      // Import data from SQL file
+      console.log('Importing data from SQL file...');
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      
+      const sqlFilePath = path.join(process.cwd(), 'clean_data_export.sql');
+      const sqlContent = await fs.readFile(sqlFilePath, 'utf8');
+      
+      const statements = sqlContent
+        .split(';')
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+      
+      console.log(`Executing ${statements.length} SQL statements...`);
+      
+      let imported = 0;
+      let skipped = 0;
+      
+      for (const statement of statements) {
+        try {
+          await db.execute(sql.raw(statement + ';'));
+          imported++;
+        } catch (err: any) {
+          // Ignore duplicate key errors (data already exists)
+          if (err.message?.includes('duplicate') || err.message?.includes('already exists')) {
+            skipped++;
+          } else {
+            console.error('SQL Error:', err.message);
+            throw err;
+          }
+        }
+      }
+      
+      console.log(`✅ Import complete: ${imported} imported, ${skipped} skipped`);
+      
+      res.json({ 
+        message: "Production setup успешен! Влезте с admin/@b@kus123",
+        imported,
+        skipped
+      });
+    } catch (error: any) {
+      console.error('Setup error:', error);
+      res.status(500).json({ message: error.message || "Грешка при setup" });
+    }
+  });
+
   // All other routes require authentication
   app.use("/api/*", requireAuth);
 
@@ -2338,81 +2414,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.send(buffer);
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Грешка при генериране на шаблон" });
-    }
-  });
-
-  // One-click setup: Create admin + Import all data (ONLY works if DB has NO users - security!)
-  app.post("/api/setup-production", async (req, res) => {
-    try {
-      console.log('🚀 Starting production setup...');
-      
-      // SECURITY: Check if users exist - if YES, refuse to run!
-      const existingUsers = await db.select().from(users).limit(1);
-      const hasUsers = existingUsers.length > 0;
-      
-      console.log(`Users in DB: ${hasUsers ? 'YES' : 'NO'}`);
-      
-      // SECURITY: Only allow setup if database is completely empty (no users)
-      if (hasUsers) {
-        console.log('⛔ Setup rejected - users already exist');
-        return res.status(403).json({ 
-          message: "Setup вече е направен. Базата данни вече има потребители." 
-        });
-      }
-      
-      // Create admin user
-      console.log('Creating admin user...');
-      const adminPasswordHash = hashPassword('@b@kus123');
-      await db.insert(users).values({
-        username: 'admin',
-        passwordHash: adminPasswordHash,
-        role: 'admin',
-      });
-      console.log('✅ Admin user created');
-      
-      // Import data from SQL file
-      console.log('Importing data from SQL file...');
-      const fs = await import('fs/promises');
-      const path = await import('path');
-      
-      const sqlFilePath = path.join(process.cwd(), 'clean_data_export.sql');
-      const sqlContent = await fs.readFile(sqlFilePath, 'utf8');
-      
-      const statements = sqlContent
-        .split(';')
-        .map(s => s.trim())
-        .filter(s => s.length > 0);
-      
-      console.log(`Executing ${statements.length} SQL statements...`);
-      
-      let imported = 0;
-      let skipped = 0;
-      
-      for (const statement of statements) {
-        try {
-          await db.execute(sql.raw(statement + ';'));
-          imported++;
-        } catch (err: any) {
-          // Ignore duplicate key errors (data already exists)
-          if (err.message?.includes('duplicate') || err.message?.includes('already exists')) {
-            skipped++;
-          } else {
-            console.error('SQL Error:', err.message);
-            throw err;
-          }
-        }
-      }
-      
-      console.log(`✅ Import complete: ${imported} imported, ${skipped} skipped`);
-      
-      res.json({ 
-        message: "Production setup успешен! Влезте с admin/@b@kus123",
-        imported,
-        skipped
-      });
-    } catch (error: any) {
-      console.error('Setup error:', error);
-      res.status(500).json({ message: error.message || "Грешка при setup" });
     }
   });
 
