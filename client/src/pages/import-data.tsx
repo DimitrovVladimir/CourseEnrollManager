@@ -11,9 +11,18 @@ export default function ImportData() {
   const [message, setMessage] = useState('');
 
   const importMutation = useMutation({
-    mutationFn: () => apiRequest('/api/import-production-data', {
-      method: 'POST',
-    }),
+    mutationFn: async () => {
+      const response = await fetch('/api/import-production-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Грешка при импортиране');
+      }
+      return response.json();
+    },
     onSuccess: () => {
       setStatus('success');
       setMessage('✅ Всички данни са успешно импортирани в Production базата данни!');
