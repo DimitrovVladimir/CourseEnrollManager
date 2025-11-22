@@ -91,33 +91,6 @@ function calculateSlotSpan(startTime: string, endTime: string): number {
   return Math.max(1, slots);
 }
 
-// Constants for calendar-style layout
-const START_HOUR = 9; // 09:00
-const PIXELS_PER_HOUR = 80; // Each hour is 80px tall (increased for better visibility)
-
-// Calculate minutes from start time (09:00)
-function getMinutesFromStart(time: string): number {
-  const normalized = normalizeTime(time);
-  const [hours, minutes] = normalized.split(':').map(Number);
-  const totalMinutes = hours * 60 + minutes;
-  const startMinutes = START_HOUR * 60; // 09:00 in minutes
-  return totalMinutes - startMinutes;
-}
-
-// Convert minutes to pixels
-function minutesToPixels(minutes: number): number {
-  return (minutes / 60) * PIXELS_PER_HOUR;
-}
-
-// Check if two time ranges overlap
-function timesOverlap(start1: string, end1: string, start2: string, end2: string): boolean {
-  const start1Minutes = getMinutesFromStart(start1);
-  const end1Minutes = getMinutesFromStart(end1);
-  const start2Minutes = getMinutesFromStart(start2);
-  const end2Minutes = getMinutesFromStart(end2);
-  
-  return start1Minutes < end2Minutes && start2Minutes < end1Minutes;
-}
 
 // Helper function to display course names: S, M, A, R, T, Y -> "МА" (Mental Arithmetic)
 function getDisplayCourseName(courseName: string): string {
@@ -150,19 +123,6 @@ interface ClassGroup {
   teacherIds: string[]; // Teacher IDs for color mapping
 }
 
-interface TimeBlock {
-  day: number;
-  startTime: string;
-  endTime: string;
-  courseName: string;
-  teacherId: string;
-  teacherName: string;
-  children: { id: string; name: string }[];
-  topOffset: number; // Position from top in pixels
-  height: number; // Height in pixels
-  column: number; // Which column when multiple overlap (0, 1, 2...)
-  totalColumns: number; // Total columns in this overlap group
-}
 
 export default function Timetable() {
   const [selectedTeacher, setSelectedTeacher] = useState<string>("all");
@@ -192,108 +152,34 @@ export default function Timetable() {
     };
   }).filter(t => t.name);
 
-  // Create time blocks for calendar-style visualization
-  const timeBlocks: TimeBlock[] = [];
-  const processedSlots = new Set<string>();
+  // Group schedules by day, time, and teacher for simple grid display
+  const groupedClasses: { [key: string]: ClassGroup } = {};
 
-  // First pass: create basic blocks
-  const basicBlocks: Omit<TimeBlock, 'column' | 'totalColumns'>[] = [];
-  
   filteredSchedules.forEach(schedule => {
-    const key = `${schedule.dayOfWeek}-${schedule.startTime}-${schedule.teacherId}-${schedule.courseName}`;
+    const key = `${schedule.dayOfWeek}-${schedule.startTime}-${schedule.teacherId}-${getDisplayCourseName(schedule.courseName)}`;
     
-    if (!processedSlots.has(key)) {
-      processedSlots.add(key);
-      
-      // Find all children in this class
-      const classChildren = filteredSchedules
-        .filter(s => 
-          s.dayOfWeek === schedule.dayOfWeek &&
-          s.startTime === schedule.startTime &&
-          s.endTime === schedule.endTime &&
-          s.teacherId === schedule.teacherId &&
-          getDisplayCourseName(s.courseName) === getDisplayCourseName(schedule.courseName)
-        )
-        .map(s => ({ id: s.childId, name: s.childName }))
-        .filter((child, index, self) => 
-          index === self.findIndex(c => c.id === child.id)
-        );
-
-      const startMinutes = getMinutesFromStart(schedule.startTime);
-      const endMinutes = getMinutesFromStart(schedule.endTime);
-      const durationMinutes = endMinutes - startMinutes;
-
-      basicBlocks.push({
-        day: schedule.dayOfWeek,
-        startTime: schedule.startTime,
-        endTime: schedule.endTime,
+    if (!groupedClasses[key]) {
+      groupedClasses[key] = {
+        startTime: normalizeTime(schedule.startTime),
+        endTime: normalizeTime(schedule.endTime),
         courseName: schedule.courseName,
-        teacherId: schedule.teacherId,
-        teacherName: schedule.teacherName,
-        children: classChildren,
-        topOffset: minutesToPixels(startMinutes),
-        height: minutesToPixels(durationMinutes),
+        children: [],
+        teachers: [schedule.teacherName],
+        teacherIds: [schedule.teacherId],
+      };
+    }
+    
+    // Add child if not already in the group
+    const childExists = groupedClasses[key].children.some(c => c.id === schedule.childId);
+    if (!childExists) {
+      groupedClasses[key].children.push({
+        id: schedule.childId,
+        name: schedule.childName,
       });
     }
   });
 
-  // Second pass: detect overlaps and assign columns for each day
-  DAYS_OF_WEEK.forEach(day => {
-    const dayBlocks = basicBlocks.filter(b => b.day === day.value);
-    
-    // Group overlapping blocks together
-    const overlapGroups: (typeof basicBlocks)[] = [];
-    const assigned = new Set<number>();
-    
-    dayBlocks.forEach((block, idx) => {
-      if (assigned.has(idx)) return;
-      
-      const group = [block];
-      assigned.add(idx);
-      
-      // Find all blocks that overlap with any block in this group
-      let changed = true;
-      while (changed) {
-        changed = false;
-        dayBlocks.forEach((otherBlock, otherIdx) => {
-          if (assigned.has(otherIdx)) return;
-          
-          // Check if otherBlock overlaps with any block in the group
-          const overlaps = group.some(groupBlock => 
-            timesOverlap(groupBlock.startTime, groupBlock.endTime, otherBlock.startTime, otherBlock.endTime)
-          );
-          
-          if (overlaps) {
-            group.push(otherBlock);
-            assigned.add(otherIdx);
-            changed = true;
-          }
-        });
-      }
-      
-      overlapGroups.push(group);
-    });
-    
-    // Assign columns within each overlap group
-    overlapGroups.forEach(group => {
-      const totalColumns = group.length;
-      
-      // Sort by start time to assign columns consistently
-      group.sort((a, b) => {
-        const aStart = getMinutesFromStart(a.startTime);
-        const bStart = getMinutesFromStart(b.startTime);
-        return aStart - bStart;
-      });
-      
-      group.forEach((block, columnIndex) => {
-        timeBlocks.push({
-          ...block,
-          column: columnIndex,
-          totalColumns,
-        });
-      });
-    });
-  });
+  const classGroups = Object.values(groupedClasses);
 
   if (isLoading) {
     return (
@@ -337,79 +223,98 @@ export default function Timetable() {
 
       {/* Legend */}
       {uniqueTeachers.length > 0 && (
-        <Card className="p-4">
-          <h3 className="font-semibold text-base mb-3">Легенда - Преподаватели</h3>
-          <div className="flex flex-wrap gap-3">
+        <div className="space-y-2">
+          <h3 className="font-semibold text-sm">легенда:</h3>
+          <div className="flex flex-wrap gap-4">
             {uniqueTeachers.map((teacher, index) => {
               const colors = getTeacherColor(index);
               return (
-                <div key={teacher.id} className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-border bg-muted/30" data-testid={`legend-teacher-${index}`}>
-                  <div className={`w-4 h-4 rounded-sm ${colors.legendBg} border-2 ${colors.bg.replace('bg-', 'border-')}`}></div>
-                  <span className="text-sm font-medium">{teacher.name}</span>
+                <div key={teacher.id} className="flex items-center gap-2" data-testid={`legend-teacher-${index}`}>
+                  <div className={`w-12 h-6 ${colors.legendBg} border border-border`}></div>
+                  <span className="text-sm font-medium">{teacher.name}:</span>
                 </div>
               );
             })}
           </div>
-        </Card>
+        </div>
       )}
 
       {/* Mobile View - Accordion by Day */}
       <div className="md:hidden space-y-3">
         <Accordion type="multiple" className="space-y-3">
           {DAYS_OF_WEEK.map(day => {
-            const dayBlocks = timeBlocks.filter(block => block.day === day.value);
-            if (dayBlocks.length === 0) return null;
+            // Filter schedules for this day
+            const daySchedules = filteredSchedules.filter(s => s.dayOfWeek === day.value);
+            if (daySchedules.length === 0) return null;
+
+            // Group by time and teacher
+            const groupedByTimeTeacher: { [key: string]: ClassGroup } = {};
+            daySchedules.forEach(schedule => {
+              const key = `${schedule.startTime}-${schedule.teacherId}-${getDisplayCourseName(schedule.courseName)}`;
+              if (!groupedByTimeTeacher[key]) {
+                groupedByTimeTeacher[key] = {
+                  startTime: normalizeTime(schedule.startTime),
+                  endTime: normalizeTime(schedule.endTime),
+                  courseName: schedule.courseName,
+                  children: [],
+                  teachers: [schedule.teacherName],
+                  teacherIds: [schedule.teacherId],
+                };
+              }
+              const childExists = groupedByTimeTeacher[key].children.some(c => c.id === schedule.childId);
+              if (!childExists) {
+                groupedByTimeTeacher[key].children.push({
+                  id: schedule.childId,
+                  name: schedule.childName,
+                });
+              }
+            });
+
+            const dayClasses = Object.values(groupedByTimeTeacher);
 
             return (
-              <AccordionItem key={day.value} value={`day-${day.value}`} className="border rounded-lg bg-card shadow-sm">
+              <AccordionItem key={day.value} value={`day-${day.value}`} className="border rounded-lg">
                 <AccordionTrigger 
                   className="px-4 py-3 hover:no-underline hover-elevate"
                   data-testid={`accordion-day-${day.value}`}
                 >
-                  <div className="flex items-center gap-3">
-                    <Calendar className="h-5 w-5 text-primary" />
-                    <span className="font-bold text-lg">{day.label}</span>
-                    <Badge variant="secondary" className="ml-auto">
-                      {dayBlocks.length} часа
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    <span className="font-semibold">{day.label}</span>
+                    <Badge variant="secondary" className="ml-2">
+                      {dayClasses.length}
                     </Badge>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4 pt-2">
                   <div className="space-y-3">
-                    {dayBlocks.map((block, idx) => {
-                      const teacherIndex = uniqueTeachers.findIndex(t => t.id === block.teacherId);
+                    {dayClasses.map((classGroup, idx) => {
+                      const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
                       const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
                       
                       return (
                         <div
                           key={idx}
-                          className={`p-4 border-2 rounded-lg cursor-pointer shadow-sm transition-all duration-200 hover:shadow-md active:scale-[0.98] ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
+                          className={`p-3 border rounded-md cursor-pointer hover-elevate active-elevate-2 ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
                           data-testid={`mobile-class-${day.value}-${idx}`}
-                          onClick={() => setSelectedClass({
-                            startTime: normalizeTime(block.startTime),
-                            endTime: normalizeTime(block.endTime),
-                            courseName: block.courseName,
-                            children: block.children,
-                            teachers: [block.teacherName],
-                            teacherIds: [block.teacherId],
-                          })}
+                          onClick={() => setSelectedClass(classGroup)}
                         >
-                          <div className="text-2xl font-extrabold text-center mb-2">
-                            {getDisplayCourseName(block.courseName)}
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="flex items-center gap-2 text-sm font-semibold">
+                              <Clock className="h-4 w-4" />
+                              <span>{classGroup.startTime} - {classGroup.endTime}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-sm font-semibold">
+                              <Users className="h-4 w-4" />
+                              <span>{classGroup.children.length}</span>
+                            </div>
                           </div>
-                          <div className="flex items-center justify-center gap-2 mb-2">
-                            <Clock className="h-4 w-4" />
-                            <span className="text-sm font-semibold">
-                              {normalizeTime(block.startTime)} - {normalizeTime(block.endTime)}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-center gap-1.5">
-                            <Users className="h-4 w-4" />
-                            <span className="text-sm font-semibold">{block.children.length} деца</span>
+                          <div className="text-lg font-bold text-center">
+                            {getDisplayCourseName(classGroup.courseName)}
                           </div>
                           {user?.role !== "teacher" && (
-                            <div className="text-xs font-medium text-center mt-2 opacity-80">
-                              {block.teacherName}
+                            <div className="text-xs font-medium text-center mt-1">
+                              {classGroup.teachers[0]}
                             </div>
                           )}
                         </div>
@@ -423,145 +328,129 @@ export default function Timetable() {
         </Accordion>
       </div>
 
-      {/* Desktop View - Modern Calendar Layout */}
+      {/* Desktop View - Simple Grid */}
       <div className="hidden md:block overflow-x-auto -mx-4 sm:mx-0">
-        <div className="min-w-[1000px] px-4 sm:px-0 border border-border rounded-lg shadow-sm bg-card">
+        <div className="min-w-[900px] px-4 sm:px-0 border border-border rounded-lg">
           {/* Header row with day labels and time column */}
-          <div className="grid grid-cols-8 gap-0 sticky top-0 bg-card z-10 border-b-2 border-border">
-            <div className="text-center py-4 px-2 border-r border-border bg-muted/30">
-              <div className="text-sm font-semibold text-foreground">Часове</div>
+          <div className="grid grid-cols-8 gap-0 sticky top-0 bg-background z-10 border-b border-border">
+            <div className="text-center py-2 px-1 border-r border-border">
+              <div className="text-xs font-medium text-muted-foreground">Часове</div>
             </div>
             {DAYS_OF_WEEK.map(day => (
-              <div key={day.value} className="text-center py-4 px-2 border-r border-border last:border-r-0 bg-background">
-                <span className="font-bold text-base">{day.label}</span>
+              <div key={day.value} className="text-center py-3 px-2 border-r border-border last:border-r-0">
+                <span className="font-semibold text-sm">{day.label}</span>
               </div>
             ))}
           </div>
 
-          {/* Calendar grid with absolute positioned blocks */}
-          <div className="relative flex bg-background">
-            {(() => {
-              // Calculate total height needed - from 09:00 to 20:00 = 11 hours
-              const totalHours = 11;
-              const totalHeight = totalHours * PIXELS_PER_HOUR;
-
-              // Generate hour and half-hour markers
-              const timeMarkers = [];
-              for (let h = START_HOUR; h <= START_HOUR + totalHours; h++) {
-                timeMarkers.push({ time: `${h.toString().padStart(2, '0')}:00`, isHour: true });
-                if (h < START_HOUR + totalHours) {
-                  timeMarkers.push({ time: `${h.toString().padStart(2, '0')}:30`, isHour: false });
+          {/* For teachers: filter to show only time slots with classes */}
+          {(() => {
+            let timeSlotsToShow = TIME_SLOTS;
+            
+            if (user?.role === "teacher") {
+              // Get unique time slots that have classes
+              const usedTimeSlots = new Set<string>();
+              filteredSchedules.forEach(s => {
+                const startIdx = getTimeSlotIndex(s.startTime);
+                const endIdx = getTimeSlotIndex(s.endTime);
+                for (let i = startIdx; i < endIdx; i++) {
+                  usedTimeSlots.add(TIME_SLOTS[i]);
                 }
-              }
+              });
+              timeSlotsToShow = TIME_SLOTS.filter(slot => usedTimeSlots.has(slot));
+            }
 
-              // For teachers, filter to show only relevant time slots
-              const visibleMarkers = user?.role === "teacher"
-                ? timeMarkers.filter(marker => {
-                    const markerMinutes = getMinutesFromStart(marker.time);
-                    return timeBlocks.some(block => {
-                      const blockStart = getMinutesFromStart(block.startTime);
-                      const blockEnd = getMinutesFromStart(block.endTime);
-                      return markerMinutes >= blockStart && markerMinutes <= blockEnd;
-                    });
-                  })
-                : timeMarkers;
+            if (timeSlotsToShow.length === 0) {
+              timeSlotsToShow = TIME_SLOTS; // Fallback to show all slots
+            }
 
-              const displayHeight = user?.role === "teacher" 
-                ? (visibleMarkers.length / 2) * PIXELS_PER_HOUR
-                : totalHeight;
-
+            return timeSlotsToShow.map((timeSlot) => {
+              const timeSlotIndex = TIME_SLOTS.indexOf(timeSlot);
+              
               return (
-                <>
-                  {/* Time labels column */}
-                  <div className="w-[12.5%] border-r-2 border-border bg-muted/30 flex-shrink-0">
-                    {visibleMarkers.map((marker, idx) => (
-                      <div
-                        key={marker.time}
-                        className={`flex items-start justify-center pt-1.5 text-muted-foreground ${marker.isHour ? 'h-[40px] font-semibold text-sm border-b border-border' : 'h-[40px] text-xs border-b border-border/40'}`}
-                      >
-                        {marker.time}
-                      </div>
-                    ))}
+                <div key={timeSlot} className="grid grid-cols-8 gap-0 border-b border-border last:border-b-0">
+                  {/* Time cell */}
+                  <div className="flex items-center justify-center py-2 px-1 border-r border-border text-xs text-muted-foreground">
+                    {timeSlot}
                   </div>
 
-                  {/* Days grid */}
-                  <div className="flex-1 grid grid-cols-7">
-                    {DAYS_OF_WEEK.map(day => {
-                      const dayBlocks = timeBlocks.filter(block => block.day === day.value);
-                      
-                      return (
-                        <div 
-                          key={day.value} 
-                          className="relative border-r border-border last:border-r-0 bg-background"
-                          style={{ height: `${displayHeight}px` }}
-                        >
-                          {/* Half-hour grid lines */}
-                          {visibleMarkers.map((marker, idx) => (
-                            <div
-                              key={idx}
-                              className={`absolute w-full ${marker.isHour ? 'border-b border-border' : 'border-b border-border/40'}`}
-                              style={{ 
-                                top: `${idx * 40}px`,
-                                height: '40px'
-                              }}
-                            />
-                          ))}
+                  {/* Day cells */}
+                  {DAYS_OF_WEEK.map(day => {
+                    // Find all classes that occupy this time slot on this day
+                    const daySchedules = filteredSchedules.filter(s => s.dayOfWeek === day.value);
 
-                          {/* Class blocks - absolutely positioned with modern styling */}
-                          {dayBlocks.map((block, idx) => {
-                            const teacherIndex = uniqueTeachers.findIndex(t => t.id === block.teacherId);
+                    // Group schedules by time, teacher, and course
+                    const groupedByTimeTeacher: { [key: string]: ClassGroup } = {};
+                    daySchedules.forEach(schedule => {
+                      const startIdx = getTimeSlotIndex(schedule.startTime);
+                      const endIdx = getTimeSlotIndex(schedule.endTime);
+                      
+                      // Check if this time slot is within the class duration
+                      if (timeSlotIndex >= startIdx && timeSlotIndex < endIdx) {
+                        const key = `${schedule.startTime}-${schedule.teacherId}-${getDisplayCourseName(schedule.courseName)}`;
+                        
+                        if (!groupedByTimeTeacher[key]) {
+                          groupedByTimeTeacher[key] = {
+                            startTime: normalizeTime(schedule.startTime),
+                            endTime: normalizeTime(schedule.endTime),
+                            courseName: schedule.courseName,
+                            children: [],
+                            teachers: [schedule.teacherName],
+                            teacherIds: [schedule.teacherId],
+                          };
+                        }
+                        
+                        const childExists = groupedByTimeTeacher[key].children.some(c => c.id === schedule.childId);
+                        if (!childExists) {
+                          groupedByTimeTeacher[key].children.push({
+                            id: schedule.childId,
+                            name: schedule.childName,
+                          });
+                        }
+                      }
+                    });
+
+                    const classes = Object.values(groupedByTimeTeacher);
+
+                    return (
+                      <div
+                        key={day.value}
+                        className="border-r border-border last:border-r-0 min-h-[40px] p-1"
+                        data-testid={`cell-${day.value}-${timeSlot}`}
+                      >
+                        <div className="flex flex-col gap-1">
+                          {classes.map((classGroup, idx) => {
+                            const startIdx = getTimeSlotIndex(classGroup.startTime);
+                            const slotSpan = calculateSlotSpan(classGroup.startTime, classGroup.endTime);
+                            
+                            // Only render at the start slot
+                            if (timeSlotIndex !== startIdx) return null;
+
+                            const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
                             const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
-                            
-                            // Calculate width and left position based on columns
-                            const widthPercent = 100 / block.totalColumns;
-                            const leftPercent = (block.column / block.totalColumns) * 100;
-                            
-                            // Add some padding between blocks
-                            const padding = block.totalColumns > 1 ? 1 : 2;
-                            
+
                             return (
                               <div
                                 key={idx}
-                                className={`absolute rounded-md cursor-pointer border-2 flex flex-col items-center justify-center font-bold shadow-sm transition-all duration-200 hover:shadow-md hover:scale-[1.02] active:scale-[0.98] ${colors ? `${colors.bg} ${colors.text} border-${colors.bg.replace('bg-', 'border-')}` : 'bg-muted border-border'}`}
+                                className={`px-1 cursor-pointer border hover-elevate active-elevate-2 flex items-center justify-center font-bold text-base ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
                                 style={{
-                                  top: `${block.topOffset + padding}px`,
-                                  height: `${Math.max(block.height - padding * 2, 30)}px`,
-                                  left: `calc(${leftPercent}% + ${padding}px)`,
-                                  width: `calc(${widthPercent}% - ${padding * 2}px)`,
+                                  minHeight: `${slotSpan * 20}px`,
                                 }}
-                                data-testid={`class-${day.value}-${block.startTime}`}
-                                onClick={() => setSelectedClass({
-                                  startTime: normalizeTime(block.startTime),
-                                  endTime: normalizeTime(block.endTime),
-                                  courseName: block.courseName,
-                                  children: block.children,
-                                  teachers: [block.teacherName],
-                                  teacherIds: [block.teacherId],
-                                })}
+                                data-testid={`class-${day.value}-${timeSlot}`}
+                                onClick={() => setSelectedClass(classGroup)}
                               >
-                                <div className="text-xl font-extrabold">
-                                  {getDisplayCourseName(block.courseName)}
-                                </div>
-                                <div className="text-[10px] font-medium mt-0.5 opacity-90">
-                                  {normalizeTime(block.startTime)} - {normalizeTime(block.endTime)}
-                                </div>
-                                {block.height > 60 && (
-                                  <div className="text-xs mt-1 opacity-75 flex items-center gap-1">
-                                    <Users className="h-3 w-3" />
-                                    {block.children.length}
-                                  </div>
-                                )}
+                                {getDisplayCourseName(classGroup.courseName)}
                               </div>
                             );
                           })}
                         </div>
-                      );
-                    })}
-                  </div>
-                </>
+                      </div>
+                    );
+                  })}
+                </div>
               );
-            })()}
-          </div>
+            });
+          })()}
         </div>
       </div>
 
