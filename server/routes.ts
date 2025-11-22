@@ -2314,12 +2314,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fs = await import('fs/promises');
       const path = await import('path');
       
-      // Read the SQL export file
-      const sqlFilePath = path.join(process.cwd(), 'data_export_backup.sql');
+      // Read the clean SQL export file (without pg_dump metadata)
+      const sqlFilePath = path.join(process.cwd(), 'clean_data_export.sql');
       const sqlContent = await fs.readFile(sqlFilePath, 'utf8');
       
-      // Execute the SQL
-      await db.execute(sql.raw(sqlContent));
+      // Split into individual INSERT statements and execute them
+      const statements = sqlContent
+        .split(';')
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+      
+      console.log(`Executing ${statements.length} SQL statements...`);
+      
+      for (const statement of statements) {
+        try {
+          await db.execute(sql.raw(statement + ';'));
+        } catch (err: any) {
+          // Ignore duplicate key errors (data already exists)
+          if (!err.message?.includes('duplicate') && !err.message?.includes('already exists')) {
+            throw err;
+          }
+        }
+      }
       
       res.json({ message: "Данните са успешно импортирани" });
     } catch (error: any) {
