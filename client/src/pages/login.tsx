@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { GraduationCap } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import logoImage from "@assets/ChatGPT Image 22.11.2025 г., 15_18_16_1763817513902.png";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Потребителското име е задължително"),
@@ -70,8 +70,8 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       <Card className="w-full max-w-md border-card-border shadow-xl">
         <CardHeader className="text-center space-y-4">
           <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg">
-              <GraduationCap className="w-8 h-8 text-white" />
+            <div className="w-24 h-24 rounded-full overflow-hidden shadow-lg">
+              <img src={logoImage} alt="SmartyKids Logo" className="w-full h-full object-cover" />
             </div>
           </div>
           <div>
