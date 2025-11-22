@@ -2308,6 +2308,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Import production data endpoint
+  app.post("/api/import-production-data", requireAdmin, async (req, res) => {
+    try {
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      
+      // Read the SQL export file
+      const sqlFilePath = path.join(process.cwd(), 'data_export_backup.sql');
+      const sqlContent = await fs.readFile(sqlFilePath, 'utf8');
+      
+      // Execute the SQL
+      await db.execute(sql.raw(sqlContent));
+      
+      res.json({ message: "Данните са успешно импортирани" });
+    } catch (error: any) {
+      console.error('Import error:', error);
+      res.status(500).json({ message: error.message || "Грешка при импортиране на данните" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

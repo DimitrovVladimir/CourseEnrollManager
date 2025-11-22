@@ -1,4 +1,4 @@
-import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, TrendingUp, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare, FileSpreadsheet, Archive } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, TrendingUp, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare, FileSpreadsheet, Archive, Upload } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -193,6 +193,14 @@ export function AppSidebar() {
                     <Link href="/templates" data-testid="link-templates">
                       <FileSpreadsheet className="w-4 h-4" />
                       <span>Excel Шаблони</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={location === "/import-data"}>
+                    <Link href="/import-data" data-testid="link-import-data">
+                      <Upload className="w-4 h-4" />
+                      <span>Импорт данни</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
