@@ -435,6 +435,20 @@ export default function Timetable() {
                     });
 
                     const dayClasses = Object.values(groupedByTimeTeacher);
+                    
+                    // Group classes by teacher for this day
+                    const classesByTeacher: { [teacherId: string]: ClassGroup[] } = {};
+                    dayClasses.forEach(classGroup => {
+                      const teacherId = classGroup.teacherIds[0];
+                      if (!classesByTeacher[teacherId]) {
+                        classesByTeacher[teacherId] = [];
+                      }
+                      classesByTeacher[teacherId].push(classGroup);
+                    });
+                    
+                    // Get unique teachers for this day (in order of appearance)
+                    const teacherIds = Object.keys(classesByTeacher);
+                    const numTeachers = teacherIds.length;
 
                     return (
                       <div
@@ -443,6 +457,7 @@ export default function Timetable() {
                         style={{
                           display: 'grid',
                           gridTemplateRows: `repeat(${timeSlotsToShow.length}, 40px)`,
+                          gridTemplateColumns: `repeat(${Math.max(1, numTeachers)}, 1fr)`,
                         }}
                       >
                         {/* Grid lines */}
@@ -450,42 +465,49 @@ export default function Timetable() {
                           <div
                             key={idx}
                             className="border-b border-border last:border-b-0"
-                            style={{ gridRow: idx + 1 }}
+                            style={{ 
+                              gridRow: idx + 1,
+                              gridColumn: `1 / ${numTeachers + 1}`,
+                            }}
                           />
                         ))}
 
-                        {/* Class cards positioned using grid-row */}
-                        {dayClasses.map((classGroup, idx) => {
-                          const startIdx = getTimeSlotIndex(classGroup.startTime);
-                          const endIdx = getTimeSlotIndex(classGroup.endTime);
+                        {/* Class cards positioned using grid-row and grid-column by teacher */}
+                        {teacherIds.map((teacherId, teacherColIdx) => {
+                          const teacherClasses = classesByTeacher[teacherId];
                           
-                          // Map to visible slots
-                          const startVisibleIdx = timeSlotsToShow.indexOf(TIME_SLOTS[startIdx]);
-                          const endVisibleIdx = timeSlotsToShow.indexOf(TIME_SLOTS[endIdx - 1]);
-                          
-                          if (startVisibleIdx === -1) return null;
+                          return teacherClasses.map((classGroup, idx) => {
+                            const startIdx = getTimeSlotIndex(classGroup.startTime);
+                            const endIdx = getTimeSlotIndex(classGroup.endTime);
+                            
+                            // Map to visible slots
+                            const startVisibleIdx = timeSlotsToShow.indexOf(TIME_SLOTS[startIdx]);
+                            const endVisibleIdx = timeSlotsToShow.indexOf(TIME_SLOTS[endIdx - 1]);
+                            
+                            if (startVisibleIdx === -1) return null;
 
-                          const gridRowStart = startVisibleIdx + 1;
-                          const gridRowEnd = endVisibleIdx >= 0 ? endVisibleIdx + 2 : startVisibleIdx + 2;
+                            const gridRowStart = startVisibleIdx + 1;
+                            const gridRowEnd = endVisibleIdx >= 0 ? endVisibleIdx + 2 : startVisibleIdx + 2;
 
-                          const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
-                          const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
+                            const teacherIndex = uniqueTeachers.findIndex(t => t.id === teacherId);
+                            const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
 
-                          return (
-                            <div
-                              key={idx}
-                              className={`m-1 px-0.5 cursor-pointer border hover-elevate active-elevate-2 flex items-center justify-center font-bold text-sm ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
-                              style={{
-                                gridRow: `${gridRowStart} / ${gridRowEnd}`,
-                                zIndex: 1,
-                                maxWidth: '80px',
-                              }}
-                              data-testid={`class-${day.value}-${classGroup.startTime}`}
-                              onClick={() => setSelectedClass(classGroup)}
-                            >
-                              {getDisplayCourseName(classGroup.courseName)}
-                            </div>
-                          );
+                            return (
+                              <div
+                                key={`${teacherId}-${idx}`}
+                                className={`m-1 px-0.5 cursor-pointer border hover-elevate active-elevate-2 flex items-center justify-center font-bold text-sm ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
+                                style={{
+                                  gridRow: `${gridRowStart} / ${gridRowEnd}`,
+                                  gridColumn: teacherColIdx + 1,
+                                  zIndex: 1,
+                                }}
+                                data-testid={`class-${day.value}-${classGroup.startTime}`}
+                                onClick={() => setSelectedClass(classGroup)}
+                              >
+                                {getDisplayCourseName(classGroup.courseName)}
+                              </div>
+                            );
+                          });
                         })}
                       </div>
                     );
