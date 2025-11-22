@@ -76,7 +76,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           </div>
           <div>
             <CardTitle className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-              Система за Управление на Курсове
+              SmartyKids Nessebar
             </CardTitle>
             <CardDescription className="mt-2">
               Моля, влезте в системата
