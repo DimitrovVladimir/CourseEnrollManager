@@ -63,6 +63,31 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     },
   });
 
+  // One-click production setup mutation
+  const setupMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/setup-production", {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Успешен Setup",
+        description: data.message || "Production setup завърши успешно!",
+      });
+      // Reload page after 2 seconds to show login form
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Грешка при production setup",
+        variant: "destructive",
+      });
+    },
+  });
+
   const loginMutation = useMutation({
     mutationFn: async (data: LoginFormData) => {
       const response = await apiRequest("POST", "/api/auth/login", data);
@@ -134,55 +159,81 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           )}
 
           {!needsInitData?.needsInit && (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="username"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Потребителско име</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          placeholder="Въведете потребителско име"
-                          disabled={isLoading}
-                          data-testid="input-username"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Парола</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="password"
-                          placeholder="Въведете парола"
-                          disabled={isLoading}
-                          data-testid="input-password"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={isLoading}
-                  data-testid="button-login"
-                >
-                  {isLoading ? "Влизане..." : "Вход"}
-                </Button>
-              </form>
-            </Form>
+            <div className="space-y-4">
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="username"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Потребителско име</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="Въведете потребителско име"
+                            disabled={isLoading}
+                            data-testid="input-username"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Парола</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type="password"
+                            placeholder="Въведете парола"
+                            disabled={isLoading}
+                            data-testid="input-password"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={isLoading}
+                    data-testid="button-login"
+                  >
+                    {isLoading ? "Влизане..." : "Вход"}
+                  </Button>
+                </form>
+              </Form>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">
+                    Първи път в production?
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                onClick={() => setupMutation.mutate()}
+                disabled={setupMutation.isPending}
+                variant="outline"
+                className="w-full"
+                data-testid="button-setup-production"
+              >
+                {setupMutation.isPending ? "Setup в прогрес..." : "🚀 Production Setup (Един клик)"}
+              </Button>
+              <p className="text-xs text-muted-foreground text-center">
+                Създава admin потребител и импортира всички данни автоматично
+              </p>
+            </div>
           )}
         </CardContent>
       </Card>
