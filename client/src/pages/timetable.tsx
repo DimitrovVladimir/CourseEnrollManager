@@ -443,9 +443,30 @@ export default function Timetable() {
                       classesByTeacher[teacherId].push(classGroup);
                     });
                     
-                    // Get unique teachers for this day (in order of appearance)
+                    // Define the desired teacher order
+                    const teacherOrder = ["Ивка", "Нина", "Сергей", "Марианка", "Весела"];
+                    
+                    // Get unique teachers for this day sorted by the desired order
                     const teacherIds = Object.keys(classesByTeacher);
-                    const numTeachers = teacherIds.length;
+                    const sortedTeacherIds = teacherIds.sort((a, b) => {
+                      const teacherNameA = classesByTeacher[a][0]?.teachers[0] || "";
+                      const teacherNameB = classesByTeacher[b][0]?.teachers[0] || "";
+                      
+                      const indexA = teacherOrder.indexOf(teacherNameA);
+                      const indexB = teacherOrder.indexOf(teacherNameB);
+                      
+                      // If both are in the order list, sort by their position
+                      if (indexA !== -1 && indexB !== -1) {
+                        return indexA - indexB;
+                      }
+                      // If only A is in the list, A comes first
+                      if (indexA !== -1) return -1;
+                      // If only B is in the list, B comes first
+                      if (indexB !== -1) return 1;
+                      // If neither is in the list, maintain original order
+                      return 0;
+                    });
+                    const numTeachers = sortedTeacherIds.length;
 
                     return (
                       <div
@@ -470,7 +491,7 @@ export default function Timetable() {
                         ))}
 
                         {/* Class cards positioned using grid-row and grid-column by teacher */}
-                        {teacherIds.map((teacherId, teacherColIdx) => {
+                        {sortedTeacherIds.map((teacherId, teacherColIdx) => {
                           const teacherClasses = classesByTeacher[teacherId];
                           
                           return teacherClasses.map((classGroup, idx) => {
