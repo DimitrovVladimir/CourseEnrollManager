@@ -9,6 +9,23 @@ import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertExpe
 import { eq, and, sql } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Auto-create admin user if database is empty (first deployment)
+  try {
+    const existingUsers = await db.select().from(users).limit(1);
+    if (existingUsers.length === 0) {
+      console.log('No users found - creating default admin user...');
+      const adminPasswordHash = hashPassword('@b@kus123');
+      await db.insert(users).values({
+        username: 'admin',
+        passwordHash: adminPasswordHash,
+        role: 'admin',
+      });
+      console.log('✅ Default admin user created (username: admin, password: @b@kus123)');
+    }
+  } catch (error) {
+    console.error('Error checking/creating admin user:', error);
+  }
+
   // Authentication routes
   app.post("/api/auth/login", (req, res, next) => {
     passport.authenticate("local", (err: any, user: any, info: any) => {
