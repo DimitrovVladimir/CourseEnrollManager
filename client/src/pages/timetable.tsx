@@ -102,11 +102,14 @@ function getDisplayCourseName(courseName: string): string {
   
   // Course abbreviations
   const abbreviations: { [key: string]: string } = {
-    "Английски А1": "А1",
+    "Английски A1": "А1",
+    "Английски A2": "А2",
     "Красив почерк": "КП",
     "Четене малки приятели": "ЧМ",
-    "PingPong": "PP",
+    "Ping Pong": "PP",
     "Индивидуално": "IND",
+    "Бързо четене": "БЧ",
+    "Финансова грамотност": "ФГ",
   };
   
   // Handle Смартиматика with levels
