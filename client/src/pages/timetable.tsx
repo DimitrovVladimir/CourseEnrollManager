@@ -330,9 +330,9 @@ export default function Timetable() {
 
       {/* Desktop View - Grid with CSS Grid Positioning */}
       <div className="hidden md:block overflow-x-auto -mx-4 sm:mx-0">
-        <div className="min-w-[900px] px-4 sm:px-0 border border-border rounded-lg overflow-hidden">
+        <div className="min-w-[1400px] px-4 sm:px-0 border border-border rounded-lg overflow-hidden">
           {/* Header row with day labels and time column */}
-          <div className="grid grid-cols-8 gap-0 sticky top-0 bg-background z-10 border-b border-border">
+          <div className="grid gap-0 sticky top-0 bg-background z-10 border-b border-border" style={{ gridTemplateColumns: '100px repeat(7, 1fr)' }}>
             <div className="text-center py-2 px-1 border-r border-border">
               <div className="text-xs font-medium text-muted-foreground">Часове</div>
             </div>
@@ -343,7 +343,7 @@ export default function Timetable() {
             ))}
           </div>
 
-          <div className="grid grid-cols-8 gap-0">
+          <div className="grid gap-0" style={{ gridTemplateColumns: '100px repeat(7, 1fr)' }}>
             {/* Time column with all time slots */}
             {(() => {
               let timeSlotsToShow = TIME_SLOTS;
