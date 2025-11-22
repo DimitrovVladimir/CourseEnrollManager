@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import logoImage from "@assets/ChatGPT Image 22.11.2025 г., 15_18_16_1763817513902.png";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Потребителското име е задължително"),
@@ -31,6 +33,33 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     defaultValues: {
       username: "",
       password: "",
+    },
+  });
+
+  // Check if database needs initialization
+  const { data: needsInitData, refetch: refetchNeedsInit } = useQuery<{ needsInit: boolean }>({
+    queryKey: ['/api/auth/needs-init'],
+  });
+
+  // Initialize database mutation
+  const initMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/auth/init", {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Успешна инициализация",
+        description: "Admin потребителят е създаден. Влезте с потребител 'admin' и парола '@b@kus123'",
+      });
+      refetchNeedsInit();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Грешка",
+        description: error.message || "Грешка при инициализация",
+        variant: "destructive",
+      });
     },
   });
 
@@ -83,56 +112,78 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             </CardDescription>
           </div>
         </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Потребителско име</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder="Въведете потребителско име"
-                        disabled={isLoading}
-                        data-testid="input-username"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Парола</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="password"
-                        placeholder="Въведете парола"
-                        disabled={isLoading}
-                        data-testid="input-password"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={isLoading}
-                data-testid="button-login"
-              >
-                {isLoading ? "Влизане..." : "Вход"}
-              </Button>
-            </form>
-          </Form>
+        <CardContent className="space-y-4">
+          {needsInitData?.needsInit && (
+            <Alert data-testid="alert-needs-init">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Системата изисква инициализация</AlertTitle>
+              <AlertDescription className="space-y-3">
+                <p className="text-sm">
+                  Базата данни е празна. Натиснете бутона по-долу за да създадете admin потребител.
+                </p>
+                <Button
+                  onClick={() => initMutation.mutate()}
+                  disabled={initMutation.isPending}
+                  className="w-full"
+                  data-testid="button-init-database"
+                >
+                  {initMutation.isPending ? "Създаване..." : "Създай Admin потребител"}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!needsInitData?.needsInit && (
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="username"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Потребителско име</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="Въведете потребителско име"
+                          disabled={isLoading}
+                          data-testid="input-username"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Парола</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type="password"
+                          placeholder="Въведете парола"
+                          disabled={isLoading}
+                          data-testid="input-password"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isLoading}
+                  data-testid="button-login"
+                >
+                  {isLoading ? "Влизане..." : "Вход"}
+                </Button>
+              </form>
+            </Form>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -9,22 +9,38 @@ import { insertUserSchema, insertScheduleSchema, insertPaymentSchema, insertExpe
 import { eq, and, sql } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auto-create admin user if database is empty (first deployment)
-  try {
-    const existingUsers = await db.select().from(users).limit(1);
-    if (existingUsers.length === 0) {
-      console.log('No users found - creating default admin user...');
+  // Check if database needs initialization (no users exist)
+  app.get("/api/auth/needs-init", async (req, res) => {
+    try {
+      const existingUsers = await db.select().from(users).limit(1);
+      res.json({ needsInit: existingUsers.length === 0 });
+    } catch (error) {
+      res.status(500).json({ message: "Грешка при проверка" });
+    }
+  });
+
+  // Initialize database with default admin user (only works if no users exist)
+  app.post("/api/auth/init", async (req, res) => {
+    try {
+      const existingUsers = await db.select().from(users).limit(1);
+      if (existingUsers.length > 0) {
+        return res.status(400).json({ message: "Базата данни вече е инициализирана" });
+      }
+
       const adminPasswordHash = hashPassword('@b@kus123');
       await db.insert(users).values({
         username: 'admin',
         passwordHash: adminPasswordHash,
         role: 'admin',
       });
-      console.log('✅ Default admin user created (username: admin, password: @b@kus123)');
+
+      console.log('✅ Default admin user created via /api/auth/init');
+      res.json({ message: "Admin потребителят е създаден успешно" });
+    } catch (error: any) {
+      console.error('Error creating admin user:', error);
+      res.status(500).json({ message: error.message || "Грешка при създаване на admin" });
     }
-  } catch (error) {
-    console.error('Error checking/creating admin user:', error);
-  }
+  });
 
   // Authentication routes
   app.post("/api/auth/login", (req, res, next) => {
