@@ -92,13 +92,34 @@ function calculateSlotSpan(startTime: string, endTime: string): number {
 }
 
 
-// Helper function to display course names: S, M, A, R, T, Y -> "МА" (Mental Arithmetic)
+// Helper function to abbreviate course names
 function getDisplayCourseName(courseName: string): string {
+  // Mental Arithmetic levels
   const mentalArithmeticLevels = ["S", "M", "A", "R", "T", "Y"];
   if (mentalArithmeticLevels.includes(courseName)) {
     return "МА";
   }
-  return courseName;
+  
+  // Course abbreviations
+  const abbreviations: { [key: string]: string } = {
+    "Английски А1": "А1",
+    "Красив почерк": "КП",
+    "Четене малки приятели": "ЧМ",
+    "PingPong": "PP",
+    "Индивидуално": "IND",
+  };
+  
+  // Handle Смартиматика with levels
+  if (courseName.startsWith("Смартиматика")) {
+    // Extract level if exists (e.g., "Смартиматика 1" -> "Sm1", "Смартиматика 2" -> "Sm2")
+    const match = courseName.match(/\d+/);
+    if (match) {
+      return `Sm${match[0]}`;
+    }
+    return "Sm"; // Default if no level specified
+  }
+  
+  return abbreviations[courseName] || courseName;
 }
 
 interface ScheduleItem {
@@ -450,10 +471,11 @@ export default function Timetable() {
                           return (
                             <div
                               key={idx}
-                              className={`m-1 px-1 cursor-pointer border hover-elevate active-elevate-2 flex items-center justify-center font-bold text-base ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
+                              className={`m-1 px-0.5 cursor-pointer border hover-elevate active-elevate-2 flex items-center justify-center font-bold text-sm ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
                               style={{
                                 gridRow: `${gridRowStart} / ${gridRowEnd}`,
                                 zIndex: 1,
+                                maxWidth: '80px',
                               }}
                               data-testid={`class-${day.value}-${classGroup.startTime}`}
                               onClick={() => setSelectedClass(classGroup)}
