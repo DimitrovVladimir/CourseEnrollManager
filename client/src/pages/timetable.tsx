@@ -328,9 +328,9 @@ export default function Timetable() {
         </Accordion>
       </div>
 
-      {/* Desktop View - Simple Grid */}
+      {/* Desktop View - Grid with CSS Grid Positioning */}
       <div className="hidden md:block overflow-x-auto -mx-4 sm:mx-0">
-        <div className="min-w-[900px] px-4 sm:px-0 border border-border rounded-lg">
+        <div className="min-w-[900px] px-4 sm:px-0 border border-border rounded-lg overflow-hidden">
           {/* Header row with day labels and time column */}
           <div className="grid grid-cols-8 gap-0 sticky top-0 bg-background z-10 border-b border-border">
             <div className="text-center py-2 px-1 border-r border-border">
@@ -343,114 +343,132 @@ export default function Timetable() {
             ))}
           </div>
 
-          {/* For teachers: filter to show only time slots with classes */}
-          {(() => {
-            let timeSlotsToShow = TIME_SLOTS;
-            
-            if (user?.role === "teacher") {
-              // Get unique time slots that have classes
-              const usedTimeSlots = new Set<string>();
-              filteredSchedules.forEach(s => {
-                const startIdx = getTimeSlotIndex(s.startTime);
-                const endIdx = getTimeSlotIndex(s.endTime);
-                for (let i = startIdx; i < endIdx; i++) {
-                  usedTimeSlots.add(TIME_SLOTS[i]);
-                }
-              });
-              timeSlotsToShow = TIME_SLOTS.filter(slot => usedTimeSlots.has(slot));
-            }
-
-            if (timeSlotsToShow.length === 0) {
-              timeSlotsToShow = TIME_SLOTS; // Fallback to show all slots
-            }
-
-            return timeSlotsToShow.map((timeSlot) => {
-              const timeSlotIndex = TIME_SLOTS.indexOf(timeSlot);
+          <div className="grid grid-cols-8 gap-0">
+            {/* Time column with all time slots */}
+            {(() => {
+              let timeSlotsToShow = TIME_SLOTS;
               
+              if (user?.role === "teacher") {
+                // Get unique time slots that have classes
+                const usedTimeSlots = new Set<string>();
+                filteredSchedules.forEach(s => {
+                  const startIdx = getTimeSlotIndex(s.startTime);
+                  const endIdx = getTimeSlotIndex(s.endTime);
+                  for (let i = startIdx; i < endIdx; i++) {
+                    usedTimeSlots.add(TIME_SLOTS[i]);
+                  }
+                });
+                timeSlotsToShow = TIME_SLOTS.filter(slot => usedTimeSlots.has(slot));
+              }
+
+              if (timeSlotsToShow.length === 0) {
+                timeSlotsToShow = TIME_SLOTS;
+              }
+
               return (
-                <div key={timeSlot} className="grid grid-cols-8 gap-0 border-b border-border last:border-b-0">
-                  {/* Time cell */}
-                  <div className="flex items-center justify-center py-2 px-1 border-r border-border text-xs text-muted-foreground">
-                    {timeSlot}
+                <>
+                  {/* Time labels column */}
+                  <div className="border-r border-border">
+                    {timeSlotsToShow.map((timeSlot, idx) => (
+                      <div
+                        key={timeSlot}
+                        className="flex items-center justify-center py-2 px-1 text-xs text-muted-foreground border-b border-border last:border-b-0"
+                        style={{ height: '40px' }}
+                      >
+                        {timeSlot}
+                      </div>
+                    ))}
                   </div>
 
-                  {/* Day cells */}
+                  {/* Day columns with grid positioning */}
                   {DAYS_OF_WEEK.map(day => {
-                    // Find all classes that occupy this time slot on this day
+                    // Prepare all classes for this day
                     const daySchedules = filteredSchedules.filter(s => s.dayOfWeek === day.value);
-
-                    // Group schedules by time, teacher, and course
+                    
+                    // Group by time, teacher, and course
                     const groupedByTimeTeacher: { [key: string]: ClassGroup } = {};
                     daySchedules.forEach(schedule => {
-                      const startIdx = getTimeSlotIndex(schedule.startTime);
-                      const endIdx = getTimeSlotIndex(schedule.endTime);
+                      const key = `${schedule.startTime}-${schedule.teacherId}-${getDisplayCourseName(schedule.courseName)}`;
                       
-                      // Check if this time slot is within the class duration
-                      if (timeSlotIndex >= startIdx && timeSlotIndex < endIdx) {
-                        const key = `${schedule.startTime}-${schedule.teacherId}-${getDisplayCourseName(schedule.courseName)}`;
-                        
-                        if (!groupedByTimeTeacher[key]) {
-                          groupedByTimeTeacher[key] = {
-                            startTime: normalizeTime(schedule.startTime),
-                            endTime: normalizeTime(schedule.endTime),
-                            courseName: schedule.courseName,
-                            children: [],
-                            teachers: [schedule.teacherName],
-                            teacherIds: [schedule.teacherId],
-                          };
-                        }
-                        
-                        const childExists = groupedByTimeTeacher[key].children.some(c => c.id === schedule.childId);
-                        if (!childExists) {
-                          groupedByTimeTeacher[key].children.push({
-                            id: schedule.childId,
-                            name: schedule.childName,
-                          });
-                        }
+                      if (!groupedByTimeTeacher[key]) {
+                        groupedByTimeTeacher[key] = {
+                          startTime: normalizeTime(schedule.startTime),
+                          endTime: normalizeTime(schedule.endTime),
+                          courseName: schedule.courseName,
+                          children: [],
+                          teachers: [schedule.teacherName],
+                          teacherIds: [schedule.teacherId],
+                        };
+                      }
+                      
+                      const childExists = groupedByTimeTeacher[key].children.some(c => c.id === schedule.childId);
+                      if (!childExists) {
+                        groupedByTimeTeacher[key].children.push({
+                          id: schedule.childId,
+                          name: schedule.childName,
+                        });
                       }
                     });
 
-                    const classes = Object.values(groupedByTimeTeacher);
+                    const dayClasses = Object.values(groupedByTimeTeacher);
 
                     return (
                       <div
                         key={day.value}
-                        className="border-r border-border last:border-r-0 min-h-[40px] p-1"
-                        data-testid={`cell-${day.value}-${timeSlot}`}
+                        className="border-r border-border last:border-r-0 relative"
+                        style={{
+                          display: 'grid',
+                          gridTemplateRows: `repeat(${timeSlotsToShow.length}, 40px)`,
+                        }}
                       >
-                        <div className="flex flex-col gap-1">
-                          {classes.map((classGroup, idx) => {
-                            const startIdx = getTimeSlotIndex(classGroup.startTime);
-                            const slotSpan = calculateSlotSpan(classGroup.startTime, classGroup.endTime);
-                            
-                            // Only render at the start slot
-                            if (timeSlotIndex !== startIdx) return null;
+                        {/* Grid lines */}
+                        {timeSlotsToShow.map((_, idx) => (
+                          <div
+                            key={idx}
+                            className="border-b border-border last:border-b-0"
+                            style={{ gridRow: idx + 1 }}
+                          />
+                        ))}
 
-                            const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
-                            const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
+                        {/* Class cards positioned using grid-row */}
+                        {dayClasses.map((classGroup, idx) => {
+                          const startIdx = getTimeSlotIndex(classGroup.startTime);
+                          const endIdx = getTimeSlotIndex(classGroup.endTime);
+                          
+                          // Map to visible slots
+                          const startVisibleIdx = timeSlotsToShow.indexOf(TIME_SLOTS[startIdx]);
+                          const endVisibleIdx = timeSlotsToShow.indexOf(TIME_SLOTS[endIdx - 1]);
+                          
+                          if (startVisibleIdx === -1) return null;
 
-                            return (
-                              <div
-                                key={idx}
-                                className={`px-1 cursor-pointer border hover-elevate active-elevate-2 flex items-center justify-center font-bold text-base ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
-                                style={{
-                                  minHeight: `${slotSpan * 20}px`,
-                                }}
-                                data-testid={`class-${day.value}-${timeSlot}`}
-                                onClick={() => setSelectedClass(classGroup)}
-                              >
-                                {getDisplayCourseName(classGroup.courseName)}
-                              </div>
-                            );
-                          })}
-                        </div>
+                          const gridRowStart = startVisibleIdx + 1;
+                          const gridRowEnd = endVisibleIdx >= 0 ? endVisibleIdx + 2 : startVisibleIdx + 2;
+
+                          const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
+                          const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
+
+                          return (
+                            <div
+                              key={idx}
+                              className={`m-1 px-1 cursor-pointer border hover-elevate active-elevate-2 flex items-center justify-center font-bold text-base ${colors ? `${colors.bg} ${colors.text}` : 'bg-muted'}`}
+                              style={{
+                                gridRow: `${gridRowStart} / ${gridRowEnd}`,
+                                zIndex: 1,
+                              }}
+                              data-testid={`class-${day.value}-${classGroup.startTime}`}
+                              onClick={() => setSelectedClass(classGroup)}
+                            >
+                              {getDisplayCourseName(classGroup.courseName)}
+                            </div>
+                          );
+                        })}
                       </div>
                     );
                   })}
-                </div>
+                </>
               );
-            });
-          })()}
+            })()}
+          </div>
         </div>
       </div>
 
