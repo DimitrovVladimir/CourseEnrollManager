@@ -91,6 +91,34 @@ function calculateSlotSpan(startTime: string, endTime: string): number {
   return Math.max(1, slots);
 }
 
+// Constants for calendar-style layout
+const START_HOUR = 9; // 09:00
+const PIXELS_PER_HOUR = 60; // Each hour is 60px tall
+
+// Calculate minutes from start time (09:00)
+function getMinutesFromStart(time: string): number {
+  const normalized = normalizeTime(time);
+  const [hours, minutes] = normalized.split(':').map(Number);
+  const totalMinutes = hours * 60 + minutes;
+  const startMinutes = START_HOUR * 60; // 09:00 in minutes
+  return totalMinutes - startMinutes;
+}
+
+// Convert minutes to pixels
+function minutesToPixels(minutes: number): number {
+  return (minutes / 60) * PIXELS_PER_HOUR;
+}
+
+// Check if two time ranges overlap
+function timesOverlap(start1: string, end1: string, start2: string, end2: string): boolean {
+  const start1Minutes = getMinutesFromStart(start1);
+  const end1Minutes = getMinutesFromStart(end1);
+  const start2Minutes = getMinutesFromStart(start2);
+  const end2Minutes = getMinutesFromStart(end2);
+  
+  return start1Minutes < end2Minutes && start2Minutes < end1Minutes;
+}
+
 // Helper function to display course names: S, M, A, R, T, Y -> "МА" (Mental Arithmetic)
 function getDisplayCourseName(courseName: string): string {
   const mentalArithmeticLevels = ["S", "M", "A", "R", "T", "Y"];
@@ -130,8 +158,10 @@ interface TimeBlock {
   teacherId: string;
   teacherName: string;
   children: { id: string; name: string }[];
-  rowStart: number;
-  rowSpan: number;
+  topOffset: number; // Position from top in pixels
+  height: number; // Height in pixels
+  column: number; // Which column when multiple overlap (0, 1, 2...)
+  totalColumns: number; // Total columns in this overlap group
 }
 
 export default function Timetable() {
@@ -162,10 +192,13 @@ export default function Timetable() {
     };
   }).filter(t => t.name);
 
-  // Create time blocks for visualization
+  // Create time blocks for calendar-style visualization
   const timeBlocks: TimeBlock[] = [];
   const processedSlots = new Set<string>();
 
+  // First pass: create basic blocks
+  const basicBlocks: Omit<TimeBlock, 'column' | 'totalColumns'>[] = [];
+  
   filteredSchedules.forEach(schedule => {
     const key = `${schedule.dayOfWeek}-${schedule.startTime}-${schedule.teacherId}-${schedule.courseName}`;
     
@@ -186,23 +219,80 @@ export default function Timetable() {
           index === self.findIndex(c => c.id === child.id)
         );
 
-      const rowStart = getTimeSlotIndex(schedule.startTime);
-      const rowSpan = calculateSlotSpan(schedule.startTime, schedule.endTime);
+      const startMinutes = getMinutesFromStart(schedule.startTime);
+      const endMinutes = getMinutesFromStart(schedule.endTime);
+      const durationMinutes = endMinutes - startMinutes;
 
-      if (rowStart !== -1) {
-        timeBlocks.push({
-          day: schedule.dayOfWeek,
-          startTime: schedule.startTime,
-          endTime: schedule.endTime,
-          courseName: schedule.courseName,
-          teacherId: schedule.teacherId,
-          teacherName: schedule.teacherName,
-          children: classChildren,
-          rowStart,
-          rowSpan,
+      basicBlocks.push({
+        day: schedule.dayOfWeek,
+        startTime: schedule.startTime,
+        endTime: schedule.endTime,
+        courseName: schedule.courseName,
+        teacherId: schedule.teacherId,
+        teacherName: schedule.teacherName,
+        children: classChildren,
+        topOffset: minutesToPixels(startMinutes),
+        height: minutesToPixels(durationMinutes),
+      });
+    }
+  });
+
+  // Second pass: detect overlaps and assign columns for each day
+  DAYS_OF_WEEK.forEach(day => {
+    const dayBlocks = basicBlocks.filter(b => b.day === day.value);
+    
+    // Group overlapping blocks together
+    const overlapGroups: (typeof basicBlocks)[] = [];
+    const assigned = new Set<number>();
+    
+    dayBlocks.forEach((block, idx) => {
+      if (assigned.has(idx)) return;
+      
+      const group = [block];
+      assigned.add(idx);
+      
+      // Find all blocks that overlap with any block in this group
+      let changed = true;
+      while (changed) {
+        changed = false;
+        dayBlocks.forEach((otherBlock, otherIdx) => {
+          if (assigned.has(otherIdx)) return;
+          
+          // Check if otherBlock overlaps with any block in the group
+          const overlaps = group.some(groupBlock => 
+            timesOverlap(groupBlock.startTime, groupBlock.endTime, otherBlock.startTime, otherBlock.endTime)
+          );
+          
+          if (overlaps) {
+            group.push(otherBlock);
+            assigned.add(otherIdx);
+            changed = true;
+          }
         });
       }
-    }
+      
+      overlapGroups.push(group);
+    });
+    
+    // Assign columns within each overlap group
+    overlapGroups.forEach(group => {
+      const totalColumns = group.length;
+      
+      // Sort by start time to assign columns consistently
+      group.sort((a, b) => {
+        const aStart = getMinutesFromStart(a.startTime);
+        const bStart = getMinutesFromStart(b.startTime);
+        return aStart - bStart;
+      });
+      
+      group.forEach((block, columnIndex) => {
+        timeBlocks.push({
+          ...block,
+          column: columnIndex,
+          totalColumns,
+        });
+      });
+    });
   });
 
   if (isLoading) {
@@ -333,14 +423,13 @@ export default function Timetable() {
         </Accordion>
       </div>
 
-      {/* Desktop View - Grid Layout */}
+      {/* Desktop View - Calendar-style Layout */}
       <div className="hidden md:block overflow-x-auto -mx-4 sm:mx-0">
         <div className="min-w-[900px] px-4 sm:px-0 border border-border rounded-lg">
           {/* Header row with day labels and time column */}
           <div className="grid grid-cols-8 gap-0 sticky top-0 bg-background z-10 border-b border-border">
             <div className="text-center py-2 px-1 border-r border-border">
-              <div className="text-xs font-medium text-muted-foreground">Дни от седмицата</div>
-              <div className="text-[10px] text-muted-foreground/60 mt-0.5">Часове</div>
+              <div className="text-xs font-medium text-muted-foreground">Часове</div>
             </div>
             {DAYS_OF_WEEK.map(day => (
               <div key={day.value} className="text-center py-3 px-2 border-r border-border last:border-r-0">
@@ -349,110 +438,95 @@ export default function Timetable() {
             ))}
           </div>
 
-          {/* Time grid with blocks */}
-          <div className="relative">
+          {/* Calendar grid with absolute positioned blocks */}
+          <div className="relative flex">
             {(() => {
-              // For teachers, only show time slots that have classes
-              // For admins, show all time slots
-              const visibleTimeSlots = user?.role === "teacher"
-                ? TIME_SLOTS.filter(slot => {
-                    const slotIndex = getTimeSlotIndex(slot);
-                    return timeBlocks.some(block => 
-                      block.rowStart <= slotIndex && slotIndex < block.rowStart + block.rowSpan
-                    );
-                  })
-                : TIME_SLOTS;
+              // Calculate total height needed - from 09:00 to 20:00 = 11 hours
+              const totalHours = 11;
+              const totalHeight = totalHours * PIXELS_PER_HOUR;
 
-              // Create a mapping from original index to visible index for positioning
-              const timeSlotMapping = new Map<string, number>();
-              visibleTimeSlots.forEach((slot, visibleIdx) => {
-                timeSlotMapping.set(slot, visibleIdx);
-              });
+              // Generate hour markers (09:00, 10:00, 11:00... 20:00)
+              const hourMarkers = [];
+              for (let h = START_HOUR; h <= START_HOUR + totalHours; h++) {
+                hourMarkers.push(`${h.toString().padStart(2, '0')}:00`);
+              }
+
+              // For teachers, filter to show only hours with classes
+              const visibleHours = user?.role === "teacher"
+                ? hourMarkers.filter(hour => {
+                    const hourMinutes = getMinutesFromStart(hour);
+                    return timeBlocks.some(block => {
+                      const blockStart = getMinutesFromStart(block.startTime);
+                      const blockEnd = getMinutesFromStart(block.endTime);
+                      return hourMinutes >= blockStart && hourMinutes < blockEnd;
+                    });
+                  })
+                : hourMarkers;
+
+              const displayHeight = user?.role === "teacher" 
+                ? visibleHours.length * PIXELS_PER_HOUR
+                : totalHeight;
 
               return (
                 <>
                   {/* Time labels column */}
-                  <div className="absolute left-0 top-0 w-[calc(12.5%)] h-full border-r border-border bg-background/50 z-10">
-                    {visibleTimeSlots.map((timeSlot, idx) => (
-                      <div 
-                        key={timeSlot} 
-                        className="h-12 flex items-center justify-center text-[10px] text-muted-foreground border-b border-border/30 last:border-b-0"
+                  <div className="w-[12.5%] border-r border-border bg-background/50 flex-shrink-0">
+                    {visibleHours.map((hour, idx) => (
+                      <div
+                        key={hour}
+                        className="h-[60px] flex items-start justify-center pt-1 text-[10px] text-muted-foreground border-b border-border/30 last:border-b-0"
                       >
-                        {timeSlot}
+                        {hour}
                       </div>
                     ))}
                   </div>
 
-                  {/* Days columns with time blocks */}
-                  <div className="grid grid-cols-8 gap-0" style={{ gridTemplateRows: `repeat(${visibleTimeSlots.length}, 3rem)` }}>
-                    {/* Empty column for time labels */}
-                    <div></div>
-                    
-                    {/* Days */}
+                  {/* Days grid */}
+                  <div className="flex-1 grid grid-cols-7">
                     {DAYS_OF_WEEK.map(day => {
                       const dayBlocks = timeBlocks.filter(block => block.day === day.value);
                       
                       return (
-                        <div key={day.value} className="relative border-r border-border/30 last:border-r-0">
-                          {/* Grid lines */}
-                          {visibleTimeSlots.map((_, idx) => (
-                            <div 
-                              key={idx} 
-                              className="absolute w-full h-12 border-b border-border/30 last:border-b-0"
-                              style={{ top: `${idx * 3}rem` }}
-                            ></div>
+                        <div 
+                          key={day.value} 
+                          className="relative border-r border-border/30 last:border-r-0"
+                          style={{ height: `${displayHeight}px` }}
+                        >
+                          {/* Hour grid lines */}
+                          {visibleHours.map((_, idx) => (
+                            <div
+                              key={idx}
+                              className="absolute w-full border-b border-border/30"
+                              style={{ 
+                                top: `${idx * PIXELS_PER_HOUR}px`,
+                                height: `${PIXELS_PER_HOUR}px`
+                              }}
+                            />
                           ))}
-                          
-                          {/* Time blocks */}
+
+                          {/* Class blocks - absolutely positioned */}
                           {dayBlocks.map((block, idx) => {
                             const teacherIndex = uniqueTeachers.findIndex(t => t.id === block.teacherId);
                             const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
                             
-                            // Calculate position based on visible time slots
-                            let visualRowStart = 0;
-                            let visualRowSpan = 0;
-
-                            if (user?.role === "teacher") {
-                              // For teachers, calculate position based on visible slots only
-                              const blockStartSlot = TIME_SLOTS[block.rowStart];
-                              const blockEndSlot = TIME_SLOTS[Math.min(block.rowStart + block.rowSpan, TIME_SLOTS.length - 1)];
-                              
-                              const startVisibleIdx = visibleTimeSlots.indexOf(blockStartSlot);
-                              if (startVisibleIdx === -1) return null; // Block not in visible range
-                              
-                              // Count how many visible slots this block spans
-                              let endVisibleIdx = startVisibleIdx;
-                              for (let i = block.rowStart; i < block.rowStart + block.rowSpan && i < TIME_SLOTS.length; i++) {
-                                const slot = TIME_SLOTS[i];
-                                const visIdx = visibleTimeSlots.indexOf(slot);
-                                if (visIdx !== -1 && visIdx > endVisibleIdx) {
-                                  endVisibleIdx = visIdx;
-                                }
-                              }
-                              
-                              visualRowStart = startVisibleIdx;
-                              visualRowSpan = endVisibleIdx - startVisibleIdx + 1;
-                            } else {
-                              // For admins, use original positioning
-                              visualRowStart = block.rowStart;
-                              visualRowSpan = block.rowSpan;
-                            }
-
-                            const height = visualRowSpan * 3;
-                            const top = visualRowStart * 3;
+                            // Calculate width and left position based on columns
+                            const widthPercent = 100 / block.totalColumns;
+                            const leftPercent = (block.column / block.totalColumns) * 100;
                             
                             return (
                               <div
                                 key={idx}
-                                className={`absolute w-full px-1 cursor-pointer border-2 flex items-center justify-center font-bold text-base hover-elevate active-elevate-2 ${colors ? `${colors.bg} ${colors.text} border-border` : 'bg-muted border-border'}`}
-                                style={{ 
-                                  top: `${top}rem`, 
-                                  height: `${height}rem`,
+                                className={`absolute px-1 cursor-pointer border-2 flex items-center justify-center font-bold text-base hover-elevate active-elevate-2 ${colors ? `${colors.bg} ${colors.text} border-border` : 'bg-muted border-border'}`}
+                                style={{
+                                  top: `${block.topOffset}px`,
+                                  height: `${block.height}px`,
+                                  left: `${leftPercent}%`,
+                                  width: `${widthPercent}%`,
                                 }}
                                 data-testid={`class-${day.value}-${block.startTime}`}
                                 onClick={() => setSelectedClass({
-                                  startTime: block.startTime,
-                                  endTime: block.endTime,
+                                  startTime: normalizeTime(block.startTime),
+                                  endTime: normalizeTime(block.endTime),
                                   courseName: block.courseName,
                                   children: block.children,
                                   teachers: [block.teacherName],
