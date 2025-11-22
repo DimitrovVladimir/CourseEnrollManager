@@ -370,20 +370,17 @@ export default function Timetable() {
           <div className="grid gap-0" style={{ gridTemplateColumns: '100px repeat(7, 1fr)' }}>
             {/* Time column with all time slots */}
             {(() => {
-              let timeSlotsToShow = TIME_SLOTS;
+              // Get unique time slots that have classes
+              const usedTimeSlots = new Set<string>();
+              filteredSchedules.forEach(s => {
+                const startIdx = getTimeSlotIndex(s.startTime);
+                const endIdx = getTimeSlotIndex(s.endTime);
+                for (let i = startIdx; i < endIdx; i++) {
+                  usedTimeSlots.add(TIME_SLOTS[i]);
+                }
+              });
               
-              if (user?.role === "teacher") {
-                // Get unique time slots that have classes
-                const usedTimeSlots = new Set<string>();
-                filteredSchedules.forEach(s => {
-                  const startIdx = getTimeSlotIndex(s.startTime);
-                  const endIdx = getTimeSlotIndex(s.endTime);
-                  for (let i = startIdx; i < endIdx; i++) {
-                    usedTimeSlots.add(TIME_SLOTS[i]);
-                  }
-                });
-                timeSlotsToShow = TIME_SLOTS.filter(slot => usedTimeSlots.has(slot));
-              }
+              let timeSlotsToShow = TIME_SLOTS.filter(slot => usedTimeSlots.has(slot));
 
               if (timeSlotsToShow.length === 0) {
                 timeSlotsToShow = TIME_SLOTS;
