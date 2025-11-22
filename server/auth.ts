@@ -38,6 +38,27 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
+        // Hardcoded admin user - always available without database
+        if (username === "admin") {
+          const correctPassword = "@b@kus123";
+          
+          if (password !== correctPassword) {
+            return done(null, false, { message: "Грешно потребителско име или парола" });
+          }
+
+          // Return virtual admin user
+          const adminUser = {
+            id: "hardcoded-admin-id",
+            username: "admin",
+            role: "admin" as const,
+            passwordHash: "", // Not needed for hardcoded admin
+            teacherId: null,
+          };
+
+          return done(null, adminUser);
+        }
+
+        // For non-admin users, check database
         const [user] = await db
           .select()
           .from(users)
@@ -66,6 +87,19 @@ export function setupAuth(app: Express) {
 
   passport.deserializeUser(async (id: string, done) => {
     try {
+      // Handle hardcoded admin
+      if (id === "hardcoded-admin-id") {
+        const adminUser = {
+          id: "hardcoded-admin-id",
+          username: "admin",
+          role: "admin" as const,
+          passwordHash: "",
+          teacherId: null,
+        };
+        return done(null, adminUser);
+      }
+
+      // For other users, get from database
       const [user] = await db
         .select()
         .from(users)
