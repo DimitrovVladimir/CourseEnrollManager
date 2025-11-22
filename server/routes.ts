@@ -19,6 +19,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Setup production database with full data import (only works if no users exist)
+  app.post("/api/setup-production", async (req, res) => {
+    try {
+      // Security check: only allow if database is empty (no users)
+      const existingUsers = await db.select().from(users).limit(1);
+      if (existingUsers.length > 0) {
+        return res.status(400).json({ 
+          message: "Базата данни вече съдържа потребители. Импортът е отказан за сигурност." 
+        });
+      }
+
+      console.log('🚀 Starting production database import from clean_data_export.sql...');
+
+      // Read and execute the SQL file
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      
+      const sqlFilePath = path.join(process.cwd(), 'clean_data_export.sql');
+      const sqlContent = await fs.readFile(sqlFilePath, 'utf-8');
+      
+      // Split into individual INSERT statements
+      const statements = sqlContent
+        .split('\n')
+        .filter(line => line.trim().length > 0 && !line.trim().startsWith('--'))
+        .map(line => line.trim().replace(/;$/, ''));
+      
+      let successCount = 0;
+      let errorCount = 0;
+      
+      // Execute each statement
+      for (const statement of statements) {
+        try {
+          await db.execute(sql.raw(statement));
+          successCount++;
+        } catch (error: any) {
+          console.error(`❌ Error executing statement:`, statement.substring(0, 100), error.message);
+          errorCount++;
+        }
+      }
+
+      console.log(`✅ Production import complete: ${successCount} успешни, ${errorCount} грешки`);
+      
+      res.json({ 
+        message: "Данните са импортирани успешно!",
+        success: successCount,
+        errors: errorCount
+      });
+    } catch (error: any) {
+      console.error('❌ Production setup error:', error);
+      res.status(500).json({ message: error.message || "Грешка при импорт на данни" });
+    }
+  });
+
   // Initialize database with default admin user (only works if no users exist)
   app.post("/api/auth/init", async (req, res) => {
     try {
