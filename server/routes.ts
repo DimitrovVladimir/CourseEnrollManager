@@ -1995,14 +1995,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = req.user as any;
       const { taskId, reason } = req.body;
       
-      // Find teacher by username
-      const [teacher] = await db
-        .select()
-        .from(teachers)
-        .where(sql`LOWER(${teachers.name}) = LOWER(${user.username})`)
-        .limit(1);
-      
-      if (!teacher) {
+      // Use teacherId from user object
+      if (!user.teacherId) {
         return res.status(404).json({ message: "Преподавател не е намерен" });
       }
       
@@ -2017,13 +2011,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Задачата не е намерена" });
       }
       
-      if (task.teacherId !== teacher.id) {
+      if (task.teacherId !== user.teacherId) {
         return res.status(403).json({ message: "Нямате права за тази задача" });
       }
       
       const validatedData = insertTaskCompletionRequestSchema.parse({
         taskId,
-        teacherId: teacher.id,
+        teacherId: user.teacherId,
         reason,
         status: "pending",
       });
