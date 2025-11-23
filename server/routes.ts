@@ -1288,7 +1288,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
         const uniqueChildIds = new Set(teacherEnrollments.map(e => e.childId));
         const studentCount = uniqueChildIds.size;
-        const ratePerChild = teacher.name.toLowerCase().trim() === "детската градина" ? 23 : 50;
+        const isKindergarten = teacher.name.toLowerCase().includes("градина");
+        const ratePerChild = isKindergarten ? 23 : 50;
         const salary = studentCount * ratePerChild;
         totalSalaries += salary;
         
@@ -1477,7 +1478,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
         const uniqueChildIds = new Set(teacherEnrollments.map(e => e.childId));
         const studentCount = uniqueChildIds.size;
-        const ratePerChild = teacher.name.toLowerCase().trim() === "детската градина" ? 23 : 50;
+        const isKindergarten = teacher.name.toLowerCase().includes("градина");
+        const ratePerChild = isKindergarten ? 23 : 50;
         const salary = studentCount * ratePerChild;
         totalSalaries += salary;
         
