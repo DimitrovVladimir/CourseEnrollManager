@@ -231,6 +231,13 @@ export default function Tasks() {
 
   const handleRequestCompletion = () => {
     if (taskToComplete) {
+      // First update task status to completed
+      updateTaskMutation.mutate({ 
+        id: taskToComplete.id, 
+        data: { status: 'completed' } 
+      });
+      
+      // Then create completion request for admin approval
       requestCompletionMutation.mutate({
         taskId: taskToComplete.id,
         reason: "Приключено",
