@@ -1925,7 +1925,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = req.user as any;
       const validatedData = insertTaskSchema.partial().parse(req.body);
       
-      // Teachers can only update status of their own tasks (but not to completed)
+      // Teachers can only update status of their own tasks
       if (user.role === 'teacher') {
         const [task] = await db
           .select()
@@ -1937,22 +1937,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Задачата не е намерена" });
         }
         
-        const [teacher] = await db
-          .select()
-          .from(teachers)
-          .where(sql`LOWER(${teachers.name}) = LOWER(${user.username})`)
-          .limit(1);
-        
-        if (!teacher || task.teacherId !== teacher.id) {
+        // Use teacherId from user object
+        if (!user.teacherId || task.teacherId !== user.teacherId) {
           return res.status(403).json({ message: "Нямате права да редактирате тази задача" });
         }
         
-        // Teachers cannot directly mark as completed
-        if (validatedData.status === 'completed') {
-          return res.status(403).json({ message: "Не можете директно да завършите задача. Подайте заявка за завършване." });
-        }
-        
-        // Teachers can only update status (to pending or in_progress)
+        // Teachers can update status including completed
         const [updatedTask] = await db
           .update(tasks)
           .set({ status: validatedData.status } as any)
