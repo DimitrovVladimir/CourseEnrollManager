@@ -540,20 +540,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Нямате преподавателски профил" });
       }
 
-      // Get unique children taught by this teacher through enrollments
+      // Get all children with their courses taught by this teacher
       const myChildren = await db
-        .selectDistinctOn([children.id], {
+        .select({
           childId: children.id,
           childName: children.fullName,
           birthDate: children.birthDate,
-          contractNumber: children.contractNumber,
+          courseName: courses.name,
           parentId: parents.id,
           parentName: parents.name,
           gsm: parents.phone,
           email: parents.email,
+          enrollmentId: enrollments.id,
         })
         .from(enrollments)
         .innerJoin(children, eq(enrollments.childId, children.id))
+        .innerJoin(courses, eq(enrollments.courseId, courses.id))
         .leftJoin(parents, eq(children.parentId, parents.id))
         .where(
           and(
@@ -561,7 +563,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eq(children.archived, false)
           )
         )
-        .orderBy(children.id, children.fullName);
+        .orderBy(children.fullName, courses.name);
 
       res.json(myChildren);
     } catch (error: any) {

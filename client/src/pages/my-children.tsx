@@ -17,11 +17,12 @@ interface MyChildRecord {
   childId: string;
   childName: string;
   birthDate: string;
-  contractNumber: string | null;
+  courseName: string;
   parentId: string | null;
   parentName: string | null;
   gsm: string | null;
   email: string | null;
+  enrollmentId: string;
 }
 
 export default function MyChildren() {
@@ -35,7 +36,7 @@ export default function MyChildren() {
     const searchLower = searchTerm.toLowerCase();
     return (
       record.childName?.toLowerCase().includes(searchLower) ||
-      record.contractNumber?.toLowerCase().includes(searchLower) ||
+      record.courseName?.toLowerCase().includes(searchLower) ||
       record.parentName?.toLowerCase().includes(searchLower) ||
       record.gsm?.toLowerCase().includes(searchLower) ||
       record.email?.toLowerCase().includes(searchLower)
@@ -99,7 +100,7 @@ export default function MyChildren() {
                     <TableRow>
                       <TableHead>Име на дете</TableHead>
                       <TableHead>Възраст</TableHead>
-                      <TableHead>Номер договор</TableHead>
+                      <TableHead>Курс</TableHead>
                       <TableHead>Име на родител</TableHead>
                       <TableHead>Телефон</TableHead>
                       <TableHead>Email</TableHead>
@@ -107,23 +108,23 @@ export default function MyChildren() {
                   </TableHeader>
                   <TableBody>
                     {filteredData.map((record) => (
-                      <TableRow key={record.childId} data-testid={`row-my-child-${record.childId}`}>
-                        <TableCell className="font-medium" data-testid={`text-child-name-${record.childId}`}>
+                      <TableRow key={record.enrollmentId} data-testid={`row-my-child-${record.enrollmentId}`}>
+                        <TableCell className="font-medium" data-testid={`text-child-name-${record.enrollmentId}`}>
                           {record.childName}
                         </TableCell>
-                        <TableCell data-testid={`text-age-${record.childId}`}>
+                        <TableCell data-testid={`text-age-${record.enrollmentId}`}>
                           {calculateAge(record.birthDate)} г.
                         </TableCell>
-                        <TableCell data-testid={`text-contract-${record.childId}`}>
-                          {record.contractNumber || "-"}
+                        <TableCell data-testid={`text-course-${record.enrollmentId}`}>
+                          {record.courseName}
                         </TableCell>
-                        <TableCell data-testid={`text-parent-${record.childId}`}>
+                        <TableCell data-testid={`text-parent-${record.enrollmentId}`}>
                           {record.parentName || "-"}
                         </TableCell>
-                        <TableCell data-testid={`text-phone-${record.childId}`}>
+                        <TableCell data-testid={`text-phone-${record.enrollmentId}`}>
                           {record.gsm || "-"}
                         </TableCell>
-                        <TableCell data-testid={`text-email-${record.childId}`}>
+                        <TableCell data-testid={`text-email-${record.enrollmentId}`}>
                           {record.email || "-"}
                         </TableCell>
                       </TableRow>
@@ -135,30 +136,28 @@ export default function MyChildren() {
               {/* Mobile view */}
               <div className="md:hidden space-y-4">
                 {filteredData.map((record) => (
-                  <Card key={record.childId} data-testid={`card-my-child-${record.childId}`}>
+                  <Card key={record.enrollmentId} data-testid={`card-my-child-${record.enrollmentId}`}>
                     <CardContent className="p-4 space-y-2">
                       <div className="flex justify-between items-start">
                         <div>
-                          <div className="font-semibold text-lg" data-testid={`mobile-child-name-${record.childId}`}>
+                          <div className="font-semibold text-lg" data-testid={`mobile-child-name-${record.enrollmentId}`}>
                             {record.childName}
                           </div>
-                          <div className="text-sm text-muted-foreground" data-testid={`mobile-age-${record.childId}`}>
+                          <div className="text-sm text-muted-foreground" data-testid={`mobile-age-${record.enrollmentId}`}>
                             {calculateAge(record.birthDate)} години
                           </div>
                         </div>
                       </div>
                       
-                      {record.contractNumber && (
-                        <div className="text-sm">
-                          <span className="text-muted-foreground">Договор:</span>{" "}
-                          <span data-testid={`mobile-contract-${record.childId}`}>{record.contractNumber}</span>
-                        </div>
-                      )}
+                      <div className="text-sm">
+                        <span className="text-muted-foreground">Курс:</span>{" "}
+                        <span className="font-medium" data-testid={`mobile-course-${record.enrollmentId}`}>{record.courseName}</span>
+                      </div>
                       
                       <div className="pt-2 border-t space-y-1">
                         <div className="text-sm">
                           <span className="text-muted-foreground">Родител:</span>{" "}
-                          <span className="font-medium" data-testid={`mobile-parent-${record.childId}`}>
+                          <span className="font-medium" data-testid={`mobile-parent-${record.enrollmentId}`}>
                             {record.parentName || "-"}
                           </span>
                         </div>
@@ -168,7 +167,7 @@ export default function MyChildren() {
                             <a 
                               href={`tel:${record.gsm}`} 
                               className="text-primary hover:underline"
-                              data-testid={`mobile-phone-${record.childId}`}
+                              data-testid={`mobile-phone-${record.enrollmentId}`}
                             >
                               {record.gsm}
                             </a>
@@ -180,7 +179,7 @@ export default function MyChildren() {
                             <a 
                               href={`mailto:${record.email}`} 
                               className="text-primary hover:underline"
-                              data-testid={`mobile-email-${record.childId}`}
+                              data-testid={`mobile-email-${record.enrollmentId}`}
                             >
                               {record.email}
                             </a>
