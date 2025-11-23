@@ -1883,15 +1883,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Apply filters based on role
       if (user.role === 'teacher') {
-        // Find teacher by user ID (case-insensitive comparison)
-        const [teacher] = await db
-          .select()
-          .from(teachers)
-          .where(sql`LOWER(${teachers.name}) = LOWER(${user.username})`)
-          .limit(1);
-        
-        if (teacher) {
-          const allTasks = await query.where(eq(tasks.teacherId, teacher.id));
+        // Use the teacherId from the user object
+        if (user.teacherId) {
+          const allTasks = await query.where(eq(tasks.teacherId, user.teacherId));
           return res.json(allTasks);
         }
         return res.json([]);
