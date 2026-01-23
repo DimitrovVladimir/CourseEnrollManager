@@ -1,8 +1,12 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import type { Course, Enrollment, Teacher } from "@shared/schema";
 import {
   Table,
   TableBody,
@@ -23,246 +27,112 @@ import {
 import { Label } from "@/components/ui/label";
 
 export default function Courses() {
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isNewStudentsDialogOpen, setIsNewStudentsDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<{ id: string; name: string } | null>(null);
-  const [editingCourse, setEditingCourse] = useState<string | null>(null);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     monthlyFee: "",
   });
 
-  // TODO: remove mock functionality - New students data
-  const newStudentsByCourse: Record<string, Array<{ id: string; name: string; parentName: string; startDate: string }>> = {
-    "1": [
-      { id: "1", name: "Иван Петров", parentName: "Мария Петрова", startDate: "15.10.24" },
-      { id: "2", name: "Елена Стоянова", parentName: "Георги Стоянов", startDate: "18.10.24" },
-      { id: "3", name: "Николай Димитров", parentName: "Ивана Димитрова", startDate: "22.10.24" },
-    ],
-    "2": [
-      { id: "4", name: "София Георгиева", parentName: "Петър Георгиев", startDate: "12.10.24" },
-      { id: "5", name: "Александър Иванов", parentName: "Анна Иванова", startDate: "20.10.24" },
-    ],
-    "3": [
-      { id: "6", name: "Виктория Атанасова", parentName: "Красимир Атанасов", startDate: "05.10.24" },
-      { id: "7", name: "Даниел Христов", parentName: "Мария Христова", startDate: "10.10.24" },
-      { id: "8", name: "Мартин Василев", parentName: "Десислава Василева", startDate: "14.10.24" },
-      { id: "9", name: "Теодора Николова", parentName: "Стоян Николов", startDate: "19.10.24" },
-      { id: "10", name: "Кристиан Петков", parentName: "Елена Петкова", startDate: "25.10.24" },
-    ],
-    "4": [
-      { id: "11", name: "Симона Тодорова", parentName: "Иван Тодоров", startDate: "08.10.24" },
-    ],
-    "5": [
-      { id: "12", name: "Георги Михайлов", parentName: "Светлана Михайлова", startDate: "03.10.24" },
-      { id: "13", name: "Адриана Костова", parentName: "Васил Костов", startDate: "11.10.24" },
-      { id: "14", name: "Йордан Ангелов", parentName: "Диана Ангелова", startDate: "16.10.24" },
-      { id: "15", name: "Радослава Маринова", parentName: "Христо Маринов", startDate: "23.10.24" },
-    ],
-    "6": [
-      { id: "16", name: "Борис Йорданов", parentName: "Нина Йорданова", startDate: "07.10.24" },
-      { id: "17", name: "Калина Славова", parentName: "Димитър Славов", startDate: "21.10.24" },
-    ],
-    "7": [
-      { id: "18", name: "Павел Русев", parentName: "Галина Русева", startDate: "09.10.24" },
-    ],
-    "9": [
-      { id: "19", name: "Моника Иванова", parentName: "Петко Иванов", startDate: "13.10.24" },
-    ],
-    "10": [
-      { id: "20", name: "Виктор Стоев", parentName: "Мая Стоева", startDate: "06.10.24" },
-      { id: "21", name: "Ралица Пенева", parentName: "Боян Пенев", startDate: "17.10.24" },
-    ],
-    "12": [
-      { id: "22", name: "Емил Колев", parentName: "Даниела Колева", startDate: "24.10.24" },
-    ],
-    "13": [
-      { id: "23", name: "Станислав Великов", parentName: "Румяна Великова", startDate: "02.10.24" },
-      { id: "24", name: "Златка Ненова", parentName: "Тодор Ненов", startDate: "15.10.24" },
-      { id: "25", name: "Петя Димова", parentName: "Стефан Димов", startDate: "26.10.24" },
-    ],
-    "14": [
-      { id: "26", name: "Кирил Ташев", parentName: "Елена Ташева", startDate: "04.10.24" },
-      { id: "27", name: "Ваня Петрова", parentName: "Николай Петров", startDate: "19.10.24" },
-    ],
-    "15": [
-      { id: "28", name: "Любомир Георгиев", parentName: "Силвия Георгиева", startDate: "27.10.24" },
-    ],
+  const { data: coursesData = [], isLoading: coursesLoading } = useQuery<Course[]>({
+    queryKey: ["/api/courses"],
+  });
+
+  const { data: enrollmentsData = [] } = useQuery<Enrollment[]>({
+    queryKey: ["/api/enrollments"],
+  });
+
+  const { data: teachersData = [] } = useQuery<Teacher[]>({
+    queryKey: ["/api/teachers"],
+  });
+
+  // Calculate enrolled students per course
+  const getEnrolledStudentsCount = (courseId: string) => {
+    return enrollmentsData.filter(e => e.courseId === courseId).length;
   };
 
-  // TODO: remove mock functionality - using useState to make data reactive
-  const [courses, setCourses] = useState([
-    {
-      id: "1",
-      name: "S",
-      monthlyFee: "80.00",
-      teachers: ["Ивка"],
-      enrolledStudents: 15,
-      newThisMonth: 3,
-    },
-    {
-      id: "2",
-      name: "M",
-      monthlyFee: "80.00",
-      teachers: ["Ивка"],
-      enrolledStudents: 12,
-      newThisMonth: 2,
-    },
-    {
-      id: "3",
-      name: "A",
-      monthlyFee: "80.00",
-      teachers: ["Ивка"],
-      enrolledStudents: 18,
-      newThisMonth: 5,
-    },
-    {
-      id: "4",
-      name: "R",
-      monthlyFee: "80.00",
-      teachers: ["Ивка"],
-      enrolledStudents: 10,
-      newThisMonth: 1,
-    },
-    {
-      id: "5",
-      name: "T",
-      monthlyFee: "80.00",
-      teachers: ["Ивка"],
-      enrolledStudents: 14,
-      newThisMonth: 4,
-    },
-    {
-      id: "6",
-      name: "Y",
-      monthlyFee: "80.00",
-      teachers: ["Ивка"],
-      enrolledStudents: 8,
-      newThisMonth: 2,
-    },
-    {
-      id: "7",
-      name: "A1",
-      monthlyFee: "85.00",
-      teachers: [],
-      enrolledStudents: 5,
-      newThisMonth: 1,
-    },
-    {
-      id: "8",
-      name: "Sm1",
-      monthlyFee: "85.00",
-      teachers: [],
-      enrolledStudents: 6,
-      newThisMonth: 0,
-    },
-    {
-      id: "9",
-      name: "Sm2",
-      monthlyFee: "85.00",
-      teachers: [],
-      enrolledStudents: 4,
-      newThisMonth: 1,
-    },
-    {
-      id: "10",
-      name: "BCh",
-      monthlyFee: "90.00",
-      teachers: [],
-      enrolledStudents: 7,
-      newThisMonth: 2,
-    },
-    {
-      id: "11",
-      name: "FI",
-      monthlyFee: "90.00",
-      teachers: [],
-      enrolledStudents: 5,
-      newThisMonth: 0,
-    },
-    {
-      id: "12",
-      name: "Hamilton eng",
-      monthlyFee: "100.00",
-      teachers: [],
-      enrolledStudents: 8,
-      newThisMonth: 1,
-    },
-    {
-      id: "13",
-      name: "Красив почерк",
-      monthlyFee: "75.00",
-      teachers: [],
-      enrolledStudents: 10,
-      newThisMonth: 3,
-    },
-    {
-      id: "14",
-      name: "Ч малки приятели",
-      monthlyFee: "75.00",
-      teachers: [],
-      enrolledStudents: 9,
-      newThisMonth: 2,
-    },
-    {
-      id: "15",
-      name: "Неделна З",
-      monthlyFee: "85.00",
-      teachers: [],
-      enrolledStudents: 6,
-      newThisMonth: 1,
-    },
-  ]);
-
-  const filteredCourses = courses.filter((course) =>
+  const filteredCourses = coursesData.filter((course) =>
     course.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const createCourseMutation = useMutation({
+    mutationFn: async (data: { name: string; monthlyFee: string }) => {
+      const res = await apiRequest("POST", "/api/courses", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      toast({ title: "Успех", description: "Курсът беше създаден" });
+      setIsDialogOpen(false);
+      setFormData({ name: "", monthlyFee: "" });
+    },
+    onError: () => {
+      toast({ title: "Грешка", description: "Възникна грешка при създаване", variant: "destructive" });
+    },
+  });
+
+  const updateCourseMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: { name: string; monthlyFee: string } }) => {
+      const res = await apiRequest("PATCH", `/api/courses/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      toast({ title: "Успех", description: "Курсът беше обновен" });
+      setIsDialogOpen(false);
+      setFormData({ name: "", monthlyFee: "" });
+      setEditingCourse(null);
+    },
+    onError: () => {
+      toast({ title: "Грешка", description: "Възникна грешка при обновяване", variant: "destructive" });
+    },
+  });
+
+  const deleteCourseMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/courses/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      toast({ title: "Успех", description: "Курсът беше изтрит" });
+    },
+    onError: () => {
+      toast({ title: "Грешка", description: "Възникна грешка при изтриване", variant: "destructive" });
+    },
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingCourse) {
-      // Update existing course
-      setCourses(prev => prev.map(course => 
-        course.id === editingCourse
-          ? { ...course, name: formData.name, monthlyFee: formData.monthlyFee }
-          : course
-      ));
-      console.log("Course updated:", editingCourse, formData);
-      // TODO: Connect to API - PATCH /api/courses/:id
+      updateCourseMutation.mutate({
+        id: editingCourse.id,
+        data: { name: formData.name, monthlyFee: formData.monthlyFee },
+      });
     } else {
-      // Create new course
-      const newCourse = {
-        id: String(Date.now()), // Generate temporary ID
+      createCourseMutation.mutate({
         name: formData.name,
         monthlyFee: formData.monthlyFee,
-        teachers: [],
-        enrolledStudents: 0,
-        newThisMonth: 0,
-      };
-      setCourses(prev => [...prev, newCourse]);
-      console.log("Course created:", formData);
-      // TODO: Connect to API - POST /api/courses
+      });
     }
-    setIsDialogOpen(false);
-    setFormData({ name: "", monthlyFee: "" });
-    setEditingCourse(null);
   };
 
-  const handleEdit = (course: any) => {
-    setEditingCourse(course.id);
+  const handleEdit = (course: Course) => {
+    setEditingCourse(course);
     setFormData({
       name: course.name,
-      monthlyFee: course.monthlyFee,
+      monthlyFee: String(course.monthlyFee),
     });
     setIsDialogOpen(true);
   };
 
   const handleDelete = (courseId: string) => {
     if (confirm("Сигурни ли сте, че искате да изтриете този курс?")) {
-      setCourses(prev => prev.filter(course => course.id !== courseId));
-      console.log("Course deleted:", courseId);
-      // TODO: Connect to API - DELETE /api/courses/:id
+      deleteCourseMutation.mutate(courseId);
     }
   };
 
@@ -270,15 +140,6 @@ export default function Courses() {
     setEditingCourse(null);
     setFormData({ name: "", monthlyFee: "" });
     setIsDialogOpen(true);
-  };
-
-  const handleShowNewStudents = (course: { id: string; name: string }) => {
-    setSelectedCourse(course);
-    setIsNewStudentsDialogOpen(true);
-  };
-
-  const getNewStudentsForCourse = (courseId: string) => {
-    return newStudentsByCourse[courseId] || [];
   };
 
   return (
@@ -342,35 +203,10 @@ export default function Courses() {
                     </Button>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">Преподаватели:</span>
-                    {course.teachers.length > 0 ? (
-                      course.teachers.map((teacher, idx) => (
-                        <Badge key={idx} variant="secondary" className="text-xs">
-                          {teacher}
-                        </Badge>
-                      ))
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Няма</span>
-                    )}
-                  </div>
-                </div>
                 <div className="flex gap-3 text-sm">
                   <div>
                     <span className="text-muted-foreground">Записани: </span>
-                    <span className="font-medium">{course.enrolledStudents}</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Нови: </span>
-                    <Badge 
-                      variant="default" 
-                      className="bg-green-600 hover:bg-green-700 cursor-pointer text-xs" 
-                      onClick={() => handleShowNewStudents({ id: course.id, name: course.name })}
-                      data-testid={`badge-new-students-${course.id}`}
-                    >
-                      {course.newThisMonth}
-                    </Badge>
+                    <span className="font-medium">{getEnrolledStudentsCount(course.id)}</span>
                   </div>
                 </div>
               </div>
@@ -382,9 +218,7 @@ export default function Courses() {
             <TableHeader>
               <TableRow>
                 <TableHead>Име на Курса</TableHead>
-                <TableHead>Преподаватели</TableHead>
-                <TableHead>Записани Студенти</TableHead>
-                <TableHead>Нови през този месец</TableHead>
+                <TableHead>Записани деца</TableHead>
                 <TableHead>Месечна Такса</TableHead>
                 <TableHead className="text-right">Действия</TableHead>
               </TableRow>
@@ -393,30 +227,7 @@ export default function Courses() {
               {filteredCourses.map((course) => (
                 <TableRow key={course.id} data-testid={`row-course-${course.id}`}>
                   <TableCell className="font-medium">{course.name}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {course.teachers.length > 0 ? (
-                        course.teachers.map((teacher, idx) => (
-                          <Badge key={idx} variant="secondary" data-testid={`badge-teacher-${course.id}-${idx}`}>
-                            {teacher}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-sm text-muted-foreground" data-testid={`text-no-teachers-${course.id}`}>Няма преподаватели</span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>{course.enrolledStudents}</TableCell>
-                  <TableCell>
-                    <Badge 
-                      variant="default" 
-                      className="bg-green-600 hover:bg-green-700 cursor-pointer" 
-                      onClick={() => handleShowNewStudents({ id: course.id, name: course.name })}
-                      data-testid={`badge-new-students-${course.id}`}
-                    >
-                      {course.newThisMonth}
-                    </Badge>
-                  </TableCell>
+                  <TableCell>{getEnrolledStudentsCount(course.id)}</TableCell>
                   <TableCell>{course.monthlyFee} лв</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
@@ -501,51 +312,6 @@ export default function Courses() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isNewStudentsDialogOpen} onOpenChange={setIsNewStudentsDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Нови Ученици - {selectedCourse?.name}</DialogTitle>
-            <DialogDescription>
-              Списък на новите ученици записани през този месец
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {selectedCourse && getNewStudentsForCourse(selectedCourse.id).length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Име на Детето</TableHead>
-                    <TableHead>Родител</TableHead>
-                    <TableHead>Дата на Започване</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {getNewStudentsForCourse(selectedCourse.id).map((student) => (
-                    <TableRow key={student.id} data-testid={`row-new-student-${student.id}`}>
-                      <TableCell className="font-medium">{student.name}</TableCell>
-                      <TableCell>{student.parentName}</TableCell>
-                      <TableCell>{student.startDate}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                Няма нови ученици за този курс
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsNewStudentsDialogOpen(false)}
-              data-testid="button-close-new-students"
-            >
-              Затвори
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
