@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Users, GraduationCap, BookOpen, CreditCard, Calendar, TrendingUp, Pencil } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, Calendar, TrendingUp, Pencil, UserPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Parent, Child, Teacher, Course, Enrollment, Payment } from "@shared/schema";
 
@@ -30,6 +30,8 @@ export default function Dashboard() {
   const [showParentsWithoutChildren, setShowParentsWithoutChildren] = useState(false);
   const [editingParent, setEditingParent] = useState<Parent | null>(null);
   const [editFormData, setEditFormData] = useState({ name: "", phone: "", email: "" });
+  const [addingChildToParent, setAddingChildToParent] = useState<Parent | null>(null);
+  const [childFormData, setChildFormData] = useState({ fullName: "", birthDate: "", isTwin: false, contractNumber: "" });
   
   const { data: parentsData = [], isLoading: parentsLoading } = useQuery<Parent[]>({
     queryKey: ["/api/parents"],
@@ -116,6 +118,47 @@ export default function Dashboard() {
         phone: editFormData.phone || undefined,
         email: editFormData.email || undefined,
       },
+    });
+  };
+
+  const createChildMutation = useMutation({
+    mutationFn: async (data: { parentId: string; fullName: string; birthDate: string; isTwin: boolean; contractNumber?: string }) => {
+      const res = await apiRequest("POST", "/api/children", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/children"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      toast({
+        title: "Успех",
+        description: "Детето беше добавено успешно",
+      });
+      setAddingChildToParent(null);
+      setChildFormData({ fullName: "", birthDate: "", isTwin: false, contractNumber: "" });
+    },
+    onError: () => {
+      toast({
+        title: "Грешка",
+        description: "Възникна грешка при добавяне на дете",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAddChild = (parent: Parent) => {
+    setAddingChildToParent(parent);
+    setChildFormData({ fullName: "", birthDate: "", isTwin: false, contractNumber: "" });
+  };
+
+  const handleSaveChild = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addingChildToParent) return;
+    createChildMutation.mutate({
+      parentId: addingChildToParent.id,
+      fullName: childFormData.fullName,
+      birthDate: childFormData.birthDate,
+      isTwin: childFormData.isTwin,
+      contractNumber: childFormData.contractNumber || undefined,
     });
   };
 
@@ -322,14 +365,26 @@ export default function Dashboard() {
                     <TableCell>{parent.phone || "-"}</TableCell>
                     <TableCell>{parent.email || "-"}</TableCell>
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleEditParent(parent)}
-                        data-testid={`button-edit-parent-${parent.id}`}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEditParent(parent)}
+                          title="Редактирай"
+                          data-testid={`button-edit-parent-${parent.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleAddChild(parent)}
+                          title="Добави дете"
+                          data-testid={`button-add-child-${parent.id}`}
+                        >
+                          <UserPlus className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -398,6 +453,76 @@ export default function Dashboard() {
                 data-testid="button-save-parent"
               >
                 Запази
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!addingChildToParent} onOpenChange={(open) => !open && setAddingChildToParent(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Добави дете към {addingChildToParent?.name}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveChild}>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="child-name">Име на детето*</Label>
+                <Input
+                  id="child-name"
+                  value={childFormData.fullName}
+                  onChange={(e) => setChildFormData({ ...childFormData, fullName: e.target.value })}
+                  required
+                  data-testid="input-child-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="child-birthdate">Дата на раждане*</Label>
+                <Input
+                  id="child-birthdate"
+                  type="date"
+                  value={childFormData.birthDate}
+                  onChange={(e) => setChildFormData({ ...childFormData, birthDate: e.target.value })}
+                  required
+                  data-testid="input-child-birthdate"
+                />
+              </div>
+              <div>
+                <Label htmlFor="child-contract">Номер на договор</Label>
+                <Input
+                  id="child-contract"
+                  value={childFormData.contractNumber}
+                  onChange={(e) => setChildFormData({ ...childFormData, contractNumber: e.target.value })}
+                  data-testid="input-child-contract"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  id="child-twin"
+                  type="checkbox"
+                  checked={childFormData.isTwin}
+                  onChange={(e) => setChildFormData({ ...childFormData, isTwin: e.target.checked })}
+                  className="h-4 w-4"
+                  data-testid="input-child-twin"
+                />
+                <Label htmlFor="child-twin" className="cursor-pointer">Близнак</Label>
+              </div>
+            </div>
+            <DialogFooter className="mt-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAddingChildToParent(null)}
+                data-testid="button-cancel-add-child"
+              >
+                Отказ
+              </Button>
+              <Button
+                type="submit"
+                disabled={createChildMutation.isPending}
+                data-testid="button-save-child"
+              >
+                Добави
               </Button>
             </DialogFooter>
           </form>
