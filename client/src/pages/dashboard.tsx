@@ -1,10 +1,27 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Users, GraduationCap, BookOpen, CreditCard, Calendar, TrendingUp } from "lucide-react";
 import type { Parent, Child, Teacher, Course, Enrollment, Payment } from "@shared/schema";
 
 export default function Dashboard() {
+  const [showParentsWithoutChildren, setShowParentsWithoutChildren] = useState(false);
+  
   const { data: parentsData = [], isLoading: parentsLoading } = useQuery<Parent[]>({
     queryKey: ["/api/parents"],
   });
@@ -44,6 +61,10 @@ export default function Dashboard() {
   const totalRevenueThisMonth = paymentsThisMonth.reduce((sum, p) => 
     sum + parseFloat(p.amountBGN as string), 0
   );
+
+  // Find parents without children
+  const parentIdsWithChildren = new Set(childrenData.map(c => c.parentId).filter(Boolean));
+  const parentsWithoutChildren = parentsData.filter(p => !parentIdsWithChildren.has(p.id));
 
   const sortedPayments = [...paymentsData].sort((a, b) => {
     const dateA = new Date(a.createdAt);
@@ -133,6 +154,18 @@ export default function Dashboard() {
               <div className="text-xl sm:text-2xl font-bold" data-testid={`text-stat-value-${index}`}>
                 {stat.value}
               </div>
+              {stat.title === "Родители" && parentsWithoutChildren.length > 0 && (
+                <div className="mt-2 text-xs text-muted-foreground">
+                  Без деца:{" "}
+                  <button
+                    onClick={() => setShowParentsWithoutChildren(true)}
+                    className="text-primary hover:underline font-semibold cursor-pointer"
+                    data-testid="button-parents-without-children"
+                  >
+                    {parentsWithoutChildren.length}
+                  </button>
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -213,6 +246,41 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={showParentsWithoutChildren} onOpenChange={setShowParentsWithoutChildren}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Родители без деца ({parentsWithoutChildren.length})</DialogTitle>
+          </DialogHeader>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Име</TableHead>
+                  <TableHead>Телефон</TableHead>
+                  <TableHead>Email</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {parentsWithoutChildren.map((parent) => (
+                  <TableRow key={parent.id} data-testid={`row-parent-without-child-${parent.id}`}>
+                    <TableCell className="font-medium">{parent.name}</TableCell>
+                    <TableCell>{parent.phone || "-"}</TableCell>
+                    <TableCell>{parent.email || "-"}</TableCell>
+                  </TableRow>
+                ))}
+                {parentsWithoutChildren.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                      Няма родители без деца
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
