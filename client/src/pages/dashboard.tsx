@@ -1,12 +1,17 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   Table,
@@ -16,11 +21,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Users, GraduationCap, BookOpen, CreditCard, Calendar, TrendingUp } from "lucide-react";
+import { Users, GraduationCap, BookOpen, CreditCard, Calendar, TrendingUp, Pencil } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import type { Parent, Child, Teacher, Course, Enrollment, Payment } from "@shared/schema";
 
 export default function Dashboard() {
+  const { toast } = useToast();
   const [showParentsWithoutChildren, setShowParentsWithoutChildren] = useState(false);
+  const [editingParent, setEditingParent] = useState<Parent | null>(null);
+  const [editFormData, setEditFormData] = useState({ name: "", phone: "", email: "" });
   
   const { data: parentsData = [], isLoading: parentsLoading } = useQuery<Parent[]>({
     queryKey: ["/api/parents"],
@@ -65,6 +74,50 @@ export default function Dashboard() {
   // Find parents without children
   const parentIdsWithChildren = new Set(childrenData.map(c => c.parentId).filter(Boolean));
   const parentsWithoutChildren = parentsData.filter(p => !parentIdsWithChildren.has(p.id));
+
+  const updateParentMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: { name: string; phone?: string; email?: string } }) => {
+      const res = await apiRequest("PATCH", `/api/parents/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      toast({
+        title: "Успех",
+        description: "Данните на родителя са обновени",
+      });
+      setEditingParent(null);
+    },
+    onError: () => {
+      toast({
+        title: "Грешка",
+        description: "Възникна грешка при обновяване",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEditParent = (parent: Parent) => {
+    setEditingParent(parent);
+    setEditFormData({
+      name: parent.name,
+      phone: parent.phone || "",
+      email: parent.email || "",
+    });
+  };
+
+  const handleSaveParent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingParent) return;
+    updateParentMutation.mutate({
+      id: editingParent.id,
+      data: {
+        name: editFormData.name,
+        phone: editFormData.phone || undefined,
+        email: editFormData.email || undefined,
+      },
+    });
+  };
 
   const sortedPayments = [...paymentsData].sort((a, b) => {
     const dateA = new Date(a.createdAt);
@@ -259,6 +312,7 @@ export default function Dashboard() {
                   <TableHead>Име</TableHead>
                   <TableHead>Телефон</TableHead>
                   <TableHead>Email</TableHead>
+                  <TableHead className="w-16"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -267,11 +321,21 @@ export default function Dashboard() {
                     <TableCell className="font-medium">{parent.name}</TableCell>
                     <TableCell>{parent.phone || "-"}</TableCell>
                     <TableCell>{parent.email || "-"}</TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEditParent(parent)}
+                        data-testid={`button-edit-parent-${parent.id}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
                 {parentsWithoutChildren.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
                       Няма родители без деца
                     </TableCell>
                   </TableRow>
@@ -279,6 +343,64 @@ export default function Dashboard() {
               </TableBody>
             </Table>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editingParent} onOpenChange={(open) => !open && setEditingParent(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Редактирай родител</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveParent}>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-name">Име*</Label>
+                <Input
+                  id="edit-name"
+                  value={editFormData.name}
+                  onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                  required
+                  data-testid="input-edit-parent-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-phone">Телефон</Label>
+                <Input
+                  id="edit-phone"
+                  value={editFormData.phone}
+                  onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                  data-testid="input-edit-parent-phone"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-email">Email</Label>
+                <Input
+                  id="edit-email"
+                  type="email"
+                  value={editFormData.email}
+                  onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                  data-testid="input-edit-parent-email"
+                />
+              </div>
+            </div>
+            <DialogFooter className="mt-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingParent(null)}
+                data-testid="button-cancel-edit-parent"
+              >
+                Отказ
+              </Button>
+              <Button
+                type="submit"
+                disabled={updateParentMutation.isPending}
+                data-testid="button-save-parent"
+              >
+                Запази
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
