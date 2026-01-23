@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -197,6 +198,7 @@ export default function Dashboard() {
       icon: Calendar,
       color: "text-orange-500",
       bgColor: "bg-orange-500/10",
+      link: "/courses",
     },
     {
       title: "Активни записвания",
@@ -249,7 +251,13 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-xl sm:text-2xl font-bold" data-testid={`text-stat-value-${index}`}>
-                {stat.value}
+                {stat.link ? (
+                  <Link href={stat.link} className="text-primary hover:underline cursor-pointer">
+                    {stat.value}
+                  </Link>
+                ) : (
+                  stat.value
+                )}
               </div>
               {stat.title === "Родители" && parentsWithoutChildren.length > 0 && (
                 <div className="mt-2 text-xs text-muted-foreground">
