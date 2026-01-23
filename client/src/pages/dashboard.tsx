@@ -32,9 +32,6 @@ export default function Dashboard() {
   const [editFormData, setEditFormData] = useState({ name: "", phone: "", email: "" });
   const [addingChildToParent, setAddingChildToParent] = useState<Parent | null>(null);
   const [childFormData, setChildFormData] = useState({ fullName: "", birthDate: "", isTwin: false, contractNumber: "" });
-  const [showChildrenWithoutParent, setShowChildrenWithoutParent] = useState(false);
-  const [linkingChildToParent, setLinkingChildToParent] = useState<Child | null>(null);
-  const [selectedParentId, setSelectedParentId] = useState("");
   
   const { data: parentsData = [], isLoading: parentsLoading } = useQuery<Parent[]>({
     queryKey: ["/api/parents"],
@@ -80,9 +77,6 @@ export default function Dashboard() {
   const parentIdsWithChildren = new Set(childrenData.map(c => c.parentId).filter(Boolean));
   const parentsWithoutChildren = parentsData.filter(p => !parentIdsWithChildren.has(p.id));
 
-  // Find children without valid parent
-  const parentIds = new Set(parentsData.map(p => p.id));
-  const childrenWithoutParent = childrenData.filter(c => !c.parentId || !parentIds.has(c.parentId));
 
   const updateParentMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: { name: string; phone?: string; email?: string } }) => {
@@ -166,43 +160,6 @@ export default function Dashboard() {
       birthDate: childFormData.birthDate,
       isTwin: childFormData.isTwin,
       contractNumber: childFormData.contractNumber || undefined,
-    });
-  };
-
-  const linkChildToParentMutation = useMutation({
-    mutationFn: async ({ childId, parentId }: { childId: string; parentId: string }) => {
-      const res = await apiRequest("PATCH", `/api/children/${childId}`, { parentId });
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/children"] });
-      toast({
-        title: "Успех",
-        description: "Детето беше свързано с родителя",
-      });
-      setLinkingChildToParent(null);
-      setSelectedParentId("");
-    },
-    onError: () => {
-      toast({
-        title: "Грешка",
-        description: "Възникна грешка при свързване",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleLinkChild = (child: Child) => {
-    setLinkingChildToParent(child);
-    setSelectedParentId("");
-  };
-
-  const handleSaveLinkChild = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!linkingChildToParent || !selectedParentId) return;
-    linkChildToParentMutation.mutate({
-      childId: linkingChildToParent.id,
-      parentId: selectedParentId,
     });
   };
 
@@ -303,18 +260,6 @@ export default function Dashboard() {
                     data-testid="button-parents-without-children"
                   >
                     {parentsWithoutChildren.length}
-                  </button>
-                </div>
-              )}
-              {stat.title === "Деца" && childrenWithoutParent.length > 0 && (
-                <div className="mt-2 text-xs text-muted-foreground">
-                  Без родител:{" "}
-                  <button
-                    onClick={() => setShowChildrenWithoutParent(true)}
-                    className="text-primary hover:underline font-semibold cursor-pointer"
-                    data-testid="button-children-without-parent"
-                  >
-                    {childrenWithoutParent.length}
                   </button>
                 </div>
               )}
@@ -585,101 +530,6 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={showChildrenWithoutParent} onOpenChange={setShowChildrenWithoutParent}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Деца без родител ({childrenWithoutParent.length})</DialogTitle>
-          </DialogHeader>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Име</TableHead>
-                  <TableHead>Дата на раждане</TableHead>
-                  <TableHead>Договор</TableHead>
-                  <TableHead className="w-16"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {childrenWithoutParent.map((child) => (
-                  <TableRow key={child.id} data-testid={`row-child-without-parent-${child.id}`}>
-                    <TableCell className="font-medium">{child.fullName}</TableCell>
-                    <TableCell>
-                      {new Date(child.birthDate).toLocaleDateString("bg-BG")}
-                    </TableCell>
-                    <TableCell>{child.contractNumber || "-"}</TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleLinkChild(child)}
-                        title="Свържи с родител"
-                        data-testid={`button-link-child-${child.id}`}
-                      >
-                        <UserPlus className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {childrenWithoutParent.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                      Няма деца без родител
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!linkingChildToParent} onOpenChange={(open) => !open && setLinkingChildToParent(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Свържи {linkingChildToParent?.fullName} с родител</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSaveLinkChild}>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="select-parent">Изберете родител*</Label>
-                <select
-                  id="select-parent"
-                  value={selectedParentId}
-                  onChange={(e) => setSelectedParentId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-                  required
-                  data-testid="select-parent-for-child"
-                >
-                  <option value="">-- Изберете родител --</option>
-                  {parentsData.map((parent) => (
-                    <option key={parent.id} value={parent.id}>
-                      {parent.name} ({parent.phone})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <DialogFooter className="mt-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setLinkingChildToParent(null)}
-                data-testid="button-cancel-link-child"
-              >
-                Отказ
-              </Button>
-              <Button
-                type="submit"
-                disabled={linkChildToParentMutation.isPending || !selectedParentId}
-                data-testid="button-save-link-child"
-              >
-                Свържи
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
