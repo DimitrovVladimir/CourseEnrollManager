@@ -10,7 +10,6 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -54,19 +53,21 @@ import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { TimePicker } from "@/components/ui/time-picker";
+import { useLanguage } from "@/lib/i18n";
 
 const DAYS_OF_WEEK = [
-  { value: 1, label: "Понеделник" },
-  { value: 2, label: "Вторник" },
-  { value: 3, label: "Сряда" },
-  { value: 4, label: "Четвъртък" },
-  { value: 5, label: "Петък" },
-  { value: 6, label: "Събота" },
-  { value: 7, label: "Неделя" },
+  { value: 1, key: "day.monday" },
+  { value: 2, key: "day.tuesday" },
+  { value: 3, key: "day.wednesday" },
+  { value: 4, key: "day.thursday" },
+  { value: 5, key: "day.friday" },
+  { value: 6, key: "day.saturday" },
+  { value: 7, key: "day.sunday" },
 ];
 
 export default function Schedule() {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<number | "all">("all");
   const [childComboboxOpen, setChildComboboxOpen] = useState(false);
@@ -113,7 +114,6 @@ export default function Schedule() {
   const teachers = teachersData;
   const courses = coursesData;
 
-  // Auto-fill teacherId for teachers when dialog opens
   useEffect(() => {
     if (isDialogOpen && user?.role === "teacher" && user.teacherId) {
       setFormData(prev => 
@@ -138,8 +138,8 @@ export default function Schedule() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/schedules"] });
       toast({
-        title: "Успех",
-        description: "Записът в графика беше добавен успешно",
+        title: t("success.generic"),
+        description: t("schedule.childAdded"),
       });
       setIsDialogOpen(false);
       setFormData({
@@ -155,8 +155,8 @@ export default function Schedule() {
     },
     onError: (error: any) => {
       toast({
-        title: "Грешка",
-        description: error.message || "Неуспешно добавяне в графика",
+        title: t("error.generic"),
+        description: error.message || t("schedule.errorAdding"),
         variant: "destructive",
       });
     },
@@ -175,14 +175,14 @@ export default function Schedule() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/schedules"] });
       toast({
-        title: "Успех",
-        description: "Групата беше изтрита успешно",
+        title: t("success.generic"),
+        description: t("schedule.groupDeleted"),
       });
     },
     onError: (error: any) => {
       toast({
-        title: "Грешка",
-        description: error.message || "Неуспешно изтриване на група",
+        title: t("error.generic"),
+        description: error.message || t("schedule.errorDeletingGroup"),
         variant: "destructive",
       });
     },
@@ -195,15 +195,15 @@ export default function Schedule() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/schedules"] });
       toast({
-        title: "Успех",
-        description: "Детето беше премахнато от графика",
+        title: t("success.generic"),
+        description: t("schedule.childRemoved"),
       });
       setChildToDelete(null);
     },
     onError: (error: any) => {
       toast({
-        title: "Грешка",
-        description: error.message || "Неуспешно премахване от график",
+        title: t("error.generic"),
+        description: error.message || t("schedule.errorRemovingChild"),
         variant: "destructive",
       });
     },
@@ -215,16 +215,16 @@ export default function Schedule() {
     },
     onSuccess: () => {
       toast({
-        title: "Успех",
-        description: "Заявката за изтриване е изпратена успешно",
+        title: t("success.generic"),
+        description: t("schedule.requestDeleteSent"),
       });
       setGroupToDelete(null);
       setDeletionReason("");
     },
     onError: (error: any) => {
       toast({
-        title: "Грешка",
-        description: error.message || "Грешка при създаване на заявка",
+        title: t("error.generic"),
+        description: error.message || t("schedule.errorSendingRequest"),
         variant: "destructive",
       });
     },
@@ -232,7 +232,7 @@ export default function Schedule() {
 
   const handleDeleteGroup = (group: any) => {
     if (user?.role === "admin") {
-      if (window.confirm(`Сигурни ли сте, че искате да изтриете тази група?\n\nЩе бъдат изтрити ${group.children.length} деца от този график.`)) {
+      if (window.confirm(`${t("schedule.deleteGroupConfirm")}\n\n${t("schedule.deleteGroupWillDelete")} ${group.children.length} ${t("schedule.deleteGroupFromSchedule")}`)) {
         deleteGroupMutation.mutate(group);
       }
     } else {
@@ -242,7 +242,7 @@ export default function Schedule() {
 
   const handleDeleteChild = (scheduleId: string, childName: string) => {
     if (user?.role === "admin") {
-      if (window.confirm(`Сигурни ли сте, че искате да премахнете ${childName} от графика?`)) {
+      if (window.confirm(`${t("schedule.deleteChildConfirm")} ${childName} ${t("schedule.deleteChildFromSchedule")}`)) {
         deleteChildFromScheduleMutation.mutate(scheduleId);
       }
     } else {
@@ -253,8 +253,8 @@ export default function Schedule() {
   const handleRequestChildDeletion = async () => {
     if (!deletionReason.trim()) {
       toast({
-        title: "Грешка",
-        description: "Моля, посочете причина за премахване",
+        title: t("error.generic"),
+        description: t("schedule.provideReason"),
         variant: "destructive",
       });
       return;
@@ -265,18 +265,18 @@ export default function Schedule() {
         await apiRequest("POST", "/api/deletion-requests", {
           entityType: "schedule",
           entityId: childToDelete.scheduleId,
-          reason: `Премахване на ${childToDelete.childName}: ${deletionReason}`,
+          reason: `${t("schedule.removeChild")}: ${childToDelete.childName}: ${deletionReason}`,
         });
         toast({
-          title: "Успех",
-          description: "Заявката за премахване е изпратена успешно",
+          title: t("success.generic"),
+          description: t("schedule.requestSent"),
         });
         setChildToDelete(null);
         setDeletionReason("");
       } catch (error: any) {
         toast({
-          title: "Грешка",
-          description: error.message || "Грешка при създаване на заявка",
+          title: t("error.generic"),
+          description: error.message || t("schedule.errorSendingRequest"),
           variant: "destructive",
         });
       }
@@ -286,35 +286,34 @@ export default function Schedule() {
   const handleRequestGroupDeletion = async () => {
     if (!deletionReason.trim()) {
       toast({
-        title: "Грешка",
-        description: "Моля, посочете причина за изтриване",
+        title: t("error.generic"),
+        description: t("schedule.provideDeleteReason"),
         variant: "destructive",
       });
       return;
     }
 
     if (groupToDelete && groupToDelete.scheduleIds) {
-      // Create deletion requests for each schedule in the group
       const requests = groupToDelete.scheduleIds.map((scheduleId: string) => 
         apiRequest("POST", "/api/deletion-requests", {
           entityType: "schedule",
           entityId: scheduleId,
-          reason: `${deletionReason} (Група: ${groupToDelete.courseName} - ${groupToDelete.teacherName})`,
+          reason: `${deletionReason} (${groupToDelete.courseName} - ${groupToDelete.teacherName})`,
         })
       );
 
       try {
         await Promise.all(requests);
         toast({
-          title: "Успех",
-          description: `Изпратени са ${requests.length} заявки за изтриване`,
+          title: t("success.generic"),
+          description: `${t("schedule.requestsWillBeSent")} ${requests.length} ${t("schedule.requestsDeletion")}`,
         });
         setGroupToDelete(null);
         setDeletionReason("");
       } catch (error: any) {
         toast({
-          title: "Грешка",
-          description: error.message || "Грешка при изпращане на заявки",
+          title: t("error.generic"),
+          description: error.message || t("schedule.errorSendingRequest"),
           variant: "destructive",
         });
       }
@@ -339,7 +338,8 @@ export default function Schedule() {
       : schedules.filter((s) => s.dayOfWeek === selectedDay);
 
   const getDayLabel = (dayValue: number) => {
-    return DAYS_OF_WEEK.find((d) => d.value === dayValue)?.label || "";
+    const day = DAYS_OF_WEEK.find((d) => d.value === dayValue);
+    return day ? t(day.key as any) : "";
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -347,7 +347,6 @@ export default function Schedule() {
     createScheduleMutation.mutate(formData);
   };
 
-  // Group schedules by time, teacher, and course
   const groupSchedulesByClass = (schedules: any[]) => {
     const groups = new Map<string, any>();
     
@@ -380,7 +379,7 @@ export default function Schedule() {
   };
 
   const groupedSchedules = DAYS_OF_WEEK.map((day) => ({
-    day: day.label,
+    day: t(day.key as any),
     dayValue: day.value,
     items: groupSchedulesByClass(filteredSchedules.filter((s) => s.dayOfWeek === day.value)),
   }));
@@ -389,9 +388,9 @@ export default function Schedule() {
     <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">График</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">{t("schedule.pageTitle")}</h1>
           <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-            Седмичен график на учениците и преподавателите
+            {t("schedule.subtitle")}
           </p>
         </div>
         <Button 
@@ -400,25 +399,25 @@ export default function Schedule() {
           className="w-fit"
         >
           <Plus className="mr-2 h-4 w-4" />
-          <span className="hidden sm:inline">Запиши курс</span>
-          <span className="sm:hidden">Запиши</span>
+          <span className="hidden sm:inline">{t("schedule.title")}</span>
+          <span className="sm:hidden">{t("schedule.addGroup")}</span>
         </Button>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
-        <Label htmlFor="day-filter" className="text-sm">Филтър по ден:</Label>
+        <Label htmlFor="day-filter" className="text-sm">{t("schedule.filterByDay")}</Label>
         <Select
           value={selectedDay.toString()}
           onValueChange={(value) => setSelectedDay(value === "all" ? "all" : parseInt(value))}
         >
           <SelectTrigger className="w-full sm:w-[200px]" data-testid="select-day-filter">
-            <SelectValue placeholder="Всички дни" />
+            <SelectValue placeholder={t("label.allDays")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Всички дни</SelectItem>
+            <SelectItem value="all">{t("label.allDays")}</SelectItem>
             {DAYS_OF_WEEK.map((day) => (
               <SelectItem key={day.value} value={day.value.toString()}>
-                {day.label}
+                {t(day.key as any)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -433,32 +432,30 @@ export default function Schedule() {
                 <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
                 {group.day}
                 <Badge variant="secondary" className="ml-2">
-                  {group.items.length} {group.items.length === 1 ? "група" : "групи"}
+                  {group.items.length} {group.items.length === 1 ? t("label.group") : t("label.groups")}
                 </Badge>
               </CardTitle>
             </CardHeader>
             <CardContent>
               {group.items.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Няма записи за този ден</p>
+                <p className="text-muted-foreground text-sm">{t("schedule.noEntriesForDay")}</p>
               ) : (
                 <div className="overflow-x-auto -mx-2 sm:mx-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-xs sm:text-sm">Час</TableHead>
-                        <TableHead className="text-xs sm:text-sm">Деца</TableHead>
-                        <TableHead className="hidden md:table-cell text-xs sm:text-sm">Преподавател</TableHead>
-                        <TableHead className="hidden lg:table-cell text-xs sm:text-sm">Курс</TableHead>
-                        <TableHead className="text-right text-xs sm:text-sm">Действия</TableHead>
+                        <TableHead className="text-xs sm:text-sm">{t("label.time")}</TableHead>
+                        <TableHead className="text-xs sm:text-sm">{t("label.children")}</TableHead>
+                        <TableHead className="hidden md:table-cell text-xs sm:text-sm">{t("label.teacher")}</TableHead>
+                        <TableHead className="hidden lg:table-cell text-xs sm:text-sm">{t("label.course")}</TableHead>
+                        <TableHead className="text-right text-xs sm:text-sm">{t("label.actions")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                     {group.items
                       .sort((a, b) => {
-                        // First sort by teacher name
                         const teacherCompare = a.teacherName.localeCompare(b.teacherName, 'bg');
                         if (teacherCompare !== 0) return teacherCompare;
-                        // Then by time
                         return a.startTime.localeCompare(b.startTime);
                       })
                       .map((classGroup) => (
@@ -535,22 +532,20 @@ export default function Schedule() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Запиши курс</DialogTitle>
+            <DialogTitle>{t("schedule.title")}</DialogTitle>
             <DialogDescription>
-              Добавете нов запис в седмичния график
+              {t("schedule.addScheduleDesc")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="child">Дете*</Label>
+                <Label htmlFor="child">{t("label.child")}*</Label>
                 <Popover
                   open={childComboboxOpen}
                   onOpenChange={(open) => {
                     setChildComboboxOpen(open);
-                    if (!open) {
-                      setChildSearchTerm("");
-                    }
+                    if (!open) setChildSearchTerm("");
                   }}
                 >
                   <PopoverTrigger asChild>
@@ -563,19 +558,19 @@ export default function Schedule() {
                     >
                       {formData.childId
                         ? children.find((child) => child.id === formData.childId)?.fullName
-                        : "Изберете дете..."}
+                        : t("action.selectChild")}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0" align="start">
                     <Command shouldFilter={false}>
                       <CommandInput
-                        placeholder="Търсене на дете..."
+                        placeholder={t("action.search")}
                         value={childSearchTerm}
                         onValueChange={setChildSearchTerm}
                       />
                       <CommandList>
-                        <CommandEmpty>Не е намерено дете.</CommandEmpty>
+                        <CommandEmpty>{t("schedule.noChildFound")}</CommandEmpty>
                         <CommandGroup>
                           {filteredChildren.map((child) => (
                             <CommandItem
@@ -605,10 +600,10 @@ export default function Schedule() {
               </div>
 
               <div>
-                <Label htmlFor="teacher">Преподавател*</Label>
+                <Label htmlFor="teacher">{t("label.teacher")}*</Label>
                 {user?.role === "teacher" ? (
                   <Input
-                    value={teachers.find((t) => t.id === formData.teacherId)?.name || ""}
+                    value={teachers.find((te) => te.id === formData.teacherId)?.name || ""}
                     readOnly
                     disabled
                     className="bg-muted"
@@ -619,9 +614,7 @@ export default function Schedule() {
                     open={teacherComboboxOpen}
                     onOpenChange={(open) => {
                       setTeacherComboboxOpen(open);
-                      if (!open) {
-                        setTeacherSearchTerm("");
-                      }
+                      if (!open) setTeacherSearchTerm("");
                     }}
                   >
                     <PopoverTrigger asChild>
@@ -634,19 +627,19 @@ export default function Schedule() {
                       >
                         {formData.teacherId
                           ? teachers.find((teacher) => teacher.id === formData.teacherId)?.name
-                          : "Изберете преподавател..."}
+                          : t("action.selectTeacher")}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-full p-0" align="start">
                       <Command shouldFilter={false}>
                         <CommandInput
-                          placeholder="Търсене на преподавател..."
+                          placeholder={t("action.search")}
                           value={teacherSearchTerm}
                           onValueChange={setTeacherSearchTerm}
                         />
                         <CommandList>
-                          <CommandEmpty>Не е намерен преподавател.</CommandEmpty>
+                          <CommandEmpty>{t("schedule.noTeacherFound")}</CommandEmpty>
                           <CommandGroup>
                             {filteredTeachers.map((teacher) => (
                               <CommandItem
@@ -677,14 +670,12 @@ export default function Schedule() {
               </div>
 
               <div>
-                <Label htmlFor="course">Курс*</Label>
+                <Label htmlFor="course">{t("label.course")}*</Label>
                 <Popover
                   open={courseComboboxOpen}
                   onOpenChange={(open) => {
                     setCourseComboboxOpen(open);
-                    if (!open) {
-                      setCourseSearchTerm("");
-                    }
+                    if (!open) setCourseSearchTerm("");
                   }}
                 >
                   <PopoverTrigger asChild>
@@ -697,19 +688,19 @@ export default function Schedule() {
                     >
                       {formData.courseId
                         ? courses.find((course) => course.id === formData.courseId)?.name
-                        : "Изберете курс..."}
+                        : t("action.selectCourse")}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0" align="start">
                     <Command shouldFilter={false}>
                       <CommandInput
-                        placeholder="Търсене на курс..."
+                        placeholder={t("action.search")}
                         value={courseSearchTerm}
                         onValueChange={setCourseSearchTerm}
                       />
                       <CommandList>
-                        <CommandEmpty>Не е намерен курс.</CommandEmpty>
+                        <CommandEmpty>{t("schedule.noCourseFound")}</CommandEmpty>
                         <CommandGroup>
                           {filteredCourses.map((course) => (
                             <CommandItem
@@ -739,19 +730,19 @@ export default function Schedule() {
               </div>
 
               <div>
-                <Label htmlFor="dayOfWeek">Ден от седмицата*</Label>
+                <Label htmlFor="dayOfWeek">{t("schedule.dayOfWeek")}*</Label>
                 <Select
                   value={formData.dayOfWeek}
                   onValueChange={(value) => setFormData({ ...formData, dayOfWeek: value })}
                   required
                 >
                   <SelectTrigger data-testid="select-schedule-day">
-                    <SelectValue placeholder="Изберете ден" />
+                    <SelectValue placeholder={t("action.selectDay")} />
                   </SelectTrigger>
                   <SelectContent>
                     {DAYS_OF_WEEK.map((day) => (
                       <SelectItem key={day.value} value={day.value.toString()}>
-                        {day.label}
+                        {t(day.key as any)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -759,7 +750,7 @@ export default function Schedule() {
               </div>
 
               <div>
-                <Label htmlFor="startTime">Час на започване*</Label>
+                <Label htmlFor="startTime">{t("schedule.startTimeLabel")}*</Label>
                 <TimePicker
                   id="startTime"
                   value={formData.startTime}
@@ -770,7 +761,7 @@ export default function Schedule() {
               </div>
 
               <div>
-                <Label htmlFor="endTime">Час на приключване*</Label>
+                <Label htmlFor="endTime">{t("schedule.endTimeLabel")}*</Label>
                 <TimePicker
                   id="endTime"
                   value={formData.endTime}
@@ -781,7 +772,7 @@ export default function Schedule() {
               </div>
 
               <div>
-                <Label htmlFor="courseStartDate">Дата на започване на курс*</Label>
+                <Label htmlFor="courseStartDate">{t("schedule.courseStartDate")}*</Label>
                 <Input
                   id="courseStartDate"
                   type="date"
@@ -793,19 +784,19 @@ export default function Schedule() {
               </div>
 
               <div>
-                <Label htmlFor="status">Статус*</Label>
+                <Label htmlFor="status">{t("label.status")}*</Label>
                 <Select
                   value={formData.status}
                   onValueChange={(value: "active" | "completed" | "unfinished") => setFormData({ ...formData, status: value })}
                   required
                 >
                   <SelectTrigger data-testid="select-schedule-status">
-                    <SelectValue placeholder="Изберете статус" />
+                    <SelectValue placeholder={t("action.selectStatus")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Активен</SelectItem>
-                    <SelectItem value="completed">Завършен</SelectItem>
-                    <SelectItem value="unfinished">Незавършен</SelectItem>
+                    <SelectItem value="active">{t("status.active")}</SelectItem>
+                    <SelectItem value="completed">{t("status.completed")}</SelectItem>
+                    <SelectItem value="unfinished">{t("status.unfinished")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -817,10 +808,10 @@ export default function Schedule() {
                 onClick={() => setIsDialogOpen(false)}
                 data-testid="button-cancel-schedule"
               >
-                Отказ
+                {t("action.cancel")}
               </Button>
               <Button type="submit" data-testid="button-save-schedule">
-                Запиши курс
+                {t("schedule.title")}
               </Button>
             </DialogFooter>
           </form>
@@ -835,19 +826,19 @@ export default function Schedule() {
       }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle data-testid="dialog-deletion-request-title">Заяви изтриване на група</DialogTitle>
+            <DialogTitle data-testid="dialog-deletion-request-title">{t("schedule.requestGroupDeletion")}</DialogTitle>
             <DialogDescription data-testid="dialog-deletion-request-description">
-              Моля, посочете причина за изтриване на тази група от графика. {groupToDelete && `Ще бъдат изпратени ${groupToDelete.children?.length || 0} заявки за изтриване.`}
+              {t("schedule.requestGroupDesc")} {groupToDelete && `${t("schedule.requestsWillBeSent")} ${groupToDelete.children?.length || 0} ${t("schedule.requestsDeletion")}`}
             </DialogDescription>
           </DialogHeader>
           
           <div>
-            <Label htmlFor="deletion-reason">Причина за изтриване*</Label>
+            <Label htmlFor="deletion-reason">{t("schedule.deleteReason")}*</Label>
             <Textarea
               id="deletion-reason"
               value={deletionReason}
               onChange={(e) => setDeletionReason(e.target.value)}
-              placeholder="Опишете причината за изтриване"
+              placeholder={t("label.reason.placeholder")}
               rows={4}
               data-testid="input-deletion-reason"
             />
@@ -862,7 +853,7 @@ export default function Schedule() {
               }}
               data-testid="button-cancel-deletion"
             >
-              Отказ
+              {t("action.cancel")}
             </Button>
             <Button 
               onClick={handleRequestGroupDeletion} 
@@ -870,7 +861,7 @@ export default function Schedule() {
               disabled={requestDeletionMutation.isPending}
               variant="destructive"
             >
-              {requestDeletionMutation.isPending ? "Изпращане..." : "Изпрати заявка"}
+              {requestDeletionMutation.isPending ? t("action.sending") : t("action.requestDeletion")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -884,19 +875,19 @@ export default function Schedule() {
       }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle data-testid="dialog-child-deletion-request-title">Заяви премахване на дете</DialogTitle>
+            <DialogTitle data-testid="dialog-child-deletion-request-title">{t("schedule.requestChildDeletion")}</DialogTitle>
             <DialogDescription data-testid="dialog-child-deletion-request-description">
-              Моля, посочете причина за премахване на {childToDelete?.childName} от графика.
+              {t("schedule.deleteChildConfirm")} {childToDelete?.childName} {t("schedule.deleteChildFromSchedule")}
             </DialogDescription>
           </DialogHeader>
           
           <div>
-            <Label htmlFor="child-deletion-reason">Причина за премахване*</Label>
+            <Label htmlFor="child-deletion-reason">{t("schedule.removalReasonLabel")}*</Label>
             <Textarea
               id="child-deletion-reason"
               value={deletionReason}
               onChange={(e) => setDeletionReason(e.target.value)}
-              placeholder="Опишете причината за премахване"
+              placeholder={t("label.removalReason.placeholder")}
               rows={4}
               data-testid="input-child-deletion-reason"
             />
@@ -911,14 +902,14 @@ export default function Schedule() {
               }}
               data-testid="button-cancel-child-deletion"
             >
-              Отказ
+              {t("action.cancel")}
             </Button>
             <Button 
               onClick={handleRequestChildDeletion} 
               data-testid="button-submit-child-deletion-request"
               variant="destructive"
             >
-              Изпрати заявка
+              {t("action.requestDeletion")}
             </Button>
           </DialogFooter>
         </DialogContent>

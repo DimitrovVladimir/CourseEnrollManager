@@ -6,15 +6,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useState } from "react";
+import { useLanguage } from "@/lib/i18n";
 
 const DAYS_OF_WEEK = [
-  { value: 1, label: "Пон" },
-  { value: 2, label: "Вто" },
-  { value: 3, label: "Сря" },
-  { value: 4, label: "Чет" },
-  { value: 5, label: "Пет" },
-  { value: 6, label: "Съб" },
-  { value: 7, label: "Нед" },
+  { value: 1, key: "day.mon" },
+  { value: 2, key: "day.tue" },
+  { value: 3, key: "day.wed" },
+  { value: 4, key: "day.thu" },
+  { value: 5, key: "day.fri" },
+  { value: 6, key: "day.sat" },
+  { value: 7, key: "day.sun" },
 ];
 
 const TIME_SLOTS = [
@@ -35,72 +36,49 @@ const TEACHER_COLORS = [
   { bg: "bg-amber-300", text: "text-amber-950", legendBg: "bg-amber-300" },
 ];
 
-// Helper function to get consistent color for a teacher
 function getTeacherColor(teacherIndex: number) {
   return TEACHER_COLORS[teacherIndex % TEACHER_COLORS.length];
 }
 
-// Helper to normalize time format (remove seconds if present)
 function normalizeTime(time: string): string {
-  // If time has seconds (HH:MM:SS), return just HH:MM
-  // Otherwise return as is
   return time.substring(0, 5);
 }
 
-// Helper to find the closest time slot index (rounds down to nearest half-hour)
 function getTimeSlotIndex(time: string): number {
   const normalized = normalizeTime(time);
-  
-  // First try exact match
   const exactIndex = TIME_SLOTS.indexOf(normalized);
   if (exactIndex !== -1) return exactIndex;
   
-  // If not found, find the closest slot (round down)
   const [hours, minutes] = normalized.split(':').map(Number);
   const totalMinutes = hours * 60 + minutes;
   
-  // Find the largest slot that is <= this time
   for (let i = TIME_SLOTS.length - 1; i >= 0; i--) {
     const [slotHours, slotMinutes] = TIME_SLOTS[i].split(':').map(Number);
     const slotTotalMinutes = slotHours * 60 + slotMinutes;
-    
     if (slotTotalMinutes <= totalMinutes) {
       return i;
     }
   }
-  
-  return 0; // Default to first slot if nothing found
+  return 0;
 }
 
-// Helper to calculate duration in half-hour slots
 function calculateSlotSpan(startTime: string, endTime: string): number {
   const normalizedStart = normalizeTime(startTime);
   const normalizedEnd = normalizeTime(endTime);
-  
   const [startHours, startMinutes] = normalizedStart.split(':').map(Number);
   const [endHours, endMinutes] = normalizedEnd.split(':').map(Number);
-  
   const startTotalMinutes = startHours * 60 + startMinutes;
   const endTotalMinutes = endHours * 60 + endMinutes;
-  
   const durationMinutes = endTotalMinutes - startTotalMinutes;
-  
-  // Convert to number of 30-minute slots, rounding up
   const slots = Math.ceil(durationMinutes / 30);
-  
   return Math.max(1, slots);
 }
 
-
-// Helper function to abbreviate course names
 function getDisplayCourseName(courseName: string): string {
-  // Mental Arithmetic levels
   const mentalArithmeticLevels = ["S", "M", "A", "R", "T", "Y"];
   if (mentalArithmeticLevels.includes(courseName)) {
     return "МА";
   }
-  
-  // Course abbreviations
   const abbreviations: { [key: string]: string } = {
     "Английски A1": "А1",
     "Английски A2": "А2",
@@ -111,17 +89,13 @@ function getDisplayCourseName(courseName: string): string {
     "Бързо четене": "БЧ",
     "Финансова грамотност": "ФГ",
   };
-  
-  // Handle Смартиматика with levels
   if (courseName.startsWith("Смартиматика")) {
-    // Extract level if exists (e.g., "Смартиматика 1" -> "Sm1", "Смартиматика 2" -> "Sm2")
     const match = courseName.match(/\d+/);
     if (match) {
       return `Sm${match[0]}`;
     }
-    return "Sm"; // Default if no level specified
+    return "Sm";
   }
-  
   return abbreviations[courseName] || courseName;
 }
 
@@ -143,12 +117,12 @@ interface ClassGroup {
   endTime: string;
   courseName: string;
   children: { id: string; name: string }[];
-  teachers: string[]; // Multiple teachers can teach the same course at same time
-  teacherIds: string[]; // Teacher IDs for color mapping
+  teachers: string[];
+  teacherIds: string[];
 }
 
-
 export default function Timetable() {
+  const { t } = useLanguage();
   const [selectedTeacher, setSelectedTeacher] = useState<string>("all");
   const [selectedClass, setSelectedClass] = useState<ClassGroup | null>(null);
 
@@ -160,12 +134,10 @@ export default function Timetable() {
     queryKey: ["/api/schedules"],
   });
 
-  // Backend already filters schedules for teachers, so we only need client-side filtering for admin teacher selection
   const filteredSchedules = user?.role === "admin" && selectedTeacher !== "all"
     ? schedules.filter(s => s.teacherId === selectedTeacher)
     : schedules;
 
-  // Get unique teachers for filter and legend
   const uniqueTeachers = Array.from(
     new Set(schedules.map(s => s.teacherId))
   ).map(teacherId => {
@@ -174,14 +146,12 @@ export default function Timetable() {
       id: teacherId,
       name: schedule?.teacherName || "",
     };
-  }).filter(t => t.name);
+  }).filter(te => te.name);
 
-  // Group schedules by day, time, and teacher for simple grid display
   const groupedClasses: { [key: string]: ClassGroup } = {};
 
   filteredSchedules.forEach(schedule => {
     const key = `${schedule.dayOfWeek}-${schedule.startTime}-${schedule.teacherId}-${getDisplayCourseName(schedule.courseName)}`;
-    
     if (!groupedClasses[key]) {
       groupedClasses[key] = {
         startTime: normalizeTime(schedule.startTime),
@@ -192,8 +162,6 @@ export default function Timetable() {
         teacherIds: [schedule.teacherId],
       };
     }
-    
-    // Add child if not already in the group
     const childExists = groupedClasses[key].children.some(c => c.id === schedule.childId);
     if (!childExists) {
       groupedClasses[key].children.push({
@@ -220,9 +188,9 @@ export default function Timetable() {
     <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-timetable-title">График: Дни и Часове</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-timetable-title">{t("timetable.gridTitle")}</h1>
           <p className="text-muted-foreground text-sm sm:text-base mt-1">
-            Координатна система с 0-точка (9:00) най-отгоре
+            {t("timetable.gridSubtitle")}
           </p>
         </div>
         {user?.role === "admin" && (
@@ -231,10 +199,10 @@ export default function Timetable() {
             onValueChange={setSelectedTeacher}
           >
             <SelectTrigger className="w-full sm:w-[180px]" data-testid="select-teacher-filter">
-              <SelectValue placeholder="Преподавател" />
+              <SelectValue placeholder={t("label.teacher")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Всички</SelectItem>
+              <SelectItem value="all">{t("label.all")}</SelectItem>
               {uniqueTeachers.map((teacher) => (
                 <SelectItem key={teacher.id} value={teacher.id}>
                   {teacher.name}
@@ -248,7 +216,7 @@ export default function Timetable() {
       {/* Legend */}
       {uniqueTeachers.length > 0 && (
         <div className="space-y-2">
-          <h3 className="font-semibold text-sm">легенда:</h3>
+          <h3 className="font-semibold text-sm">{t("timetable.legend")}:</h3>
           <div className="flex flex-wrap gap-4">
             {uniqueTeachers.map((teacher, index) => {
               const colors = getTeacherColor(index);
@@ -267,11 +235,9 @@ export default function Timetable() {
       <div className="md:hidden space-y-3">
         <Accordion type="multiple" className="space-y-3">
           {DAYS_OF_WEEK.map(day => {
-            // Filter schedules for this day
             const daySchedules = filteredSchedules.filter(s => s.dayOfWeek === day.value);
             if (daySchedules.length === 0) return null;
 
-            // Group by time and teacher
             const groupedByTimeTeacher: { [key: string]: ClassGroup } = {};
             daySchedules.forEach(schedule => {
               const key = `${schedule.startTime}-${schedule.teacherId}-${getDisplayCourseName(schedule.courseName)}`;
@@ -304,7 +270,7 @@ export default function Timetable() {
                 >
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    <span className="font-semibold">{day.label}</span>
+                    <span className="font-semibold">{t(day.key as any)}</span>
                     <Badge variant="secondary" className="ml-2">
                       {dayClasses.length}
                     </Badge>
@@ -313,7 +279,7 @@ export default function Timetable() {
                 <AccordionContent className="px-4 pb-4 pt-2">
                   <div className="space-y-3">
                     {dayClasses.map((classGroup, idx) => {
-                      const teacherIndex = uniqueTeachers.findIndex(t => t.id === classGroup.teacherIds[0]);
+                      const teacherIndex = uniqueTeachers.findIndex(te => te.id === classGroup.teacherIds[0]);
                       const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
                       
                       return (
@@ -358,19 +324,17 @@ export default function Timetable() {
           {/* Header row with day labels and time column */}
           <div className="grid gap-0 sticky top-0 bg-background z-10 border-b border-border" style={{ gridTemplateColumns: '100px repeat(7, 1fr)' }}>
             <div className="text-center py-2 px-1 border-r border-border">
-              <div className="text-xs font-medium text-muted-foreground">Часове</div>
+              <div className="text-xs font-medium text-muted-foreground">{t("timetable.hours")}</div>
             </div>
             {DAYS_OF_WEEK.map(day => (
               <div key={day.value} className="text-center py-3 px-2 border-r border-border last:border-r-0">
-                <span className="font-semibold text-sm">{day.label}</span>
+                <span className="font-semibold text-sm">{t(day.key as any)}</span>
               </div>
             ))}
           </div>
 
           <div className="grid gap-0" style={{ gridTemplateColumns: '100px repeat(7, 1fr)' }}>
-            {/* Time column with all time slots */}
             {(() => {
-              // Get unique time slots that have classes
               const usedTimeSlots = new Set<string>();
               filteredSchedules.forEach(s => {
                 const startIdx = getTimeSlotIndex(s.startTime);
@@ -381,7 +345,6 @@ export default function Timetable() {
               });
               
               let timeSlotsToShow = TIME_SLOTS.filter(slot => usedTimeSlots.has(slot));
-
               if (timeSlotsToShow.length === 0) {
                 timeSlotsToShow = TIME_SLOTS;
               }
@@ -403,14 +366,11 @@ export default function Timetable() {
 
                   {/* Day columns with grid positioning */}
                   {DAYS_OF_WEEK.map(day => {
-                    // Prepare all classes for this day
                     const daySchedules = filteredSchedules.filter(s => s.dayOfWeek === day.value);
                     
-                    // Group by time, teacher, and course
                     const groupedByTimeTeacher: { [key: string]: ClassGroup } = {};
                     daySchedules.forEach(schedule => {
                       const key = `${schedule.startTime}-${schedule.teacherId}-${getDisplayCourseName(schedule.courseName)}`;
-                      
                       if (!groupedByTimeTeacher[key]) {
                         groupedByTimeTeacher[key] = {
                           startTime: normalizeTime(schedule.startTime),
@@ -421,7 +381,6 @@ export default function Timetable() {
                           teacherIds: [schedule.teacherId],
                         };
                       }
-                      
                       const childExists = groupedByTimeTeacher[key].children.some(c => c.id === schedule.childId);
                       if (!childExists) {
                         groupedByTimeTeacher[key].children.push({
@@ -433,7 +392,6 @@ export default function Timetable() {
 
                     const dayClasses = Object.values(groupedByTimeTeacher);
                     
-                    // Group classes by teacher for this day
                     const classesByTeacher: { [teacherId: string]: ClassGroup[] } = {};
                     dayClasses.forEach(classGroup => {
                       const teacherId = classGroup.teacherIds[0];
@@ -443,27 +401,16 @@ export default function Timetable() {
                       classesByTeacher[teacherId].push(classGroup);
                     });
                     
-                    // Define the desired teacher order
                     const teacherOrder = ["Ивка", "Нина", "Сергей", "Марианка", "Весела"];
-                    
-                    // Get unique teachers for this day sorted by the desired order
                     const teacherIds = Object.keys(classesByTeacher);
                     const sortedTeacherIds = teacherIds.sort((a, b) => {
                       const teacherNameA = classesByTeacher[a][0]?.teachers[0] || "";
                       const teacherNameB = classesByTeacher[b][0]?.teachers[0] || "";
-                      
                       const indexA = teacherOrder.indexOf(teacherNameA);
                       const indexB = teacherOrder.indexOf(teacherNameB);
-                      
-                      // If both are in the order list, sort by their position
-                      if (indexA !== -1 && indexB !== -1) {
-                        return indexA - indexB;
-                      }
-                      // If only A is in the list, A comes first
+                      if (indexA !== -1 && indexB !== -1) return indexA - indexB;
                       if (indexA !== -1) return -1;
-                      // If only B is in the list, B comes first
                       if (indexB !== -1) return 1;
-                      // If neither is in the list, maintain original order
                       return 0;
                     });
                     const numTeachers = sortedTeacherIds.length;
@@ -478,7 +425,6 @@ export default function Timetable() {
                           gridTemplateColumns: `repeat(${Math.max(1, numTeachers)}, 1fr)`,
                         }}
                       >
-                        {/* Grid lines */}
                         {timeSlotsToShow.map((_, idx) => (
                           <div
                             key={idx}
@@ -490,24 +436,17 @@ export default function Timetable() {
                           />
                         ))}
 
-                        {/* Class cards positioned using grid-row and grid-column by teacher */}
                         {sortedTeacherIds.map((teacherId, teacherColIdx) => {
                           const teacherClasses = classesByTeacher[teacherId];
-                          
                           return teacherClasses.map((classGroup, idx) => {
                             const startIdx = getTimeSlotIndex(classGroup.startTime);
                             const endIdx = getTimeSlotIndex(classGroup.endTime);
-                            
-                            // Map to visible slots
                             const startVisibleIdx = timeSlotsToShow.indexOf(TIME_SLOTS[startIdx]);
                             const endVisibleIdx = timeSlotsToShow.indexOf(TIME_SLOTS[endIdx - 1]);
-                            
                             if (startVisibleIdx === -1) return null;
-
                             const gridRowStart = startVisibleIdx + 1;
                             const gridRowEnd = endVisibleIdx >= 0 ? endVisibleIdx + 2 : startVisibleIdx + 2;
-
-                            const teacherIndex = uniqueTeachers.findIndex(t => t.id === teacherId);
+                            const teacherIndex = uniqueTeachers.findIndex(te => te.id === teacherId);
                             const colors = teacherIndex >= 0 ? getTeacherColor(teacherIndex) : null;
 
                             return (
@@ -540,7 +479,7 @@ export default function Timetable() {
       <Dialog open={!!selectedClass} onOpenChange={(open) => !open && setSelectedClass(null)}>
         <DialogContent className="max-w-[95vw] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-lg sm:text-xl">Деца в часа</DialogTitle>
+            <DialogTitle className="text-lg sm:text-xl">{t("timetable.childrenInClass")}</DialogTitle>
           </DialogHeader>
           {selectedClass && (
             <div className="space-y-4">

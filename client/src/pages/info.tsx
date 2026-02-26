@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useLanguage } from "@/lib/i18n";
 
 interface InfoRecord {
   childId: string;
@@ -24,6 +25,7 @@ interface InfoRecord {
 
 export default function Info() {
   const [searchTerm, setSearchTerm] = useState("");
+  const { t } = useLanguage();
 
   const { data: infoData, isLoading } = useQuery<InfoRecord[]>({
     queryKey: ["/api/info"],
@@ -43,7 +45,7 @@ export default function Info() {
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold">Информация</h1>
+        <h1 className="text-3xl font-semibold">{t("info.title")}</h1>
       </div>
 
       <Card>
@@ -51,7 +53,7 @@ export default function Info() {
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Търси по име, телефон или имейл..."
+              placeholder={t("info.searchPlaceholder")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9"
@@ -61,19 +63,17 @@ export default function Info() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
-              Зареждане...
-            </div>
+            <div className="text-center py-8 text-muted-foreground">{t("loading")}</div>
           ) : filteredData && filteredData.length > 0 ? (
             <div className="rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Име на дете</TableHead>
-                    <TableHead>Номер Договор</TableHead>
-                    <TableHead>Име на родител</TableHead>
-                    <TableHead>GSM</TableHead>
-                    <TableHead>E-mail</TableHead>
+                    <TableHead>{t("info.childName")}</TableHead>
+                    <TableHead>{t("label.contractNumber")}</TableHead>
+                    <TableHead>{t("info.parentName")}</TableHead>
+                    <TableHead>{t("info.parentPhone")}</TableHead>
+                    <TableHead>{t("info.parentEmail")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -101,7 +101,7 @@ export default function Info() {
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              {searchTerm ? "Няма намерени резултати" : "Няма налична информация"}
+              {searchTerm ? t("label.noResults") : t("label.noInfo")}
             </div>
           )}
         </CardContent>

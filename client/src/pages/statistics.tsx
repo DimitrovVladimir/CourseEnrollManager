@@ -33,9 +33,11 @@ import { useToast } from "@/hooks/use-toast";
 import type { Expense } from "@shared/schema";
 import { EXPENSE_CATEGORIES } from "@shared/schema";
 import { formatDate } from "@/lib/date-utils";
+import { useLanguage } from "@/lib/i18n";
 
 export default function Statistics() {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
@@ -89,8 +91,8 @@ export default function Statistics() {
       queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
       queryClient.invalidateQueries({ queryKey: ["/api/statistics"] });
       toast({
-        title: "Успех",
-        description: "Разходът беше добавен успешно",
+        title: t("success.generic"),
+        description: t("statistics.expenseAdded"),
       });
       setIsExpenseDialogOpen(false);
       setFormData({
@@ -102,8 +104,8 @@ export default function Statistics() {
     },
     onError: () => {
       toast({
-        title: "Грешка",
-        description: "Възникна грешка при добавяне на разход",
+        title: t("error.generic"),
+        description: t("statistics.errorAddingExpense"),
         variant: "destructive",
       });
     },
@@ -117,14 +119,14 @@ export default function Statistics() {
       queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
       queryClient.invalidateQueries({ queryKey: ["/api/statistics"] });
       toast({
-        title: "Успех",
-        description: "Разходът беше изтрит успешно",
+        title: t("success.generic"),
+        description: t("statistics.expenseDeleted"),
       });
     },
     onError: () => {
       toast({
-        title: "Грешка",
-        description: "Възникна грешка при изтриване на разход",
+        title: t("error.generic"),
+        description: t("statistics.errorDeletingExpense"),
         variant: "destructive",
       });
     },
@@ -140,15 +142,15 @@ export default function Statistics() {
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/statistics"] });
       toast({
-        title: "Успех",
-        description: data.message || "Месецът беше успешно затворен",
+        title: t("success.generic"),
+        description: data.message || t("statistics.monthClosed"),
       });
       setIsCloseMonthDialogOpen(false);
     },
     onError: () => {
       toast({
-        title: "Грешка",
-        description: "Възникна грешка при затваряне на месец",
+        title: t("error.generic"),
+        description: t("statistics.errorClosingMonth"),
         variant: "destructive",
       });
     },
@@ -162,14 +164,14 @@ export default function Statistics() {
       queryClient.invalidateQueries({ queryKey: ["/api/statistics"] });
       queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
       toast({
-        title: "Успех",
-        description: "Месецът беше успешно отворен за редакция",
+        title: t("success.generic"),
+        description: t("statistics.monthReopened"),
       });
     },
     onError: () => {
       toast({
-        title: "Грешка",
-        description: "Възникна грешка при отваряне на месец",
+        title: t("error.generic"),
+        description: t("statistics.errorReopeningMonth"),
         variant: "destructive",
       });
     },
@@ -181,17 +183,12 @@ export default function Statistics() {
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm("Сигурни ли сте, че искате да изтриете този разход?")) {
+    if (window.confirm(t("statistics.expenseDeleteConfirm"))) {
       deleteExpenseMutation.mutate(id);
     }
   };
 
-  const monthNames = [
-    "Януари", "Февруари", "Март", "Април", "Май", "Юни",
-    "Юли", "Август", "Септември", "Октомври", "Ноември", "Декември"
-  ];
-
-  // Expenses are already filtered by server
+  const monthNames = Array.from({ length: 12 }, (_, i) => t(`month.${i + 1}` as any));
   const currentMonthExpenses = expenses;
 
   return (
@@ -200,19 +197,19 @@ export default function Statistics() {
         <div className="space-y-1">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-statistics-title">
-              Статистика
+              {t("statistics.title")}
             </h1>
             {statistics?.isClosed && (
               <div className="flex items-center gap-2 px-3 py-1 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-md text-sm font-medium">
                 <CheckCircle2 className="h-4 w-4" />
-                Затворен
+                {t("statistics.closed")}
               </div>
             )}
           </div>
           <p className="text-sm sm:text-base text-muted-foreground">
             {statistics?.isClosed ? 
-              `Архивна статистика - ${statistics.monthName}` :
-              "Приходи и разходи по месеци"
+              `${t("statistics.subtitleArchived")} - ${statistics.monthName}` :
+              t("statistics.subtitle")
             }
           </p>
         </div>
@@ -256,12 +253,12 @@ export default function Statistics() {
               data-testid="button-close-month"
             >
               <Lock className="h-4 w-4 mr-2" />
-              Затвори месеца
+              {t("statistics.closeMonth")}
             </Button>
           ) : (
             <Button 
               onClick={() => {
-                if (window.confirm("Сигурни ли сте, че искате да отворите този месец за редакция?")) {
+                if (window.confirm(t("statistics.reopenConfirm"))) {
                   reopenMonthMutation.mutate();
                 }
               }}
@@ -270,7 +267,7 @@ export default function Statistics() {
               data-testid="button-reopen-month"
             >
               <Unlock className="h-4 w-4 mr-2" />
-              Отвори за редакция
+              {t("action.reopenMonth")}
             </Button>
           )}
         </div>
@@ -279,38 +276,38 @@ export default function Statistics() {
       {/* Summary Cards */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="border-card-border">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Приходи</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">{t("statistics.income")}</CardTitle>
             <TrendingUp className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">
-              {statistics?.income.total.toFixed(2) || "0.00"} лв
+              {statistics?.income.total.toFixed(2) || "0.00"} {t("label.bgn")}
             </div>
             <p className="text-xs text-muted-foreground">
-              {statistics?.income.payments || 0} плащания
+              {statistics?.income.payments || 0} {t("statistics.payments")}
             </p>
           </CardContent>
         </Card>
 
         <Card className="border-card-border">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Разходи</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">{t("statistics.expenses")}</CardTitle>
             <TrendingDown className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-600">
-              {statistics?.expenses.total.toFixed(2) || "0.00"} лв
+              {statistics?.expenses.total.toFixed(2) || "0.00"} {t("label.bgn")}
             </div>
             <p className="text-xs text-muted-foreground">
-              Общо разходи
+              {t("statistics.totalExpenses")}
             </p>
           </CardContent>
         </Card>
 
         <Card className="border-card-border">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Нетна Печалба</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">{t("statistics.netProfit")}</CardTitle>
             {(statistics?.netProfit || 0) >= 0 ? (
               <TrendingUp className="h-4 w-4 text-green-600" />
             ) : (
@@ -321,10 +318,10 @@ export default function Statistics() {
             <div className={`text-2xl font-bold ${
               (statistics?.netProfit || 0) >= 0 ? "text-green-600" : "text-red-600"
             }`}>
-              {statistics?.netProfit.toFixed(2) || "0.00"} лв
+              {statistics?.netProfit.toFixed(2) || "0.00"} {t("label.bgn")}
             </div>
             <p className="text-xs text-muted-foreground">
-              {(statistics?.netProfit || 0) >= 0 ? "Печалба" : "Загуба"}
+              {(statistics?.netProfit || 0) >= 0 ? t("statistics.profit") : t("statistics.loss")}
             </p>
           </CardContent>
         </Card>
@@ -335,31 +332,31 @@ export default function Statistics() {
         {/* Fixed Expenses */}
         <Card className="border-card-border shadow-sm">
           <CardHeader className="border-b border-border/50 bg-card/50">
-            <CardTitle>Постоянни Разходи</CardTitle>
+            <CardTitle>{t("statistics.fixedExpenses")}</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
             <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm">Наем</span>
-                <span className="font-semibold">{statistics?.expenses.fixed.rent || 0} лв</span>
+                <span className="text-sm">{t("statistics.rent")}</span>
+                <span className="font-semibold">{statistics?.expenses.fixed.rent || 0} {t("label.bgn")}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm">Франчайз</span>
-                <span className="font-semibold">{statistics?.expenses.fixed.franchise || 0} лв</span>
+                <span className="text-sm">{t("statistics.franchise")}</span>
+                <span className="font-semibold">{statistics?.expenses.fixed.franchise || 0} {t("label.bgn")}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-sm">
-                  Осигуровки + счет. ({statistics?.expenses.fixed.teacherCount || 0} учители)
+                  {t("statistics.insurance")} ({statistics?.expenses.fixed.teacherCount || 0} {t("statistics.teachers")})
                 </span>
-                <span className="font-semibold">{statistics?.expenses.fixed.socialSecurity || 0} лв</span>
+                <span className="font-semibold">{statistics?.expenses.fixed.socialSecurity || 0} {t("label.bgn")}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm">Счетоводство</span>
-                <span className="font-semibold">{statistics?.expenses.fixed.accounting || 0} лв</span>
+                <span className="text-sm">{t("statistics.accounting")}</span>
+                <span className="font-semibold">{statistics?.expenses.fixed.accounting || 0} {t("label.bgn")}</span>
               </div>
               <div className="border-t pt-3 mt-3 flex justify-between items-center">
-                <span className="font-semibold">Общо Постоянни</span>
-                <span className="text-lg font-bold">{statistics?.expenses.fixed.total.toFixed(2) || "0.00"} лв</span>
+                <span className="font-semibold">{t("statistics.totalFixed")}</span>
+                <span className="text-lg font-bold">{statistics?.expenses.fixed.total.toFixed(2) || "0.00"} {t("label.bgn")}</span>
               </div>
             </div>
           </CardContent>
@@ -368,16 +365,16 @@ export default function Statistics() {
         {/* Salaries */}
         <Card className="border-card-border shadow-sm">
           <CardHeader className="border-b border-border/50 bg-card/50">
-            <CardTitle>Заплати</CardTitle>
+            <CardTitle>{t("statistics.salaries")}</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
             <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm">Заплати преподаватели</span>
-                <span className="text-lg font-bold">{statistics?.expenses.salaries.toFixed(2) || "0.00"} лв</span>
+                <span className="text-sm">{t("statistics.teacherSalaries")}</span>
+                <span className="text-lg font-bold">{statistics?.expenses.salaries.toFixed(2) || "0.00"} {t("label.bgn")}</span>
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                Автоматично изчислени на база уникални деца × ставка (50 лв или 23 лв)
+                {t("statistics.salaryNote")}
               </p>
             </div>
           </CardContent>
@@ -386,8 +383,8 @@ export default function Statistics() {
 
       {/* Manual Expenses */}
       <Card className="border-card-border shadow-sm">
-        <CardHeader className="border-b border-border/50 bg-card/50 flex flex-row items-center justify-between">
-          <CardTitle>Ръчни Разходи</CardTitle>
+        <CardHeader className="border-b border-border/50 bg-card/50 flex flex-row items-center justify-between gap-1">
+          <CardTitle>{t("statistics.manualExpenses")}</CardTitle>
           <Button 
             onClick={() => setIsExpenseDialogOpen(true)} 
             size="sm" 
@@ -395,25 +392,25 @@ export default function Statistics() {
             disabled={statistics?.isClosed}
           >
             <Plus className="h-4 w-4 mr-2" />
-            Добави Разход
+            {t("statistics.addExpense")}
           </Button>
         </CardHeader>
         <CardContent className="p-0 md:p-6">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Описание</TableHead>
-                <TableHead>Категория</TableHead>
-                <TableHead>Дата</TableHead>
-                <TableHead className="text-right">Сума</TableHead>
-                <TableHead className="text-right">Действия</TableHead>
+                <TableHead>{t("label.description")}</TableHead>
+                <TableHead>{t("label.category")}</TableHead>
+                <TableHead>{t("label.date")}</TableHead>
+                <TableHead className="text-right">{t("label.amount")}</TableHead>
+                <TableHead className="text-right">{t("label.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {currentMonthExpenses.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    Няма добавени ръчни разходи за този месец
+                    {t("statistics.noManualExpenses")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -422,7 +419,7 @@ export default function Statistics() {
                     <TableCell className="font-medium">{expense.description}</TableCell>
                     <TableCell>{expense.category || "-"}</TableCell>
                     <TableCell>{formatDate(expense.expenseDate)}</TableCell>
-                    <TableCell className="text-right font-semibold">{parseFloat(expense.amount).toFixed(2)} лв</TableCell>
+                    <TableCell className="text-right font-semibold">{parseFloat(expense.amount).toFixed(2)} {t("label.bgn")}</TableCell>
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"
@@ -442,8 +439,8 @@ export default function Statistics() {
           {currentMonthExpenses.length > 0 && (
             <div className="px-6 py-4 border-t">
               <div className="flex justify-between items-center">
-                <span className="font-semibold">Общо Ръчни Разходи</span>
-                <span className="text-lg font-bold">{statistics?.expenses.manual.total.toFixed(2) || "0.00"} лв</span>
+                <span className="font-semibold">{t("statistics.totalManual")}</span>
+                <span className="text-lg font-bold">{statistics?.expenses.manual.total.toFixed(2) || "0.00"} {t("label.bgn")}</span>
               </div>
             </div>
           )}
@@ -454,15 +451,15 @@ export default function Statistics() {
       <Dialog open={isExpenseDialogOpen} onOpenChange={setIsExpenseDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Добави Разход</DialogTitle>
+            <DialogTitle>{t("statistics.addExpense")}</DialogTitle>
             <DialogDescription>
-              Добавете нов ръчен разход за {monthNames[selectedMonth - 1]} {selectedYear}
+              {t("statistics.addExpenseFor")} {monthNames[selectedMonth - 1]} {selectedYear}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="description">Описание*</Label>
+                <Label htmlFor="description">{t("label.description")}*</Label>
                 <Input
                   id="description"
                   value={formData.description}
@@ -472,7 +469,7 @@ export default function Statistics() {
                 />
               </div>
               <div>
-                <Label htmlFor="amount">Сума (лв)*</Label>
+                <Label htmlFor="amount">{t("label.amount")} ({t("label.bgn")})*</Label>
                 <Input
                   id="amount"
                   type="number"
@@ -485,14 +482,14 @@ export default function Statistics() {
                 />
               </div>
               <div>
-                <Label htmlFor="category">Категория*</Label>
+                <Label htmlFor="category">{t("label.category")}*</Label>
                 <Select
                   value={formData.category}
                   onValueChange={(value) => setFormData({ ...formData, category: value })}
                   required
                 >
                   <SelectTrigger data-testid="select-expense-category">
-                    <SelectValue placeholder="Изберете категория" />
+                    <SelectValue placeholder={t("action.selectCategory")} />
                   </SelectTrigger>
                   <SelectContent>
                     {EXPENSE_CATEGORIES.map((category) => (
@@ -504,7 +501,7 @@ export default function Statistics() {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="expenseDate">Дата*</Label>
+                <Label htmlFor="expenseDate">{t("label.date")}*</Label>
                 <Input
                   id="expenseDate"
                   type="date"
@@ -522,14 +519,14 @@ export default function Statistics() {
                 onClick={() => setIsExpenseDialogOpen(false)}
                 data-testid="button-cancel-expense"
               >
-                Отказ
+                {t("action.cancel")}
               </Button>
               <Button
                 type="submit"
                 data-testid="button-save-expense"
                 disabled={createExpenseMutation.isPending}
               >
-                Запази
+                {t("action.save")}
               </Button>
             </DialogFooter>
           </form>
@@ -540,36 +537,36 @@ export default function Statistics() {
       <Dialog open={isCloseMonthDialogOpen} onOpenChange={setIsCloseMonthDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Затвори месеца</DialogTitle>
+            <DialogTitle>{t("statistics.closeMonth")}</DialogTitle>
             <DialogDescription>
-              Сигурни ли сте, че искате да затворите {monthNames[selectedMonth - 1]} {selectedYear}?
+              {t("statistics.closeMonthDesc")} {monthNames[selectedMonth - 1]} {selectedYear}?
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="bg-accent/10 border border-accent/20 rounded-md p-4">
               <p className="text-sm">
-                След затваряне на месеца:
+                {t("statistics.afterClose")}
               </p>
               <ul className="text-sm mt-2 space-y-1 list-disc list-inside">
-                <li>Всички данни ще бъдат съхранени</li>
-                <li>Ще може да отворите месеца отново ако е необходимо</li>
-                <li>Статистиката ще бъде достъпна като архив</li>
+                <li>{t("statistics.closeItem1")}</li>
+                <li>{t("statistics.closeItem2")}</li>
+                <li>{t("statistics.closeItem3")}</li>
               </ul>
             </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <p className="text-sm font-medium">Приходи:</p>
-                <p className="text-lg font-bold text-green-600">{statistics?.income.total.toFixed(2) || "0.00"} лв</p>
+                <p className="text-sm font-medium">{t("statistics.income")}:</p>
+                <p className="text-lg font-bold text-green-600">{statistics?.income.total.toFixed(2) || "0.00"} {t("label.bgn")}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-medium">Разходи:</p>
-                <p className="text-lg font-bold text-red-600">{statistics?.expenses.total.toFixed(2) || "0.00"} лв</p>
+                <p className="text-sm font-medium">{t("statistics.expenses")}:</p>
+                <p className="text-lg font-bold text-red-600">{statistics?.expenses.total.toFixed(2) || "0.00"} {t("label.bgn")}</p>
               </div>
               <div className="space-y-1 col-span-2">
-                <p className="text-sm font-medium">Нетна Печалба:</p>
+                <p className="text-sm font-medium">{t("statistics.netProfit")}:</p>
                 <p className={`text-xl font-bold ${(statistics?.netProfit || 0) >= 0 ? "text-green-600" : "text-red-600"}`}>
-                  {statistics?.netProfit.toFixed(2) || "0.00"} лв
+                  {statistics?.netProfit.toFixed(2) || "0.00"} {t("label.bgn")}
                 </p>
               </div>
             </div>
@@ -581,7 +578,7 @@ export default function Statistics() {
               onClick={() => setIsCloseMonthDialogOpen(false)}
               data-testid="button-cancel-close-month"
             >
-              Отказ
+              {t("action.cancel")}
             </Button>
             <Button
               onClick={() => closeMonthMutation.mutate()}
@@ -589,7 +586,7 @@ export default function Statistics() {
               data-testid="button-confirm-close-month"
             >
               <Lock className="h-4 w-4 mr-2" />
-              Затвори месеца
+              {t("statistics.closeMonth")}
             </Button>
           </DialogFooter>
         </DialogContent>

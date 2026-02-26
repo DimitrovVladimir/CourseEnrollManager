@@ -32,10 +32,11 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import type { Teacher } from "@shared/schema";
-import { CONTRACT_TYPES } from "@shared/schema";
+import { useLanguage } from "@/lib/i18n";
 
 export default function Teachers() {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
@@ -70,20 +71,18 @@ export default function Teachers() {
       return res.json();
     },
     onSuccess: async (newTeacher) => {
-      // Optimistically update cache with new teacher data
       queryClient.setQueryData(["/api/teachers"], (old: Teacher[] = []) => [...old, newTeacher]);
-      
       toast({
-        title: "Успех",
-        description: "Преподавателят беше добавен успешно",
+        title: t("success.generic"),
+        description: t("teachers.teacherAdded"),
       });
       setIsDialogOpen(false);
       setFormData({ name: "", contractType: "permanent", civilInsuranceRate: "" });
     },
     onError: () => {
       toast({
-        title: "Грешка",
-        description: "Възникна грешка при добавяне на преподавател",
+        title: t("error.generic"),
+        description: t("teachers.errorAdding"),
         variant: "destructive",
       });
     },
@@ -95,14 +94,12 @@ export default function Teachers() {
       return res.json();
     },
     onSuccess: async (updatedTeacher, variables) => {
-      // Optimistically update cache with updated teacher data
       queryClient.setQueryData(["/api/teachers"], (old: Teacher[] = []) => 
         old.map(t => t.id === variables.id ? updatedTeacher : t)
       );
-      
       toast({
-        title: "Успех",
-        description: "Преподавателят беше редактиран успешно",
+        title: t("success.generic"),
+        description: t("teachers.teacherUpdated"),
       });
       setIsDialogOpen(false);
       setEditingTeacher(null);
@@ -110,8 +107,8 @@ export default function Teachers() {
     },
     onError: () => {
       toast({
-        title: "Грешка",
-        description: "Възникна грешка при редактиране на преподавател",
+        title: t("error.generic"),
+        description: t("teachers.errorUpdating"),
         variant: "destructive",
       });
     },
@@ -124,32 +121,30 @@ export default function Teachers() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/teachers"] });
       toast({
-        title: "Успех",
-        description: "Преподавателът беше изтрит успешно",
+        title: t("success.generic"),
+        description: t("teachers.teacherDeleted"),
       });
     },
     onError: () => {
       toast({
-        title: "Грешка",
-        description: "Възникна грешка при изтриване на преподавател",
+        title: t("error.generic"),
+        description: t("teachers.errorDeleting"),
         variant: "destructive",
       });
     },
   });
 
-  // Calculate enrollments per teacher
   const teachersWithEnrollments = teachers.map(teacher => {
     const teacherEnrollments = enrollments.filter(e => e.teacherId === teacher.id);
     const enrollmentDetails = teacherEnrollments.map(enrollment => {
       const child = children.find(c => c.id === enrollment.childId);
       const course = courses.find(c => c.id === enrollment.courseId);
       return {
-        childName: child?.fullName || "Неизвестно",
-        courseName: course?.name || "Неизвестен курс",
+        childName: child?.fullName || t("label.unknown"),
+        courseName: course?.name || t("label.unknown"),
       };
     });
     
-    // Count unique children (not enrollments)
     const uniqueChildIds = new Set(teacherEnrollments.map(e => e.childId));
     const studentCount = uniqueChildIds.size;
     const isKindergarten = teacher.name.toLowerCase().includes("градина");
@@ -195,7 +190,7 @@ export default function Teachers() {
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm("Сигурни ли сте, че искате да изтриете този преподавател?")) {
+    if (window.confirm(`${t("teachers.deleteDesc")} ${teachers.find(te => te.id === id)?.name}?`)) {
       deleteTeacherMutation.mutate(id);
     }
   };
@@ -212,14 +207,14 @@ export default function Teachers() {
     <div className="flex-1 space-y-4 sm:space-y-6 p-4 sm:p-6 md:p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-teachers-title">Преподаватели</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-teachers-title">{t("teachers.title")}</h1>
           <p className="text-sm sm:text-base text-muted-foreground">
-            Управление на преподаватели и техните курсове
+            {t("teachers.subtitle")}
           </p>
         </div>
         <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-teacher">
           <Plus className="h-4 w-4 mr-2" />
-          Добави Преподавател
+          {t("teachers.addTeacher")}
         </Button>
       </div>
 
@@ -229,7 +224,7 @@ export default function Teachers() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Търсене по име..."
+                placeholder={t("action.search") + "..."}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
@@ -247,15 +242,14 @@ export default function Teachers() {
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold text-base truncate">{teacher.name}</h3>
                     <div className="flex flex-wrap items-center gap-2 mt-1">
-                      <Badge variant="secondary" className="text-xs">{teacher.studentCount} деца</Badge>
-                      <Badge variant="outline" className="text-xs font-semibold">{teacher.salary} лв</Badge>
+                      <Badge variant="secondary" className="text-xs">{teacher.studentCount} {t("label.children").toLowerCase()}</Badge>
+                      <Badge variant="outline" className="text-xs font-semibold">{teacher.salary} {t("label.bgn")}</Badge>
                     </div>
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
                       onClick={() => handleEdit(teacher)}
                       data-testid={`button-edit-teacher-${teacher.id}`}
                     >
@@ -264,7 +258,6 @@ export default function Teachers() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
                       onClick={() => handleDelete(teacher.id)}
                       data-testid={`button-delete-teacher-${teacher.id}`}
                     >
@@ -274,7 +267,7 @@ export default function Teachers() {
                 </div>
                 {teacher.enrollments.length > 0 && (
                   <div className="space-y-1.5 pt-2 border-t">
-                    <p className="text-xs font-semibold text-muted-foreground">Записани деца:</p>
+                    <p className="text-xs font-semibold text-muted-foreground">{t("teachers.enrolledChildren")}:</p>
                     <div className="space-y-1">
                       {teacher.enrollments.slice(0, 3).map((enrollment, idx) => (
                         <div key={idx} className="flex items-center gap-2 text-xs">
@@ -287,7 +280,7 @@ export default function Teachers() {
                       ))}
                       {teacher.enrollments.length > 3 && (
                         <p className="text-xs text-muted-foreground italic">
-                          +{teacher.enrollments.length - 3} още
+                          +{teacher.enrollments.length - 3} {t("action.more")}
                         </p>
                       )}
                     </div>
@@ -302,10 +295,10 @@ export default function Teachers() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12"></TableHead>
-                <TableHead>Име</TableHead>
-                <TableHead>Брой Деца</TableHead>
-                <TableHead>Заплата</TableHead>
-                <TableHead className="text-right">Действия</TableHead>
+                <TableHead>{t("label.name")}</TableHead>
+                <TableHead>{t("teachers.children")}</TableHead>
+                <TableHead>{t("teachers.salary")}</TableHead>
+                <TableHead className="text-right">{t("label.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -336,7 +329,7 @@ export default function Teachers() {
                       <Badge variant="secondary">{teacher.studentCount}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="font-semibold">{teacher.salary} лв</Badge>
+                      <Badge variant="outline" className="font-semibold">{teacher.salary} {t("label.bgn")}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
@@ -363,7 +356,7 @@ export default function Teachers() {
                     <TableRow key={`${teacher.id}-details`}>
                       <TableCell colSpan={5} className="bg-muted/30">
                         <div className="py-4 px-6">
-                          <h4 className="font-semibold mb-3 text-sm">Записани деца:</h4>
+                          <h4 className="font-semibold mb-3 text-sm">{t("teachers.enrolledChildren")}:</h4>
                           <div className="space-y-2">
                             {teacher.enrollments.map((enrollment, idx) => (
                               <div key={idx} className="flex items-center gap-2 text-sm">
@@ -389,15 +382,15 @@ export default function Teachers() {
       <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingTeacher ? "Редактирай Преподавател" : "Добави Преподавател"}</DialogTitle>
+            <DialogTitle>{editingTeacher ? t("teachers.editTeacher") : t("teachers.addTeacher")}</DialogTitle>
             <DialogDescription>
-              {editingTeacher ? "Редактирайте данните на преподавателя" : "Въведете данните на преподавателя"}
+              {t("teachers.teacherData")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="name">Име*</Label>
+                <Label htmlFor="name">{t("label.name")}*</Label>
                 <Input
                   id="name"
                   value={formData.name}
@@ -408,7 +401,7 @@ export default function Teachers() {
               </div>
               
               <div>
-                <Label htmlFor="contractType">Вид договор*</Label>
+                <Label htmlFor="contractType">{t("label.contractType")}*</Label>
                 <Select
                   value={formData.contractType}
                   onValueChange={(value: "permanent" | "civil" | "none") => 
@@ -419,29 +412,29 @@ export default function Teachers() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="permanent">Постоянен</SelectItem>
-                    <SelectItem value="civil">Граждански</SelectItem>
-                    <SelectItem value="none">Без договор</SelectItem>
+                    <SelectItem value="permanent">{t("contract.permanent")}</SelectItem>
+                    <SelectItem value="civil">{t("contract.civil")}</SelectItem>
+                    <SelectItem value="none">{t("contract.none")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               {formData.contractType === "civil" && (
                 <div>
-                  <Label htmlFor="civilInsuranceRate">Осигуровки при граждански договор (%)</Label>
+                  <Label htmlFor="civilInsuranceRate">{t("teachers.civilInsuranceRate")}</Label>
                   <Input
                     id="civilInsuranceRate"
                     type="number"
                     step="0.01"
                     min="0"
                     max="100"
-                    placeholder="Напр. 10.00"
+                    placeholder={t("label.egShort") + " 10.00"}
                     value={formData.civilInsuranceRate}
                     onChange={(e) => setFormData({ ...formData, civilInsuranceRate: e.target.value })}
                     data-testid="input-civil-insurance-rate"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    Въведете процента осигуровки за граждански договор
+                    {t("teachers.civilInsuranceHint")}
                   </p>
                 </div>
               )}
@@ -453,14 +446,14 @@ export default function Teachers() {
                 onClick={() => handleDialogClose(false)}
                 data-testid="button-cancel-teacher"
               >
-                Отказ
+                {t("action.cancel")}
               </Button>
               <Button 
                 type="submit" 
                 data-testid="button-save-teacher"
                 disabled={createTeacherMutation.isPending || updateTeacherMutation.isPending}
               >
-                {editingTeacher ? "Редактирай" : "Запази"}
+                {editingTeacher ? t("action.edit") : t("action.save")}
               </Button>
             </DialogFooter>
           </form>

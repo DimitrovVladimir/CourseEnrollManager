@@ -24,60 +24,35 @@ import {
 } from "@/components/ui/table";
 import { Users, GraduationCap, BookOpen, CreditCard, Calendar, TrendingUp, Pencil, UserPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/lib/i18n";
 import type { Parent, Child, Teacher, Course, Enrollment, Payment } from "@shared/schema";
 
 export default function Dashboard() {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [showParentsWithoutChildren, setShowParentsWithoutChildren] = useState(false);
   const [editingParent, setEditingParent] = useState<Parent | null>(null);
   const [editFormData, setEditFormData] = useState({ name: "", phone: "", email: "" });
   const [addingChildToParent, setAddingChildToParent] = useState<Parent | null>(null);
   const [childFormData, setChildFormData] = useState({ fullName: "", birthDate: "", isTwin: false, contractNumber: "" });
   
-  const { data: parentsData = [], isLoading: parentsLoading } = useQuery<Parent[]>({
-    queryKey: ["/api/parents"],
-  });
+  const { data: parentsData = [], isLoading: parentsLoading } = useQuery<Parent[]>({ queryKey: ["/api/parents"] });
+  const { data: childrenData = [], isLoading: childrenLoading } = useQuery<Child[]>({ queryKey: ["/api/children"] });
+  const { data: teachersData = [], isLoading: teachersLoading } = useQuery<Teacher[]>({ queryKey: ["/api/teachers"] });
+  const { data: coursesData = [], isLoading: coursesLoading } = useQuery<Course[]>({ queryKey: ["/api/courses"] });
+  const { data: enrollmentsData = [], isLoading: enrollmentsLoading } = useQuery<Enrollment[]>({ queryKey: ["/api/enrollments"] });
+  const { data: paymentsData = [], isLoading: paymentsLoading } = useQuery<Payment[]>({ queryKey: ["/api/payments"] });
 
-  const { data: childrenData = [], isLoading: childrenLoading } = useQuery<Child[]>({
-    queryKey: ["/api/children"],
-  });
-
-  const { data: teachersData = [], isLoading: teachersLoading } = useQuery<Teacher[]>({
-    queryKey: ["/api/teachers"],
-  });
-
-  const { data: coursesData = [], isLoading: coursesLoading } = useQuery<Course[]>({
-    queryKey: ["/api/courses"],
-  });
-
-  const { data: enrollmentsData = [], isLoading: enrollmentsLoading } = useQuery<Enrollment[]>({
-    queryKey: ["/api/enrollments"],
-  });
-
-  const { data: paymentsData = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
-    queryKey: ["/api/payments"],
-  });
-
-  const isLoading = parentsLoading || childrenLoading || teachersLoading || 
-                     coursesLoading || enrollmentsLoading || paymentsLoading;
-
+  const isLoading = parentsLoading || childrenLoading || teachersLoading || coursesLoading || enrollmentsLoading || paymentsLoading;
   const activeEnrollments = enrollmentsData.filter(e => e.status === 'active').length;
   
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
-  
-  const paymentsThisMonth = paymentsData.filter(p => 
-    p.month === currentMonth && p.year === currentYear
-  );
+  const paymentsThisMonth = paymentsData.filter(p => p.month === currentMonth && p.year === currentYear);
+  const totalRevenueThisMonth = paymentsThisMonth.reduce((sum, p) => sum + parseFloat(p.amountBGN as string), 0);
 
-  const totalRevenueThisMonth = paymentsThisMonth.reduce((sum, p) => 
-    sum + parseFloat(p.amountBGN as string), 0
-  );
-
-  // Find parents without children
   const parentIdsWithChildren = new Set(childrenData.map(c => c.parentId).filter(Boolean));
   const parentsWithoutChildren = parentsData.filter(p => !parentIdsWithChildren.has(p.id));
-
 
   const updateParentMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: { name: string; phone?: string; email?: string } }) => {
@@ -86,28 +61,17 @@ export default function Dashboard() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
-      toast({
-        title: "Успех",
-        description: "Данните на родителя са обновени",
-      });
+      toast({ title: t("success.generic"), description: t("dashboard.parentUpdated") });
       setEditingParent(null);
     },
     onError: () => {
-      toast({
-        title: "Грешка",
-        description: "Възникна грешка при обновяване",
-        variant: "destructive",
-      });
+      toast({ title: t("error.generic"), description: t("error.generic"), variant: "destructive" });
     },
   });
 
   const handleEditParent = (parent: Parent) => {
     setEditingParent(parent);
-    setEditFormData({
-      name: parent.name,
-      phone: parent.phone || "",
-      email: parent.email || "",
-    });
+    setEditFormData({ name: parent.name, phone: parent.phone || "", email: parent.email || "" });
   };
 
   const handleSaveParent = (e: React.FormEvent) => {
@@ -115,11 +79,7 @@ export default function Dashboard() {
     if (!editingParent) return;
     updateParentMutation.mutate({
       id: editingParent.id,
-      data: {
-        name: editFormData.name,
-        phone: editFormData.phone || undefined,
-        email: editFormData.email || undefined,
-      },
+      data: { name: editFormData.name, phone: editFormData.phone || undefined, email: editFormData.email || undefined },
     });
   };
 
@@ -131,19 +91,12 @@ export default function Dashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/children"] });
       queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
-      toast({
-        title: "Успех",
-        description: "Детето беше добавено успешно",
-      });
+      toast({ title: t("success.generic"), description: t("dashboard.childAdded") });
       setAddingChildToParent(null);
       setChildFormData({ fullName: "", birthDate: "", isTwin: false, contractNumber: "" });
     },
     onError: () => {
-      toast({
-        title: "Грешка",
-        description: "Възникна грешка при добавяне на дете",
-        variant: "destructive",
-      });
+      toast({ title: t("error.generic"), description: t("error.generic"), variant: "destructive" });
     },
   });
 
@@ -164,56 +117,15 @@ export default function Dashboard() {
     });
   };
 
-  const sortedPayments = [...paymentsData].sort((a, b) => {
-    const dateA = new Date(a.createdAt);
-    const dateB = new Date(b.createdAt);
-    return dateB.getTime() - dateA.getTime();
-  });
+  const sortedPayments = [...paymentsData].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const stats = [
-    {
-      title: "Родители",
-      value: parentsData.length,
-      icon: Users,
-      color: "text-blue-500",
-      bgColor: "bg-blue-500/10",
-    },
-    {
-      title: "Деца",
-      value: childrenData.length,
-      icon: GraduationCap,
-      color: "text-green-500",
-      bgColor: "bg-green-500/10",
-    },
-    {
-      title: "Преподаватели",
-      value: teachersData.length,
-      icon: BookOpen,
-      color: "text-purple-500",
-      bgColor: "bg-purple-500/10",
-    },
-    {
-      title: "Курсове",
-      value: coursesData.length,
-      icon: Calendar,
-      color: "text-orange-500",
-      bgColor: "bg-orange-500/10",
-      link: "/courses",
-    },
-    {
-      title: "Активни записвания",
-      value: activeEnrollments,
-      icon: TrendingUp,
-      color: "text-cyan-500",
-      bgColor: "bg-cyan-500/10",
-    },
-    {
-      title: "Приходи този месец",
-      value: `${totalRevenueThisMonth.toFixed(2)} лв`,
-      icon: CreditCard,
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
-    },
+    { title: t("dashboard.parents"), value: parentsData.length, icon: Users, color: "text-blue-500", bgColor: "bg-blue-500/10" },
+    { title: t("dashboard.children"), value: childrenData.length, icon: GraduationCap, color: "text-green-500", bgColor: "bg-green-500/10" },
+    { title: t("dashboard.teachers"), value: teachersData.length, icon: BookOpen, color: "text-purple-500", bgColor: "bg-purple-500/10" },
+    { title: t("dashboard.courses"), value: coursesData.length, icon: Calendar, color: "text-orange-500", bgColor: "bg-orange-500/10", link: "/courses" },
+    { title: t("dashboard.enrollments"), value: activeEnrollments, icon: TrendingUp, color: "text-cyan-500", bgColor: "bg-cyan-500/10" },
+    { title: t("dashboard.revenueThisMonth"), value: `${totalRevenueThisMonth.toFixed(2)} ${t("label.bgn")}`, icon: CreditCard, color: "text-emerald-500", bgColor: "bg-emerald-500/10" },
   ];
 
   if (isLoading) {
@@ -222,9 +134,7 @@ export default function Dashboard() {
         <div className="animate-pulse space-y-4 sm:space-y-6">
           <div className="h-10 bg-muted rounded w-1/2 sm:w-1/4"></div>
           <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map(i => (
-              <div key={i} className="h-32 bg-muted rounded"></div>
-            ))}
+            {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-32 bg-muted rounded"></div>)}
           </div>
         </div>
       </div>
@@ -234,17 +144,15 @@ export default function Dashboard() {
   return (
     <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-dashboard-title">Табло</h1>
-        <p className="text-sm sm:text-base text-muted-foreground mt-1">Общ преглед на системата</p>
+        <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-dashboard-title">{t("dashboard.title")}</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">{t("dashboard.subtitle")}</p>
       </div>
 
       <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
         {stats.map((stat, index) => (
           <Card key={index} className="hover-elevate" data-testid={`card-stat-${index}`}>
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-              <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground">
-                {stat.title}
-              </CardTitle>
+              <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
               <div className={`p-1.5 sm:p-2 rounded-lg ${stat.bgColor}`}>
                 <stat.icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${stat.color}`} />
               </div>
@@ -252,21 +160,13 @@ export default function Dashboard() {
             <CardContent>
               <div className="text-xl sm:text-2xl font-bold" data-testid={`text-stat-value-${index}`}>
                 {stat.link ? (
-                  <Link href={stat.link} className="text-primary hover:underline cursor-pointer">
-                    {stat.value}
-                  </Link>
-                ) : (
-                  stat.value
-                )}
+                  <Link href={stat.link} className="text-primary hover:underline cursor-pointer">{stat.value}</Link>
+                ) : stat.value}
               </div>
-              {stat.title === "Родители" && parentsWithoutChildren.length > 0 && (
+              {stat.title === t("dashboard.parents") && parentsWithoutChildren.length > 0 && (
                 <div className="mt-2 text-xs text-muted-foreground">
-                  Без деца:{" "}
-                  <button
-                    onClick={() => setShowParentsWithoutChildren(true)}
-                    className="text-primary hover:underline font-semibold cursor-pointer"
-                    data-testid="button-parents-without-children"
-                  >
+                  {t("dashboard.withoutChildren")}:{" "}
+                  <button onClick={() => setShowParentsWithoutChildren(true)} className="text-primary hover:underline font-semibold cursor-pointer" data-testid="button-parents-without-children">
                     {parentsWithoutChildren.length}
                   </button>
                 </div>
@@ -279,31 +179,23 @@ export default function Dashboard() {
       <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base sm:text-lg">Последни плащания</CardTitle>
+            <CardTitle className="text-base sm:text-lg">{t("dashboard.recentPayments")}</CardTitle>
           </CardHeader>
           <CardContent>
             {paymentsData.length === 0 ? (
-              <p className="text-center text-sm text-muted-foreground py-6 sm:py-8">
-                Няма налични плащания
-              </p>
+              <p className="text-center text-sm text-muted-foreground py-6 sm:py-8">{t("dashboard.noPayments")}</p>
             ) : (
               <div className="space-y-2 sm:space-y-3">
                 {sortedPayments.slice(0, 5).map((payment, index) => {
                   const child = childrenData.find(c => c.id === payment.childId);
                   return (
-                    <div 
-                      key={payment.id} 
-                      className="flex items-center justify-between p-2.5 sm:p-3 rounded-lg hover-elevate"
-                      data-testid={`payment-${index}`}
-                    >
+                    <div key={payment.id} className="flex items-center justify-between p-2.5 sm:p-3 rounded-lg hover-elevate" data-testid={`payment-${index}`}>
                       <div className="min-w-0 flex-1">
-                        <div className="font-medium text-xs sm:text-sm truncate">{child?.fullName || 'Неизвестно дете'}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {payment.month}/{payment.year}
-                        </div>
+                        <div className="font-medium text-xs sm:text-sm truncate">{child?.fullName || t("label.unknown")}</div>
+                        <div className="text-xs text-muted-foreground">{payment.month}/{payment.year}</div>
                       </div>
                       <Badge variant="secondary" className="ml-2 text-xs whitespace-nowrap">
-                        {parseFloat(payment.amountBGN as string).toFixed(2)} лв
+                        {parseFloat(payment.amountBGN as string).toFixed(2)} {t("label.bgn")}
                       </Badge>
                     </div>
                   );
@@ -315,33 +207,23 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base sm:text-lg">Активни курсове</CardTitle>
+            <CardTitle className="text-base sm:text-lg">{t("dashboard.activeCourses")}</CardTitle>
           </CardHeader>
           <CardContent>
             {coursesData.length === 0 ? (
-              <p className="text-center text-sm text-muted-foreground py-6 sm:py-8">
-                Няма налични курсове
-              </p>
+              <p className="text-center text-sm text-muted-foreground py-6 sm:py-8">{t("dashboard.noCourses")}</p>
             ) : (
               <div className="space-y-2 sm:space-y-3">
                 {coursesData.slice(0, 5).map((course, index) => {
-                  const courseEnrollments = enrollmentsData.filter(
-                    e => e.courseId === course.id && e.status === 'active'
-                  ).length;
+                  const courseEnrollments = enrollmentsData.filter(e => e.courseId === course.id && e.status === 'active').length;
                   return (
-                    <div 
-                      key={course.id} 
-                      className="flex items-center justify-between p-2.5 sm:p-3 rounded-lg hover-elevate"
-                      data-testid={`course-${index}`}
-                    >
+                    <div key={course.id} className="flex items-center justify-between p-2.5 sm:p-3 rounded-lg hover-elevate" data-testid={`course-${index}`}>
                       <div className="min-w-0 flex-1">
                         <div className="font-medium text-xs sm:text-sm truncate">{course.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {parseFloat(course.monthlyFee as string).toFixed(2)} лв/месец
-                        </div>
+                        <div className="text-xs text-muted-foreground">{parseFloat(course.monthlyFee as string).toFixed(2)} {t("label.bgn")}/{t("label.month")}</div>
                       </div>
                       <Badge variant="secondary" className="ml-2 text-xs whitespace-nowrap">
-                        {courseEnrollments} деца
+                        {courseEnrollments} {t("dashboard.children")}
                       </Badge>
                     </div>
                   );
@@ -352,18 +234,19 @@ export default function Dashboard() {
         </Card>
       </div>
 
+      {/* Parents without children dialog */}
       <Dialog open={showParentsWithoutChildren} onOpenChange={setShowParentsWithoutChildren}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Родители без деца ({parentsWithoutChildren.length})</DialogTitle>
+            <DialogTitle>{t("dashboard.parentsWithoutChildren")} ({parentsWithoutChildren.length})</DialogTitle>
           </DialogHeader>
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Име</TableHead>
-                  <TableHead>Телефон</TableHead>
-                  <TableHead>Email</TableHead>
+                  <TableHead>{t("label.name")}</TableHead>
+                  <TableHead>{t("label.phone")}</TableHead>
+                  <TableHead>{t("label.email")}</TableHead>
                   <TableHead className="w-16"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -375,22 +258,10 @@ export default function Dashboard() {
                     <TableCell>{parent.email || "-"}</TableCell>
                     <TableCell>
                       <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEditParent(parent)}
-                          title="Редактирай"
-                          data-testid={`button-edit-parent-${parent.id}`}
-                        >
+                        <Button variant="ghost" size="icon" onClick={() => handleEditParent(parent)} title={t("action.edit")} data-testid={`button-edit-parent-${parent.id}`}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleAddChild(parent)}
-                          title="Добави дете"
-                          data-testid={`button-add-child-${parent.id}`}
-                        >
+                        <Button variant="ghost" size="icon" onClick={() => handleAddChild(parent)} title={t("dashboard.addChild")} data-testid={`button-add-child-${parent.id}`}>
                           <UserPlus className="h-4 w-4" />
                         </Button>
                       </div>
@@ -399,9 +270,7 @@ export default function Dashboard() {
                 ))}
                 {parentsWithoutChildren.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                      Няма родители без деца
-                    </TableCell>
+                    <TableCell colSpan={4} className="text-center text-muted-foreground py-8">{t("dashboard.noParentsWithoutChildren")}</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -410,134 +279,67 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit parent dialog */}
       <Dialog open={!!editingParent} onOpenChange={(open) => !open && setEditingParent(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Редактирай родител</DialogTitle>
+            <DialogTitle>{t("dashboard.editParent")}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveParent}>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="edit-name">Име*</Label>
-                <Input
-                  id="edit-name"
-                  value={editFormData.name}
-                  onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-                  required
-                  data-testid="input-edit-parent-name"
-                />
+                <Label htmlFor="edit-name">{t("label.name")}*</Label>
+                <Input id="edit-name" value={editFormData.name} onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })} required data-testid="input-edit-parent-name" />
               </div>
               <div>
-                <Label htmlFor="edit-phone">Телефон</Label>
-                <Input
-                  id="edit-phone"
-                  value={editFormData.phone}
-                  onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
-                  data-testid="input-edit-parent-phone"
-                />
+                <Label htmlFor="edit-phone">{t("label.phone")}</Label>
+                <Input id="edit-phone" value={editFormData.phone} onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })} data-testid="input-edit-parent-phone" />
               </div>
               <div>
-                <Label htmlFor="edit-email">Email</Label>
-                <Input
-                  id="edit-email"
-                  type="email"
-                  value={editFormData.email}
-                  onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                  data-testid="input-edit-parent-email"
-                />
+                <Label htmlFor="edit-email">{t("label.email")}</Label>
+                <Input id="edit-email" type="email" value={editFormData.email} onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })} data-testid="input-edit-parent-email" />
               </div>
             </div>
             <DialogFooter className="mt-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setEditingParent(null)}
-                data-testid="button-cancel-edit-parent"
-              >
-                Отказ
-              </Button>
-              <Button
-                type="submit"
-                disabled={updateParentMutation.isPending}
-                data-testid="button-save-parent"
-              >
-                Запази
-              </Button>
+              <Button type="button" variant="outline" onClick={() => setEditingParent(null)} data-testid="button-cancel-edit-parent">{t("action.cancel")}</Button>
+              <Button type="submit" disabled={updateParentMutation.isPending} data-testid="button-save-parent">{t("action.save")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
+      {/* Add child dialog */}
       <Dialog open={!!addingChildToParent} onOpenChange={(open) => !open && setAddingChildToParent(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Добави дете към {addingChildToParent?.name}</DialogTitle>
+            <DialogTitle>{t("dashboard.addChildTo")} {addingChildToParent?.name}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveChild}>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="child-name">Име на детето*</Label>
-                <Input
-                  id="child-name"
-                  value={childFormData.fullName}
-                  onChange={(e) => setChildFormData({ ...childFormData, fullName: e.target.value })}
-                  required
-                  data-testid="input-child-name"
-                />
+                <Label htmlFor="child-name">{t("label.fullName")}*</Label>
+                <Input id="child-name" value={childFormData.fullName} onChange={(e) => setChildFormData({ ...childFormData, fullName: e.target.value })} required data-testid="input-child-name" />
               </div>
               <div>
-                <Label htmlFor="child-birthdate">Дата на раждане*</Label>
-                <Input
-                  id="child-birthdate"
-                  type="date"
-                  value={childFormData.birthDate}
-                  onChange={(e) => setChildFormData({ ...childFormData, birthDate: e.target.value })}
-                  required
-                  data-testid="input-child-birthdate"
-                />
+                <Label htmlFor="child-birthdate">{t("label.birthDate")}*</Label>
+                <Input id="child-birthdate" type="date" value={childFormData.birthDate} onChange={(e) => setChildFormData({ ...childFormData, birthDate: e.target.value })} required data-testid="input-child-birthdate" />
               </div>
               <div>
-                <Label htmlFor="child-contract">Номер на договор</Label>
-                <Input
-                  id="child-contract"
-                  value={childFormData.contractNumber}
-                  onChange={(e) => setChildFormData({ ...childFormData, contractNumber: e.target.value })}
-                  data-testid="input-child-contract"
-                />
+                <Label htmlFor="child-contract">{t("label.contractNumber")}</Label>
+                <Input id="child-contract" value={childFormData.contractNumber} onChange={(e) => setChildFormData({ ...childFormData, contractNumber: e.target.value })} data-testid="input-child-contract" />
               </div>
               <div className="flex items-center gap-2">
-                <input
-                  id="child-twin"
-                  type="checkbox"
-                  checked={childFormData.isTwin}
-                  onChange={(e) => setChildFormData({ ...childFormData, isTwin: e.target.checked })}
-                  className="h-4 w-4"
-                  data-testid="input-child-twin"
-                />
-                <Label htmlFor="child-twin" className="cursor-pointer">Близнак</Label>
+                <input id="child-twin" type="checkbox" checked={childFormData.isTwin} onChange={(e) => setChildFormData({ ...childFormData, isTwin: e.target.checked })} className="h-4 w-4" data-testid="input-child-twin" />
+                <Label htmlFor="child-twin" className="cursor-pointer">{t("label.twin")}</Label>
               </div>
             </div>
             <DialogFooter className="mt-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAddingChildToParent(null)}
-                data-testid="button-cancel-add-child"
-              >
-                Отказ
-              </Button>
-              <Button
-                type="submit"
-                disabled={createChildMutation.isPending}
-                data-testid="button-save-child"
-              >
-                Добави
-              </Button>
+              <Button type="button" variant="outline" onClick={() => setAddingChildToParent(null)} data-testid="button-cancel-add-child">{t("action.cancel")}</Button>
+              <Button type="submit" disabled={createChildMutation.isPending} data-testid="button-save-child">{t("action.add")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

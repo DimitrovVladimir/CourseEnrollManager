@@ -2,49 +2,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Download, FileSpreadsheet, AlertCircle, Users, Baby, GraduationCap, BookOpen, FileEdit, Calendar } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-
-const templates = [
-  {
-    id: "parents",
-    title: "Родители",
-    description: "Шаблон за въвеждане на родители - име, телефон, email, съгласия",
-    icon: Users,
-  },
-  {
-    id: "children",
-    title: "Деца",
-    description: "Шаблон за въвеждане на деца - име, рождена дата, близнаци, номер на договор, родител",
-    icon: Baby,
-  },
-  {
-    id: "teachers",
-    title: "Учители",
-    description: "Шаблон за въвеждане на учители - име на учител",
-    icon: GraduationCap,
-  },
-  {
-    id: "courses",
-    title: "Курсове",
-    description: "Шаблон за въвеждане на курсове - име, месечна такса, префикс за сертификат",
-    icon: BookOpen,
-  },
-  {
-    id: "enrollments",
-    title: "Записвания",
-    description: "Шаблон за въвеждане на записвания - дете, курс, учител, статус, дати",
-    icon: FileEdit,
-  },
-  {
-    id: "schedules",
-    title: "График",
-    description: "Шаблон за въвеждане на график - дете, учител, курс, ден, час",
-    icon: Calendar,
-  },
-];
+import { useLanguage } from "@/lib/i18n";
 
 export default function Templates() {
+  const { t } = useLanguage();
+
+  const templates = [
+    { id: "parents", title: t("templates.parents"), description: t("templates.parentsDesc"), icon: Users },
+    { id: "children", title: t("templates.children"), description: t("templates.childrenTemplateDesc"), icon: Baby },
+    { id: "teachers", title: t("templates.teachers"), description: t("templates.teachersDesc"), icon: GraduationCap },
+    { id: "courses", title: t("templates.courses"), description: t("templates.coursesDesc"), icon: BookOpen },
+    { id: "enrollments", title: t("templates.enrollments"), description: t("templates.enrollmentsDesc"), icon: FileEdit },
+    { id: "schedules", title: t("templates.schedules"), description: t("templates.schedulesDesc"), icon: Calendar },
+  ];
+
   const handleDownload = (templateId: string) => {
-    // Create a link and trigger download
     const link = document.createElement("a");
     link.href = `/api/templates/${templateId}`;
     link.download = `shablon_${templateId}.xlsx`;
@@ -56,23 +28,19 @@ export default function Templates() {
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-templates-title">
-          Excel Шаблони
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Свалете шаблони за организиране на данни преди въвеждане в системата
-        </p>
+        <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-templates-title">{t("templates.title")}</h1>
+        <p className="text-muted-foreground mt-1">{t("templates.subtitle")}</p>
       </div>
 
       <Alert>
         <AlertCircle className="h-4 w-4" />
         <AlertDescription>
-          <strong>Как да използвам шаблоните:</strong>
+          <strong>{t("templates.howToUse")}:</strong>
           <ol className="list-decimal list-inside mt-2 space-y-1">
-            <li>Свалете нужните Excel шаблони от долните бутони</li>
-            <li>Попълнете данните във Excel файловете</li>
-            <li>Използвайте попълнените файлове като reference при ръчно въвеждане в системата</li>
-            <li>Препоръчителен ред: Родители → Деца → Учители → Курсове → Записвания → График</li>
+            <li>{t("templates.step1")}</li>
+            <li>{t("templates.step2")}</li>
+            <li>{t("templates.step3")}</li>
+            <li>{t("templates.step4")}</li>
           </ol>
         </AlertDescription>
       </Alert>
@@ -84,24 +52,15 @@ export default function Templates() {
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <template.icon className="h-8 w-8 text-primary" />
-                  <div>
-                    <CardTitle className="text-lg">{template.title}</CardTitle>
-                  </div>
+                  <div><CardTitle className="text-lg">{template.title}</CardTitle></div>
                 </div>
                 <FileSpreadsheet className="h-5 w-5 text-muted-foreground" />
               </div>
-              <CardDescription className="mt-2">
-                {template.description}
-              </CardDescription>
+              <CardDescription className="mt-2">{template.description}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button
-                onClick={() => handleDownload(template.id)}
-                className="w-full gap-2"
-                data-testid={`button-download-${template.id}`}
-              >
-                <Download className="h-4 w-4" />
-                Свали шаблон
+              <Button onClick={() => handleDownload(template.id)} className="w-full gap-2" data-testid={`button-download-${template.id}`}>
+                <Download className="h-4 w-4" />{t("templates.download")}
               </Button>
             </CardContent>
           </Card>
@@ -110,8 +69,7 @@ export default function Templates() {
 
       <Alert>
         <AlertDescription className="text-sm">
-          <strong>Важно:</strong> Шаблоните съдържат примерни редове и инструкции. 
-          След попълване използвайте данните за ръчно въвеждане в съответните страници на системата.
+          <strong>{t("label.important")}:</strong> {t("templates.important")}
         </AlertDescription>
       </Alert>
     </div>

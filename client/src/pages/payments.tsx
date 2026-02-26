@@ -34,6 +34,7 @@ import { Plus, Pencil, Trash2, Search, ChevronsUpDown, Check } from "lucide-reac
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date-utils";
+import { useLanguage } from "@/lib/i18n";
 
 type Child = {
   id: string;
@@ -68,26 +69,9 @@ type Payment = {
   createdAt: string;
 };
 
-const MONTHS = [
-  { value: 1, label: "Януари" },
-  { value: 2, label: "Февруари" },
-  { value: 3, label: "Март" },
-  { value: 4, label: "Април" },
-  { value: 5, label: "Май" },
-  { value: 6, label: "Юни" },
-  { value: 7, label: "Юли" },
-  { value: 8, label: "Август" },
-  { value: 9, label: "Септември" },
-  { value: 10, label: "Октомври" },
-  { value: 11, label: "Ноември" },
-  { value: 12, label: "Декември" },
-];
-
-const PAYMENT_TYPES = [
-  { value: "monthly", label: "Месечна" },
-  { value: "quarterly", label: "Тримесечие" },
-  { value: "yearly", label: "Годишна" },
-  { value: "textbooks", label: "Учебници" },
+const MONTH_KEYS = [
+  "month.1", "month.2", "month.3", "month.4", "month.5", "month.6",
+  "month.7", "month.8", "month.9", "month.10", "month.11", "month.12",
 ];
 
 // Pricing structure
@@ -114,6 +98,7 @@ type UnpaidFee = {
 
 export default function Payments() {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -153,7 +138,6 @@ export default function Payments() {
     queryKey: ["/api/enrollments"],
   });
 
-  // Get courses for selected child (only active enrollments)
   const childCourses = formData.childId
     ? enrollments
         .filter(e => e.childId === formData.childId && e.status === 'active')
@@ -161,7 +145,6 @@ export default function Payments() {
         .filter(Boolean)
     : [];
 
-  // Automatically calculate fees when child, course, or payment type changes
   useEffect(() => {
     if (formData.childId && formData.paymentType) {
       const child = children.find(c => c.id === formData.childId);
@@ -180,7 +163,6 @@ export default function Payments() {
         bgn = PRICING.yearly.bgn;
         eur = PRICING.yearly.eur;
       } else {
-        // monthly - individual course price based on twin status
         if (child.isTwin) {
           bgn = PRICING.twin1Course.bgn;
           eur = PRICING.twin1Course.eur;
@@ -204,17 +186,15 @@ export default function Payments() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
-      toast({
-        title: "Плащането е добавено успешно",
-      });
+      toast({ title: t("payment.addedSuccess") });
       setIsDialogOpen(false);
       resetForm();
     },
     onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се добави плащането",
+        title: t("error.generic"),
+        description: error.message || t("payment.errorAdding"),
       });
     },
   });
@@ -225,9 +205,7 @@ export default function Payments() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
-      toast({
-        title: "Плащането е редактирано успешно",
-      });
+      toast({ title: t("payment.editedSuccess") });
       setEditingPayment(null);
       setIsDialogOpen(false);
       resetForm();
@@ -235,8 +213,8 @@ export default function Payments() {
     onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се редактира плащането",
+        title: t("error.generic"),
+        description: error.message || t("payment.errorEditing"),
       });
     },
   });
@@ -247,15 +225,13 @@ export default function Payments() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
-      toast({
-        title: "Плащането е изтрито успешно",
-      });
+      toast({ title: t("payment.deletedSuccess") });
     },
     onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се изтрие плащането",
+        title: t("error.generic"),
+        description: error.message || t("payment.errorDeleting"),
       });
     },
   });
@@ -302,17 +278,18 @@ export default function Payments() {
   };
 
   const handleDelete = (id: string) => {
-    if (confirm("Сигурни ли сте, че искате да изтриете това плащане?")) {
+    if (confirm(t("payment.deleteConfirm"))) {
       deleteMutation.mutate(id);
     }
   };
 
   const filteredPayments = payments.filter((payment) => {
     const searchLower = searchTerm.toLowerCase();
+    const monthLabel = t(MONTH_KEYS[payment.month - 1] as any).toLowerCase();
     return (
       payment.childName?.toLowerCase().includes(searchLower) ||
       payment.courseName?.toLowerCase().includes(searchLower) ||
-      MONTHS[payment.month - 1]?.label.toLowerCase().includes(searchLower)
+      monthLabel.includes(searchLower)
     );
   });
 
@@ -324,8 +301,6 @@ export default function Payments() {
     course?.name.toLowerCase().includes(courseSearchTerm.toLowerCase())
   );
 
-
-  // Helper function to check if a payment covers a specific month
   const paymentCoversMonth = (payment: Payment, targetMonth: number, targetYear: number): boolean => {
     const paymentMonth = payment.month;
     const paymentYear = payment.year;
@@ -335,72 +310,44 @@ export default function Payments() {
     }
     
     if (payment.paymentType === 'quarterly') {
-      // Quarterly payment covers 3 months starting from payment month
       for (let i = 0; i < 3; i++) {
         let coveredMonth = paymentMonth + i;
         let coveredYear = paymentYear;
-        
-        if (coveredMonth > 12) {
-          coveredMonth -= 12;
-          coveredYear += 1;
-        }
-        
-        if (coveredMonth === targetMonth && coveredYear === targetYear) {
-          return true;
-        }
+        if (coveredMonth > 12) { coveredMonth -= 12; coveredYear += 1; }
+        if (coveredMonth === targetMonth && coveredYear === targetYear) return true;
       }
       return false;
     }
     
     if (payment.paymentType === 'yearly') {
-      // Yearly payment covers 12 months starting from payment month
       for (let i = 0; i < 12; i++) {
         let coveredMonth = paymentMonth + i;
         let coveredYear = paymentYear;
-        
-        if (coveredMonth > 12) {
-          coveredMonth -= 12;
-          coveredYear += 1;
-        }
-        
-        if (coveredMonth === targetMonth && coveredYear === targetYear) {
-          return true;
-        }
+        if (coveredMonth > 12) { coveredMonth -= 12; coveredYear += 1; }
+        if (coveredMonth === targetMonth && coveredYear === targetYear) return true;
       }
       return false;
     }
     
-    // Textbooks don't count as monthly fee payment
     return false;
   };
 
-  // Get unpaid fees for a specific month
   const getUnpaidFees = (month: number, year: number): UnpaidFee[] => {
     const unpaidFees: UnpaidFee[] = [];
-    
-    // Get all active enrollments (each enrollment = one fee)
     const activeEnrollments = enrollments.filter(e => e.status === 'active');
     
-    // Check each enrollment
     activeEnrollments.forEach((enrollment: any) => {
       const child = children.find(c => c.id === enrollment.childId);
       const course = courses.find(c => c.id === enrollment.courseId);
-      
       if (!child || !course) return;
       
-      // Check if ANY payment (monthly/quarterly/yearly) covers this child-course-month combination
       const hasPaid = payments.some(
-        p => 
-          p.childId === enrollment.childId &&
-          p.courseId === enrollment.courseId &&
-          paymentCoversMonth(p, month, year)
+        p => p.childId === enrollment.childId && p.courseId === enrollment.courseId && paymentCoversMonth(p, month, year)
       );
       
       if (!hasPaid) {
-        // Calculate amount based on twin status
         const amountBGN = child.isTwin ? PRICING.twin1Course.bgn : PRICING.monthly.bgn;
         const amountEUR = child.isTwin ? PRICING.twin1Course.eur : PRICING.monthly.eur;
-        
         unpaidFees.push({
           childId: child.id,
           childName: child.fullName,
@@ -416,37 +363,25 @@ export default function Payments() {
     return unpaidFees;
   };
 
-  // Calculate monthly statistics
   const calculateMonthStats = (month: number, year: number) => {
     const totalEnrollments = enrollments.filter(e => e.status === 'active').length;
-    
-    // Count how many enrollments are covered by any payment (monthly/quarterly/yearly)
     let paidCount = 0;
     enrollments.filter(e => e.status === 'active').forEach((enrollment: any) => {
       const hasPaid = payments.some(
-        p => 
-          p.childId === enrollment.childId &&
-          p.courseId === enrollment.courseId &&
-          paymentCoversMonth(p, month, year)
+        p => p.childId === enrollment.childId && p.courseId === enrollment.courseId && paymentCoversMonth(p, month, year)
       );
-      if (hasPaid) {
-        paidCount++;
-      }
+      if (hasPaid) paidCount++;
     });
-    
     const remaining = totalEnrollments - paidCount;
     const percentage = totalEnrollments > 0 ? Math.round((paidCount / totalEnrollments) * 100) : 0;
-    
     return { totalEnrollments, paidCount, remaining, percentage };
   };
 
   const now = new Date();
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
-
   const previousMonth = currentMonth === 1 ? 12 : currentMonth - 1;
   const previousYear = currentMonth === 1 ? currentYear - 1 : currentYear;
-
   const nextMonth = currentMonth === 12 ? 1 : currentMonth + 1;
   const nextYear = currentMonth === 12 ? currentYear + 1 : currentYear;
 
@@ -455,16 +390,26 @@ export default function Payments() {
   const nextStats = calculateMonthStats(nextMonth, nextYear);
 
   if (paymentsLoading) {
-    return <div className="p-6">Зареждане...</div>;
+    return <div className="p-6">{t("label.loading")}</div>;
   }
+
+  const getPaymentTypeLabel = (type: string) => {
+    const typeMap: Record<string, string> = {
+      monthly: t("payment.monthly"),
+      quarterly: t("payment.quarterly"),
+      yearly: t("payment.yearly"),
+      textbooks: t("payment.textbooks"),
+    };
+    return typeMap[type] || type;
+  };
 
   return (
     <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold">Плащания</h1>
+          <h1 className="text-2xl sm:text-3xl font-semibold">{t("payment.title")}</h1>
           <p className="text-muted-foreground mt-1">
-            Управление на плащания за курсове
+            {t("payment.subtitle")}
           </p>
         </div>
         <Button
@@ -476,7 +421,7 @@ export default function Payments() {
           data-testid="button-add-payment"
         >
           <Plus className="h-4 w-4 mr-2" />
-          Добави Плащане
+          {t("payment.addPayment")}
         </Button>
       </div>
 
@@ -487,7 +432,7 @@ export default function Payments() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-muted-foreground">
-                {MONTHS[previousMonth - 1]?.label} {previousYear}
+                {t(MONTH_KEYS[previousMonth - 1] as any)} {previousYear}
               </h3>
               <Badge variant={previousStats.percentage >= 80 ? "default" : previousStats.percentage >= 50 ? "secondary" : "destructive"}>
                 {previousStats.percentage}%
@@ -497,11 +442,11 @@ export default function Payments() {
           <CardContent className="space-y-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Платени:</span>
+                <span className="text-muted-foreground">{t("payment.paid")}:</span>
                 <span className="font-semibold text-green-600 dark:text-green-400">{previousStats.paidCount}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Остават:</span>
+                <span className="text-muted-foreground">{t("payment.remaining")}:</span>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -517,15 +462,12 @@ export default function Payments() {
                 </Button>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Общо:</span>
+                <span className="text-muted-foreground">{t("label.total")}:</span>
                 <span className="font-semibold">{previousStats.totalEnrollments}</span>
               </div>
             </div>
             <div className="w-full bg-muted rounded-full h-2">
-              <div
-                className="bg-primary h-2 rounded-full transition-all"
-                style={{ width: `${previousStats.percentage}%` }}
-              />
+              <div className="bg-primary h-2 rounded-full transition-all" style={{ width: `${previousStats.percentage}%` }} />
             </div>
           </CardContent>
         </Card>
@@ -535,7 +477,7 @@ export default function Payments() {
           <CardHeader className="pb-3 bg-primary/5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">
-                {MONTHS[currentMonth - 1]?.label} {currentYear}
+                {t(MONTH_KEYS[currentMonth - 1] as any)} {currentYear}
               </h3>
               <Badge variant={currentStats.percentage >= 80 ? "default" : currentStats.percentage >= 50 ? "secondary" : "destructive"}>
                 {currentStats.percentage}%
@@ -545,11 +487,11 @@ export default function Payments() {
           <CardContent className="space-y-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Платени:</span>
+                <span className="text-muted-foreground">{t("payment.paid")}:</span>
                 <span className="font-semibold text-green-600 dark:text-green-400">{currentStats.paidCount}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Остават:</span>
+                <span className="text-muted-foreground">{t("payment.remaining")}:</span>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -565,15 +507,12 @@ export default function Payments() {
                 </Button>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Общо:</span>
+                <span className="text-muted-foreground">{t("label.total")}:</span>
                 <span className="font-semibold">{currentStats.totalEnrollments}</span>
               </div>
             </div>
             <div className="w-full bg-muted rounded-full h-2">
-              <div
-                className="bg-primary h-2 rounded-full transition-all"
-                style={{ width: `${currentStats.percentage}%` }}
-              />
+              <div className="bg-primary h-2 rounded-full transition-all" style={{ width: `${currentStats.percentage}%` }} />
             </div>
           </CardContent>
         </Card>
@@ -583,7 +522,7 @@ export default function Payments() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-muted-foreground">
-                {MONTHS[nextMonth - 1]?.label} {nextYear}
+                {t(MONTH_KEYS[nextMonth - 1] as any)} {nextYear}
               </h3>
               <Badge variant={nextStats.percentage >= 80 ? "default" : nextStats.percentage >= 50 ? "secondary" : "destructive"}>
                 {nextStats.percentage}%
@@ -593,11 +532,11 @@ export default function Payments() {
           <CardContent className="space-y-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Платени:</span>
+                <span className="text-muted-foreground">{t("payment.paid")}:</span>
                 <span className="font-semibold text-green-600 dark:text-green-400">{nextStats.paidCount}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Остават:</span>
+                <span className="text-muted-foreground">{t("payment.remaining")}:</span>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -613,15 +552,12 @@ export default function Payments() {
                 </Button>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Общо:</span>
+                <span className="text-muted-foreground">{t("label.total")}:</span>
                 <span className="font-semibold">{nextStats.totalEnrollments}</span>
               </div>
             </div>
             <div className="w-full bg-muted rounded-full h-2">
-              <div
-                className="bg-primary h-2 rounded-full transition-all"
-                style={{ width: `${nextStats.percentage}%` }}
-              />
+              <div className="bg-primary h-2 rounded-full transition-all" style={{ width: `${nextStats.percentage}%` }} />
             </div>
           </CardContent>
         </Card>
@@ -633,7 +569,7 @@ export default function Payments() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Търсене по дете, курс или месец..."
+                placeholder={t("payment.searchPlaceholder")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
@@ -646,7 +582,7 @@ export default function Payments() {
           {/* Mobile Card View */}
           <div className="md:hidden space-y-3 p-4">
             {filteredPayments.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">Няма намерени плащания</p>
+              <p className="text-center text-muted-foreground py-8">{t("payment.noPayments")}</p>
             ) : (
               filteredPayments.map((payment) => (
                 <Card key={payment.id} className="p-4" data-testid={`row-payment-${payment.id}`}>
@@ -681,19 +617,19 @@ export default function Payments() {
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div>
-                        <p className="text-muted-foreground">Месец:</p>
-                        <p className="font-medium">{MONTHS[payment.month - 1]?.label} {payment.year}</p>
+                        <p className="text-muted-foreground">{t("label.month")}:</p>
+                        <p className="font-medium">{t(MONTH_KEYS[payment.month - 1] as any)} {payment.year}</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground">Сума:</p>
-                        <p className="font-medium">{payment.amountBGN} лв / {payment.amountEUR} €</p>
+                        <p className="text-muted-foreground">{t("label.amount")}:</p>
+                        <p className="font-medium">{payment.amountBGN} {t("label.bgn")} / {payment.amountEUR} €</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground">Тип:</p>
-                        <p className="font-medium">{PAYMENT_TYPES.find((t) => t.value === payment.paymentType)?.label}</p>
+                        <p className="text-muted-foreground">{t("label.type")}:</p>
+                        <p className="font-medium">{getPaymentTypeLabel(payment.paymentType)}</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground">Платено на:</p>
+                        <p className="text-muted-foreground">{t("label.paidAt")}:</p>
                         <p className="font-medium">{formatDate(payment.paidAt)}</p>
                       </div>
                     </div>
@@ -708,21 +644,21 @@ export default function Payments() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Дете</TableHead>
-                  <TableHead>Курс</TableHead>
-                  <TableHead>Месец</TableHead>
-                  <TableHead>Година</TableHead>
-                  <TableHead>Сума</TableHead>
-                  <TableHead>Тип</TableHead>
-                  <TableHead>Платено на</TableHead>
-                  <TableHead className="text-right">Действия</TableHead>
+                  <TableHead>{t("label.child")}</TableHead>
+                  <TableHead>{t("label.course")}</TableHead>
+                  <TableHead>{t("label.month")}</TableHead>
+                  <TableHead>{t("label.year")}</TableHead>
+                  <TableHead>{t("label.amount")}</TableHead>
+                  <TableHead>{t("label.type")}</TableHead>
+                  <TableHead>{t("label.paidAt")}</TableHead>
+                  <TableHead className="text-right">{t("label.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredPayments.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center text-muted-foreground">
-                      Няма намерени плащания
+                      {t("payment.noPayments")}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -730,17 +666,15 @@ export default function Payments() {
                     <TableRow key={payment.id} data-testid={`row-payment-${payment.id}`}>
                       <TableCell className="font-medium">{payment.childName}</TableCell>
                       <TableCell>{payment.courseName || "—"}</TableCell>
-                      <TableCell>{MONTHS[payment.month - 1]?.label}</TableCell>
+                      <TableCell>{t(MONTH_KEYS[payment.month - 1] as any)}</TableCell>
                       <TableCell>{payment.year}</TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium">{payment.amountBGN} лв</span>
+                          <span className="font-medium">{payment.amountBGN} {t("label.bgn")}</span>
                           <span className="text-sm text-muted-foreground">{payment.amountEUR} €</span>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        {PAYMENT_TYPES.find((t) => t.value === payment.paymentType)?.label}
-                      </TableCell>
+                      <TableCell>{getPaymentTypeLabel(payment.paymentType)}</TableCell>
                       <TableCell>{formatDate(payment.paidAt)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -775,24 +709,22 @@ export default function Payments() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {editingPayment ? "Редактирай Плащане" : "Добави Плащане"}
+              {editingPayment ? t("payment.editPayment") : t("payment.addPayment")}
             </DialogTitle>
             <DialogDescription>
-              Въведете данните на плащането
+              {t("payment.enterData")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="child">Дете*</Label>
+                  <Label htmlFor="child">{t("label.child")}*</Label>
                   <Popover
                     open={childComboboxOpen}
                     onOpenChange={(open) => {
                       setChildComboboxOpen(open);
-                      if (!open) {
-                        setChildSearchTerm("");
-                      }
+                      if (!open) setChildSearchTerm("");
                     }}
                   >
                     <PopoverTrigger asChild>
@@ -804,20 +736,19 @@ export default function Payments() {
                         data-testid="select-child"
                       >
                         {formData.childId
-                          ? children.find((child) => child.id === formData.childId)
-                              ?.fullName
-                          : "Изберете дете..."}
+                          ? children.find((child) => child.id === formData.childId)?.fullName
+                          : t("action.selectChild")}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[400px] p-0">
                       <Command>
                         <CommandInput
-                          placeholder="Търсене на дете..."
+                          placeholder={t("action.search")}
                           value={childSearchTerm}
                           onValueChange={setChildSearchTerm}
                         />
-                        <CommandEmpty>Няма намерено дете.</CommandEmpty>
+                        <CommandEmpty>{t("payment.noChildFound")}</CommandEmpty>
                         <CommandGroup className="max-h-64 overflow-auto">
                           {filteredChildren.map((child) => (
                             <CommandItem
@@ -832,9 +763,7 @@ export default function Payments() {
                               <Check
                                 className={cn(
                                   "mr-2 h-4 w-4",
-                                  formData.childId === child.id
-                                    ? "opacity-100"
-                                    : "opacity-0"
+                                  formData.childId === child.id ? "opacity-100" : "opacity-0"
                                 )}
                               />
                               {child.fullName}
@@ -847,14 +776,12 @@ export default function Payments() {
                 </div>
 
                 <div>
-                  <Label htmlFor="course">Курс*</Label>
+                  <Label htmlFor="course">{t("label.course")}*</Label>
                   <Popover
                     open={courseComboboxOpen}
                     onOpenChange={(open) => {
                       setCourseComboboxOpen(open);
-                      if (!open) {
-                        setCourseSearchTerm("");
-                      }
+                      if (!open) setCourseSearchTerm("");
                     }}
                   >
                     <PopoverTrigger asChild>
@@ -867,24 +794,23 @@ export default function Payments() {
                         disabled={!formData.childId}
                       >
                         {formData.courseId
-                          ? childCourses.find((course: any) => course?.id === formData.courseId)
-                              ?.name
+                          ? childCourses.find((course: any) => course?.id === formData.courseId)?.name
                           : formData.childId 
                             ? childCourses.length > 0 
-                              ? "Изберете курс..." 
-                              : "Детето няма активни записвания"
-                            : "Първо изберете дете"}
+                              ? t("action.selectCourse")
+                              : t("children.noActiveEnrollments")
+                            : t("payment.selectChildFirst")}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[400px] p-0">
                       <Command>
                         <CommandInput
-                          placeholder="Търсене на курс..."
+                          placeholder={t("action.search")}
                           value={courseSearchTerm}
                           onValueChange={setCourseSearchTerm}
                         />
-                        <CommandEmpty>Няма намерен курс.</CommandEmpty>
+                        <CommandEmpty>{t("payment.noCourseFound")}</CommandEmpty>
                         <CommandGroup className="max-h-64 overflow-auto">
                           {filteredChildCourses.map((course: any) => (
                             <CommandItem
@@ -899,9 +825,7 @@ export default function Payments() {
                               <Check
                                 className={cn(
                                   "mr-2 h-4 w-4",
-                                  formData.courseId === course.id
-                                    ? "opacity-100"
-                                    : "opacity-0"
+                                  formData.courseId === course.id ? "opacity-100" : "opacity-0"
                                 )}
                               />
                               {course.name}
@@ -916,20 +840,18 @@ export default function Payments() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="month">Месец*</Label>
+                  <Label htmlFor="month">{t("label.month")}*</Label>
                   <Select
                     value={String(formData.month)}
-                    onValueChange={(value) =>
-                      setFormData({ ...formData, month: parseInt(value) })
-                    }
+                    onValueChange={(value) => setFormData({ ...formData, month: parseInt(value) })}
                   >
                     <SelectTrigger data-testid="select-month">
-                      <SelectValue placeholder="Изберете месец" />
+                      <SelectValue placeholder={t("action.selectMonth")} />
                     </SelectTrigger>
                     <SelectContent>
-                      {MONTHS.map((month) => (
-                        <SelectItem key={month.value} value={String(month.value)}>
-                          {month.label}
+                      {MONTH_KEYS.map((key, idx) => (
+                        <SelectItem key={idx + 1} value={String(idx + 1)}>
+                          {t(key as any)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -937,14 +859,12 @@ export default function Payments() {
                 </div>
 
                 <div>
-                  <Label htmlFor="year">Година*</Label>
+                  <Label htmlFor="year">{t("label.year")}*</Label>
                   <Input
                     id="year"
                     type="number"
                     value={formData.year}
-                    onChange={(e) =>
-                      setFormData({ ...formData, year: parseInt(e.target.value) })
-                    }
+                    onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) })}
                     min={2020}
                     max={2100}
                     required
@@ -955,15 +875,13 @@ export default function Payments() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="amountBGN">Сума BGN*</Label>
+                  <Label htmlFor="amountBGN">{t("payment.amountBGN")}*</Label>
                   <Input
                     id="amountBGN"
                     type="number"
                     step="0.01"
                     value={formData.amountBGN}
-                    onChange={(e) =>
-                      setFormData({ ...formData, amountBGN: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, amountBGN: e.target.value })}
                     placeholder="0.00"
                     required
                     data-testid="input-amount-bgn"
@@ -971,15 +889,13 @@ export default function Payments() {
                 </div>
 
                 <div>
-                  <Label htmlFor="amountEUR">Сума EUR*</Label>
+                  <Label htmlFor="amountEUR">{t("payment.amountEUR")}*</Label>
                   <Input
                     id="amountEUR"
                     type="number"
                     step="0.01"
                     value={formData.amountEUR}
-                    onChange={(e) =>
-                      setFormData({ ...formData, amountEUR: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, amountEUR: e.target.value })}
                     placeholder="0.00"
                     required
                     data-testid="input-amount-eur"
@@ -989,35 +905,30 @@ export default function Payments() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="paymentType">Тип плащане*</Label>
+                  <Label htmlFor="paymentType">{t("label.paymentType")}*</Label>
                   <Select
                     value={formData.paymentType}
-                    onValueChange={(value: any) =>
-                      setFormData({ ...formData, paymentType: value })
-                    }
+                    onValueChange={(value: any) => setFormData({ ...formData, paymentType: value })}
                   >
                     <SelectTrigger data-testid="select-payment-type">
-                      <SelectValue placeholder="Изберете тип" />
+                      <SelectValue placeholder={t("action.selectType")} />
                     </SelectTrigger>
                     <SelectContent>
-                      {PAYMENT_TYPES.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="monthly">{t("payment.monthly")}</SelectItem>
+                      <SelectItem value="quarterly">{t("payment.quarterly")}</SelectItem>
+                      <SelectItem value="yearly">{t("payment.yearly")}</SelectItem>
+                      <SelectItem value="textbooks">{t("payment.textbooks")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div>
-                  <Label htmlFor="paidAt">Дата на плащане*</Label>
+                  <Label htmlFor="paidAt">{t("payment.paidAt")}*</Label>
                   <Input
                     id="paidAt"
                     type="date"
                     value={formData.paidAt}
-                    onChange={(e) =>
-                      setFormData({ ...formData, paidAt: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, paidAt: e.target.value })}
                     required
                     data-testid="input-paid-at"
                   />
@@ -1025,14 +936,12 @@ export default function Payments() {
               </div>
 
               <div>
-                <Label htmlFor="notes">Бележки</Label>
+                <Label htmlFor="notes">{t("label.notes")}</Label>
                 <Input
                   id="notes"
                   value={formData.notes}
-                  onChange={(e) =>
-                    setFormData({ ...formData, notes: e.target.value })
-                  }
-                  placeholder="Допълнителни бележки..."
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder={t("label.notes.placeholder")}
                   data-testid="input-notes"
                 />
               </div>
@@ -1048,14 +957,14 @@ export default function Payments() {
                   }}
                   data-testid="button-cancel"
                 >
-                  Откажи
+                  {t("action.cancel")}
                 </Button>
                 <Button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
                   data-testid="button-submit"
                 >
-                  {editingPayment ? "Запази промените" : "Добави"}
+                  {editingPayment ? t("payment.saveChanges") : t("action.add")}
                 </Button>
               </div>
             </div>
@@ -1067,12 +976,10 @@ export default function Payments() {
       <Dialog open={unpaidDialogOpen} onOpenChange={setUnpaidDialogOpen}>
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Неплатени такси</DialogTitle>
+            <DialogTitle>{t("payment.unpaidFees")}</DialogTitle>
             <DialogDescription>
               {selectedMonthForUnpaid && (
-                <>
-                  {MONTHS[selectedMonthForUnpaid.month - 1]?.label} {selectedMonthForUnpaid.year}
-                </>
+                <>{t(MONTH_KEYS[selectedMonthForUnpaid.month - 1] as any)} {selectedMonthForUnpaid.year}</>
               )}
             </DialogDescription>
           </DialogHeader>
@@ -1085,7 +992,7 @@ export default function Payments() {
               <div className="space-y-4">
                 {unpaidFees.length === 0 ? (
                   <p className="text-center text-muted-foreground py-8">
-                    Всички такси са платени! 🎉
+                    {t("payment.allPaid")}
                   </p>
                 ) : (
                   <>
@@ -1093,11 +1000,11 @@ export default function Payments() {
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Дете</TableHead>
-                            <TableHead>Курс</TableHead>
-                            <TableHead>Статус</TableHead>
-                            <TableHead className="text-right">Дължима сума BGN</TableHead>
-                            <TableHead className="text-right">Дължима сума EUR</TableHead>
+                            <TableHead>{t("label.child")}</TableHead>
+                            <TableHead>{t("label.course")}</TableHead>
+                            <TableHead>{t("label.status")}</TableHead>
+                            <TableHead className="text-right">{t("payment.amountOwedBGN")}</TableHead>
+                            <TableHead className="text-right">{t("payment.amountOwedEUR")}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -1107,11 +1014,11 @@ export default function Payments() {
                               <TableCell>{fee.courseName}</TableCell>
                               <TableCell>
                                 {fee.isTwin && (
-                                  <Badge variant="secondary">Близнак</Badge>
+                                  <Badge variant="secondary">{t("label.twin")}</Badge>
                                 )}
                               </TableCell>
                               <TableCell className="text-right font-semibold">
-                                {fee.amountBGN} лв
+                                {fee.amountBGN} {t("label.bgn")}
                               </TableCell>
                               <TableCell className="text-right font-semibold">
                                 {fee.amountEUR} €
@@ -1119,15 +1026,15 @@ export default function Payments() {
                             </TableRow>
                           ))}
                           <TableRow className="bg-muted/50 font-semibold">
-                            <TableCell colSpan={3}>Общо</TableCell>
-                            <TableCell className="text-right">{totalBGN} лв</TableCell>
+                            <TableCell colSpan={3}>{t("label.total")}</TableCell>
+                            <TableCell className="text-right">{totalBGN} {t("label.bgn")}</TableCell>
                             <TableCell className="text-right">{totalEUR} €</TableCell>
                           </TableRow>
                         </TableBody>
                       </Table>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      Общо {unpaidFees.length} {unpaidFees.length === 1 ? 'неплатена такса' : 'неплатени такси'}
+                      {t("label.total")} {unpaidFees.length} {unpaidFees.length === 1 ? t("payment.unpaidCount") : t("payment.unpaidCountPlural")}
                     </p>
                   </>
                 )}
@@ -1136,7 +1043,7 @@ export default function Payments() {
                     onClick={() => setUnpaidDialogOpen(false)}
                     data-testid="button-close-unpaid"
                   >
-                    Затвори
+                    {t("action.close")}
                   </Button>
                 </div>
               </div>

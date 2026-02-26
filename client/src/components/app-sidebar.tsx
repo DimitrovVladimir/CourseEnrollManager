@@ -1,6 +1,7 @@
 import { Users, GraduationCap, BookOpen, CreditCard, BarChart3, TrendingUp, Home, Shield, Calendar, CheckSquare, Plus, Award, AlertCircle, FileText, CheckCircle2, MessageSquare, FileSpreadsheet, Archive, Upload } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { useLanguage } from "@/lib/i18n";
 import {
   Sidebar,
   SidebarContent,
@@ -12,137 +13,42 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-const adminMenuItems = [
-  {
-    title: "Табло",
-    url: "/",
-    icon: Home,
-  },
-  {
-    title: "График",
-    url: "/timetable",
-    icon: Calendar,
-  },
-  {
-    title: "Задачи",
-    url: "/tasks",
-    icon: CheckSquare,
-  },
-  {
-    title: "Деца",
-    url: "/children",
-    icon: GraduationCap,
-  },
-  {
-    title: "Стари клиенти",
-    url: "/archived-children",
-    icon: Archive,
-  },
-  {
-    title: "Инфо",
-    url: "/info",
-    icon: FileText,
-  },
-  {
-    title: "Запиши курс",
-    url: "/schedule",
-    icon: Plus,
-  },
-  {
-    title: "Преподаватели",
-    url: "/teachers",
-    icon: BookOpen,
-  },
-  {
-    title: "Курсове",
-    url: "/courses",
-    icon: BookOpen,
-  },
-  {
-    title: "Плащания",
-    url: "/payments",
-    icon: CreditCard,
-  },
-  {
-    title: "Обратна връзка",
-    url: "/feedback",
-    icon: MessageSquare,
-  },
-  {
-    title: "Сертификати",
-    url: "/certificates",
-    icon: Award,
-  },
-  {
-    title: "Справки",
-    url: "/reports",
-    icon: BarChart3,
-  },
-  {
-    title: "Статистика",
-    url: "/statistics",
-    icon: TrendingUp,
-  },
-];
-
-const teacherMenuItems = [
-  {
-    title: "Задачи",
-    url: "/tasks",
-    icon: CheckSquare,
-  },
-  {
-    title: "Мой деца",
-    url: "/my-children",
-    icon: Users,
-  },
-  {
-    title: "График",
-    url: "/timetable",
-    icon: Calendar,
-  },
-  {
-    title: "Деца",
-    url: "/children",
-    icon: GraduationCap,
-  },
-  {
-    title: "Стари клиенти",
-    url: "/archived-children",
-    icon: Archive,
-  },
-  {
-    title: "Инфо",
-    url: "/info",
-    icon: FileText,
-  },
-  {
-    title: "Запиши курс",
-    url: "/schedule",
-    icon: Plus,
-  },
-  {
-    title: "Плащания",
-    url: "/payments",
-    icon: CreditCard,
-  },
-  {
-    title: "Обратна връзка",
-    url: "/feedback",
-    icon: MessageSquare,
-  },
-  {
-    title: "Сертификати",
-    url: "/certificates",
-    icon: Award,
-  },
-];
-
 export function AppSidebar() {
   const [location] = useLocation();
   const { data: user } = useQuery<{ role: string }>({
     queryKey: ["/api/auth/me"],
   });
+  const { t } = useLanguage();
+
+  const adminMenuItems = [
+    { titleKey: "nav.dashboard", url: "/", icon: Home },
+    { titleKey: "nav.timetable", url: "/timetable", icon: Calendar },
+    { titleKey: "nav.tasks", url: "/tasks", icon: CheckSquare },
+    { titleKey: "nav.children", url: "/children", icon: GraduationCap },
+    { titleKey: "nav.archivedChildren", url: "/archived-children", icon: Archive },
+    { titleKey: "nav.info", url: "/info", icon: FileText },
+    { titleKey: "nav.enrollCourse", url: "/schedule", icon: Plus },
+    { titleKey: "nav.teachers", url: "/teachers", icon: BookOpen },
+    { titleKey: "nav.courses", url: "/courses", icon: BookOpen },
+    { titleKey: "nav.payments", url: "/payments", icon: CreditCard },
+    { titleKey: "nav.feedback", url: "/feedback", icon: MessageSquare },
+    { titleKey: "nav.certificates", url: "/certificates", icon: Award },
+    { titleKey: "nav.reports", url: "/reports", icon: BarChart3 },
+    { titleKey: "nav.statistics", url: "/statistics", icon: TrendingUp },
+  ];
+
+  const teacherMenuItems = [
+    { titleKey: "nav.tasks", url: "/tasks", icon: CheckSquare },
+    { titleKey: "nav.myChildren", url: "/my-children", icon: Users },
+    { titleKey: "nav.timetable", url: "/timetable", icon: Calendar },
+    { titleKey: "nav.children", url: "/children", icon: GraduationCap },
+    { titleKey: "nav.archivedChildren", url: "/archived-children", icon: Archive },
+    { titleKey: "nav.info", url: "/info", icon: FileText },
+    { titleKey: "nav.enrollCourse", url: "/schedule", icon: Plus },
+    { titleKey: "nav.payments", url: "/payments", icon: CreditCard },
+    { titleKey: "nav.feedback", url: "/feedback", icon: MessageSquare },
+    { titleKey: "nav.certificates", url: "/certificates", icon: Award },
+  ];
 
   const menuItems = user?.role === "admin" ? adminMenuItems : teacherMenuItems;
 
@@ -150,15 +56,15 @@ export function AppSidebar() {
     <Sidebar>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Управление</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("nav.management")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {menuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link href={item.url} data-testid={`link-${item.url === '/' ? 'dashboard' : item.url.slice(1)}`}>
                       <item.icon className="w-4 h-4" />
-                      <span>{item.title}</span>
+                      <span>{t(item.titleKey)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -166,17 +72,17 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        
+
         {user?.role === "admin" && (
           <SidebarGroup>
-            <SidebarGroupLabel>Администрация</SidebarGroupLabel>
+            <SidebarGroupLabel>{t("nav.administration")}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={location === "/deletion-requests"}>
                     <Link href="/deletion-requests" data-testid="link-deletion-requests">
                       <AlertCircle className="w-4 h-4" />
-                      <span>Заявки за изтриване</span>
+                      <span>{t("nav.deletionRequests")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -184,7 +90,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild isActive={location === "/completion-requests"}>
                     <Link href="/completion-requests" data-testid="link-completion-requests">
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Заявки за завършване</span>
+                      <span>{t("nav.completionRequests")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -192,7 +98,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild isActive={location === "/templates"}>
                     <Link href="/templates" data-testid="link-templates">
                       <FileSpreadsheet className="w-4 h-4" />
-                      <span>Excel Шаблони</span>
+                      <span>{t("nav.templates")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -200,7 +106,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild isActive={location === "/import-data"}>
                     <Link href="/import-data" data-testid="link-import-data">
                       <Upload className="w-4 h-4" />
-                      <span>Импорт данни</span>
+                      <span>{t("nav.importData")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -208,7 +114,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild isActive={location === "/users"}>
                     <Link href="/users" data-testid="link-users">
                       <Shield className="w-4 h-4" />
-                      <span>Потребители</span>
+                      <span>{t("nav.users")}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

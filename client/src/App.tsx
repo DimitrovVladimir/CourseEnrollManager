@@ -7,6 +7,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
+import { LanguageProvider, useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Dashboard from "@/pages/dashboard";
@@ -76,6 +77,7 @@ function Router() {
 
 // Public app wrapper for anonymous-accessible routes
 function PublicApp() {
+  const { t } = useLanguage();
   const { data: user } = useQuery<{ role: string }>({ 
     queryKey: ["/api/auth/me"],
     retry: false,
@@ -104,10 +106,10 @@ function PublicApp() {
               data-testid="button-back-to-menu"
             >
               <ArrowLeft className="h-4 w-4" />
-              Меню
+              {t("action.backToMenu")}
             </Button>
           )}
-          <h1 className="text-xl font-semibold">График</h1>
+          <h1 className="text-xl font-semibold">{t("nav.timetable")}</h1>
         </div>
         <ThemeToggle />
       </header>
@@ -119,6 +121,7 @@ function PublicApp() {
 }
 
 function AuthenticatedApp() {
+  const { t } = useLanguage();
   const { data: user, isLoading, refetch } = useQuery({
     queryKey: ["/api/auth/me"],
     retry: false,
@@ -130,7 +133,7 @@ function AuthenticatedApp() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Зареждане...</p>
+          <p className="mt-4 text-muted-foreground">{t("loading")}</p>
         </div>
       </div>
     );
@@ -175,14 +178,16 @@ function AuthenticatedApp() {
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Switch>
-          <Route path="/public-timetable" component={PublicApp} />
-          <Route path="/*" component={AuthenticatedApp} />
-        </Switch>
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <LanguageProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Switch>
+            <Route path="/public-timetable" component={PublicApp} />
+            <Route path="/*" component={AuthenticatedApp} />
+          </Switch>
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </LanguageProvider>
   );
 }

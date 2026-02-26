@@ -48,9 +48,11 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/date-utils";
+import { useLanguage } from "@/lib/i18n";
 
 export default function Children() {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
@@ -80,7 +82,6 @@ export default function Children() {
     startedAt: "",
   });
 
-  // Fetch data from API
   const { data: childrenData = [], isLoading: childrenLoading } = useQuery<any[]>({
     queryKey: ["/api/children"],
   });
@@ -133,9 +134,7 @@ export default function Children() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/children"] });
-      toast({
-        title: "Детето е добавено успешно",
-      });
+      toast({ title: t("children.childAdded") });
       setIsDialogOpen(false);
       setEditingChild(null);
       setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false, contractNumber: "" });
@@ -143,8 +142,8 @@ export default function Children() {
     onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се добави детето",
+        title: t("error.generic"),
+        description: error.message || t("children.errorAdding"),
       });
     },
   });
@@ -155,9 +154,7 @@ export default function Children() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/children"] });
-      toast({
-        title: "Детето е обновено успешно",
-      });
+      toast({ title: t("children.childUpdated") });
       setIsDialogOpen(false);
       setEditingChild(null);
       setFormData({ fullName: "", birthDate: "", parentId: "", isTwin: false, contractNumber: "" });
@@ -165,8 +162,8 @@ export default function Children() {
     onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се обнови детето",
+        title: t("error.generic"),
+        description: error.message || t("children.errorUpdating"),
       });
     },
   });
@@ -178,15 +175,13 @@ export default function Children() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/children"] });
       queryClient.invalidateQueries({ queryKey: ["/api/children/archived"] });
-      toast({
-        title: "Детето е архивирано успешно",
-      });
+      toast({ title: t("children.childArchived") });
     },
     onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се архивира детето",
+        title: t("error.generic"),
+        description: error.message || t("children.errorArchiving"),
       });
     },
   });
@@ -197,13 +192,10 @@ export default function Children() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
-      toast({
-        title: "Записването е обновено успешно",
-      });
+      toast({ title: t("children.enrollmentUpdated") });
       setIsEditEnrollmentDialogOpen(false);
       setEditingEnrollment(null);
       setEnrollmentFormData({ enrolledAt: "", startedAt: "" });
-      // Refresh the details dialog
       if (selectedChild) {
         handleChildClick(selectedChild);
       }
@@ -211,8 +203,8 @@ export default function Children() {
     onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се обнови записването",
+        title: t("error.generic"),
+        description: error.message || t("children.errorUpdatingEnrollment"),
       });
     },
   });
@@ -227,8 +219,8 @@ export default function Children() {
     onError: (error: any) => {
       toast({
         variant: "destructive",
-        title: "Грешка",
-        description: error.message || "Не можа да се добави родителят",
+        title: t("error.generic"),
+        description: error.message || t("children.errorAddingParent"),
       });
     },
   });
@@ -239,23 +231,21 @@ export default function Children() {
     if (editingChild) {
       updateChildMutation.mutate({ id: editingChild.id, data: formData });
     } else {
-      // Validation for existing parent mode
       if (parentMode === "existing" && !formData.parentId) {
         toast({
           variant: "destructive",
-          title: "Грешка",
-          description: "Моля изберете родител",
+          title: t("error.generic"),
+          description: t("children.selectParentPlease"),
         });
         return;
       }
       
-      // Validation for new parent mode
       if (parentMode === "new") {
         if (!newParentData.name || !newParentData.phone) {
           toast({
             variant: "destructive",
-            title: "Грешка",
-            description: "Моля попълнете името и телефона на родителя",
+            title: t("error.generic"),
+            description: t("children.fillParentFields"),
           });
           return;
         }
@@ -263,8 +253,6 @@ export default function Children() {
         try {
           const response = await createParentMutation.mutateAsync(newParentData);
           const newParent = await response.json();
-          
-          // Now create child with the new parent's ID
           createChildMutation.mutate({ 
             fullName: formData.fullName,
             birthDate: formData.birthDate,
@@ -273,14 +261,13 @@ export default function Children() {
             parentId: newParent.id 
           });
         } catch (error) {
-          // Error already handled in createParentMutation.onError
+          // Error already handled
         }
       } else {
         createChildMutation.mutate(formData);
       }
     }
   };
-
 
   const handleEdit = (child: any) => {
     setEditingChild(child);
@@ -291,7 +278,6 @@ export default function Children() {
       isTwin: child.isTwin,
       contractNumber: child.contractNumber || "",
     });
-    // Reset parent mode to existing when editing
     setParentMode("existing");
     setIsDialogOpen(true);
   };
@@ -315,46 +301,31 @@ export default function Children() {
 
   const handleEditEnrollment = (enrollment: any) => {
     setEditingEnrollment(enrollment);
-    // Convert timestamps to dd.mm.yy format for text input
     const enrolledDate = enrollment.enrolledAt ? formatDate(enrollment.enrolledAt) : "";
     const startedDate = enrollment.startedAt ? formatDate(enrollment.startedAt) : "";
-    
-    setEnrollmentFormData({
-      enrolledAt: enrolledDate,
-      startedAt: startedDate,
-    });
+    setEnrollmentFormData({ enrolledAt: enrolledDate, startedAt: startedDate });
     setIsEditEnrollmentDialogOpen(true);
   };
 
   const parseDateFromDDMMYY = (dateStr: string): Date | undefined => {
     if (!dateStr) return undefined;
-    // Parse dd.mm.yy format
     const parts = dateStr.split('.');
     if (parts.length !== 3) return undefined;
-    
     const day = parseInt(parts[0]);
-    const month = parseInt(parts[1]) - 1; // JS months are 0-indexed
-    const year = parseInt(parts[2]) + 2000; // Convert yy to yyyy
-    
+    const month = parseInt(parts[1]) - 1;
+    const year = parseInt(parts[2]) + 2000;
     return new Date(year, month, day);
   };
 
   const handleEnrollmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingEnrollment) {
-      // Convert dd.mm.yy string to Date objects
       const enrolledAtDate = parseDateFromDDMMYY(enrollmentFormData.enrolledAt);
       const startedAtDate = parseDateFromDDMMYY(enrollmentFormData.startedAt);
-      
-      // Build data object with Date objects (Zod expects Date, not string)
       const updateData: any = {};
       if (enrolledAtDate) updateData.enrolledAt = enrolledAtDate;
       if (startedAtDate) updateData.startedAt = startedAtDate;
-      
-      updateEnrollmentMutation.mutate({ 
-        id: editingEnrollment.id, 
-        data: updateData
-      });
+      updateEnrollmentMutation.mutate({ id: editingEnrollment.id, data: updateData });
     }
   };
 
@@ -362,20 +333,18 @@ export default function Children() {
     const parent = parents.find((p) => p.id === child.parentId);
     const age = calculateAge(child.birthDate);
     
-    // Get enrollments for this child with full details
     const childEnrollments = enrollments
       .filter((e: any) => e.childId === child.id)
       .map((e: any) => {
         const course = courses.find((c: any) => c.id === e.courseId);
-        const teacher = teachers.find((t: any) => t.id === e.teacherId);
+        const teacher = teachers.find((te: any) => te.id === e.teacherId);
         return {
           ...e,
-          courseName: course?.name || 'Непознат курс',
-          teacherName: teacher?.name || 'Непознат учител',
+          courseName: course?.name || t("label.unknownCourse"),
+          teacherName: teacher?.name || t("label.unknownTeacher"),
         };
       });
 
-    // Separate active and completed enrollments
     const activeEnrollments = childEnrollments.filter((e: any) => e.status === 'active');
     const completedEnrollments = childEnrollments.filter((e: any) => e.status === 'completed');
     
@@ -399,14 +368,14 @@ export default function Children() {
     <div className="flex-1 space-y-4 sm:space-y-6 p-4 sm:p-6 md:p-8 bg-gradient-to-br from-background to-accent/5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight" data-testid="text-children-title">Деца</h1>
+          <h1 className="text-3xl font-bold tracking-tight" data-testid="text-children-title">{t("children.title")}</h1>
           <p className="text-muted-foreground">
-            Управление на деца и техните записвания
+            {t("children.subtitle")}
           </p>
         </div>
         <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} data-testid="button-add-child">
           <Plus className="h-4 w-4 mr-2" />
-          Добави Дете
+          {t("children.addChild")}
         </Button>
       </div>
 
@@ -416,7 +385,7 @@ export default function Children() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Търсене по име..."
+                placeholder={t("children.searchPlaceholder")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
@@ -466,22 +435,22 @@ export default function Children() {
                     </div>
                     <div className="grid gap-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Рождена дата:</span>
+                        <span className="text-muted-foreground">{t("label.birthDate")}:</span>
                         <span className="font-medium">{formatDate(child.birthDate)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Възраст:</span>
-                        <span className="font-medium">{age} г.</span>
+                        <span className="text-muted-foreground">{t("label.age")}:</span>
+                        <span className="font-medium">{age} {t("label.years")}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Номер договор:</span>
+                        <span className="text-muted-foreground">{t("label.contractNumber")}:</span>
                         <span className="font-medium" data-testid={`text-contract-number-${child.id}`}>
                           {child.contractNumber || '-'}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Родител:</span>
-                        <span className="font-medium">{parent?.name || 'Неизвестен'}</span>
+                        <span className="text-muted-foreground">{t("label.parent")}:</span>
+                        <span className="font-medium">{parent?.name || t("label.unknown")}</span>
                       </div>
                     </div>
                     <Button
@@ -492,7 +461,7 @@ export default function Children() {
                       data-testid={`button-view-enrollments-${child.id}`}
                     >
                       <GraduationCap className="h-4 w-4 mr-2" />
-                      Виж записвания
+                      {t("children.viewEnrollments")}
                     </Button>
                   </div>
                 </Card>
@@ -505,13 +474,13 @@ export default function Children() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Пълно Име</TableHead>
-                  <TableHead>Рождена Дата</TableHead>
-                  <TableHead>Възраст</TableHead>
-                  <TableHead>Номер Договор</TableHead>
-                  <TableHead>Родител</TableHead>
-                  <TableHead>Записвания (Курс - Преподавател)</TableHead>
-                  <TableHead className="text-right">Действия</TableHead>
+                  <TableHead>{t("label.fullName")}</TableHead>
+                  <TableHead>{t("label.birthDate")}</TableHead>
+                  <TableHead>{t("label.age")}</TableHead>
+                  <TableHead>{t("label.contractNumber")}</TableHead>
+                  <TableHead>{t("label.parent")}</TableHead>
+                  <TableHead>{t("children.enrollmentsTable")}</TableHead>
+                  <TableHead className="text-right">{t("label.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -531,11 +500,11 @@ export default function Children() {
                         </button>
                       </TableCell>
                       <TableCell>{formatDate(child.birthDate)}</TableCell>
-                      <TableCell>{age} г.</TableCell>
+                      <TableCell>{age} {t("label.years")}</TableCell>
                       <TableCell data-testid={`text-contract-number-${child.id}`}>
                         {child.contractNumber || '-'}
                       </TableCell>
-                      <TableCell>{parent?.name || 'Неизвестен'}</TableCell>
+                      <TableCell>{parent?.name || t("label.unknown")}</TableCell>
                       <TableCell>
                         <Button
                           variant="ghost"
@@ -544,7 +513,7 @@ export default function Children() {
                           data-testid={`button-view-enrollments-${child.id}`}
                         >
                           <GraduationCap className="h-4 w-4 mr-2" />
-                          Виж записвания
+                          {t("children.viewEnrollments")}
                         </Button>
                       </TableCell>
                       <TableCell className="text-right">
@@ -579,15 +548,15 @@ export default function Children() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingChild ? "Редактирай Дете" : "Добави Дете"}</DialogTitle>
+            <DialogTitle>{editingChild ? t("children.editChild") : t("children.addChild")}</DialogTitle>
             <DialogDescription>
-              {editingChild ? "Променете данните на детето" : "Въведете данните на детето"}
+              {editingChild ? t("children.editChildDesc") : t("children.addChildDesc")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="fullName">Пълно Име*</Label>
+                <Label htmlFor="fullName">{t("label.fullName")}*</Label>
                 <Input
                   id="fullName"
                   value={formData.fullName}
@@ -598,11 +567,11 @@ export default function Children() {
                   data-testid="input-child-name"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  {formData.fullName.length} / 50 символа (мин. 2)
+                  {formData.fullName.length} / 50 {t("children.charCount")}
                 </p>
               </div>
               <div>
-                <Label htmlFor="birthDate">Рождена Дата*</Label>
+                <Label htmlFor="birthDate">{t("label.birthDate")}*</Label>
                 <Input
                   id="birthDate"
                   type="date"
@@ -613,21 +582,21 @@ export default function Children() {
                 />
                 {formData.birthDate && (
                   <p className="text-sm text-muted-foreground mt-1">
-                    Възраст: {calculateAge(formData.birthDate)} години
+                    {t("label.age")}: {calculateAge(formData.birthDate)} {t("children.yearsOld")}
                   </p>
                 )}
               </div>
               <div>
-                <Label htmlFor="contractNumber">Номер на Договор</Label>
+                <Label htmlFor="contractNumber">{t("label.contractNumber")}</Label>
                 <Input
                   id="contractNumber"
                   value={formData.contractNumber}
                   onChange={(e) => setFormData({ ...formData, contractNumber: e.target.value })}
-                  placeholder="Въведете номер на договор"
+                  placeholder={t("children.contractNumberPlaceholder")}
                   data-testid="input-contract-number"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Може да се използва същият номер за братя/близнаци
+                  {t("children.contractShared")}
                 </p>
               </div>
               <div className="flex items-center space-x-2">
@@ -643,13 +612,13 @@ export default function Children() {
                   htmlFor="isTwin"
                   className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                 >
-                  Близнак
+                  {t("label.twin")}
                 </Label>
               </div>
               
               {/* Parent Section */}
               <div className="space-y-4 pt-4 border-t">
-                <h3 className="text-sm font-semibold">Информация за Родител</h3>
+                <h3 className="text-sm font-semibold">{t("children.parentInfoTitle")}</h3>
                 
                 {!editingChild && (
                   <Select
@@ -662,25 +631,23 @@ export default function Children() {
                     }}
                   >
                     <SelectTrigger data-testid="select-parent-mode">
-                      <SelectValue placeholder="Избери опция..." />
+                      <SelectValue placeholder={t("action.select")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="existing">Избери съществуващ родител</SelectItem>
-                      <SelectItem value="new">Създай нов родител</SelectItem>
+                      <SelectItem value="existing">{t("children.selectExistingParent")}</SelectItem>
+                      <SelectItem value="new">{t("children.createNewParent")}</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
 
                 {parentMode === "existing" ? (
                   <div>
-                    <Label htmlFor="parent">Родител*</Label>
+                    <Label htmlFor="parent">{t("label.parent")}*</Label>
                     <Popover 
                       open={parentComboboxOpen} 
                       onOpenChange={(open) => {
                         setParentComboboxOpen(open);
-                        if (!open) {
-                          setParentSearchTerm("");
-                        }
+                        if (!open) setParentSearchTerm("");
                       }}
                     >
                       <PopoverTrigger asChild>
@@ -693,19 +660,19 @@ export default function Children() {
                         >
                           {formData.parentId
                             ? parents.find((parent) => parent.id === formData.parentId)?.name
-                            : "Изберете родител..."}
+                            : t("action.selectParent")}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-full p-0" align="start">
                         <Command shouldFilter={false}>
                           <CommandInput 
-                            placeholder="Търсене на родител..." 
+                            placeholder={t("action.search")}
                             value={parentSearchTerm}
                             onValueChange={setParentSearchTerm}
                           />
                           <CommandList>
-                            <CommandEmpty>Не е намерен родител.</CommandEmpty>
+                            <CommandEmpty>{t("children.noParentFound")}</CommandEmpty>
                             <CommandGroup>
                               {filteredParents.map((parent) => (
                                 <CommandItem
@@ -736,7 +703,7 @@ export default function Children() {
                 ) : (
                   <div className="space-y-4 bg-muted/50 p-4 rounded-lg">
                     <div>
-                      <Label htmlFor="parentName">Име на Родител*</Label>
+                      <Label htmlFor="parentName">{t("label.parentName")}*</Label>
                       <Input
                         id="parentName"
                         value={newParentData.name}
@@ -746,7 +713,7 @@ export default function Children() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="parentPhone">Телефон*</Label>
+                      <Label htmlFor="parentPhone">{t("label.phone")}*</Label>
                       <Input
                         id="parentPhone"
                         value={newParentData.phone}
@@ -756,7 +723,7 @@ export default function Children() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="parentEmail">Имейл</Label>
+                      <Label htmlFor="parentEmail">{t("label.email")}</Label>
                       <Input
                         id="parentEmail"
                         type="email"
@@ -775,7 +742,7 @@ export default function Children() {
                         data-testid="checkbox-personal-consent"
                       />
                       <Label htmlFor="personalDataConsent" className="text-sm">
-                        Съгласие за лични данни
+                        {t("label.personalDataConsent")}
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -788,7 +755,7 @@ export default function Children() {
                         data-testid="checkbox-photography-consent"
                       />
                       <Label htmlFor="photographyConsent" className="text-sm">
-                        Съгласие за снимки
+                        {t("label.photographyConsent")}
                       </Label>
                     </div>
                   </div>
@@ -802,10 +769,10 @@ export default function Children() {
                 onClick={() => setIsDialogOpen(false)}
                 data-testid="button-cancel-child"
               >
-                Отказ
+                {t("action.cancel")}
               </Button>
               <Button type="submit" data-testid="button-save-child">
-                Запази
+                {t("action.save")}
               </Button>
             </DialogFooter>
           </form>
@@ -815,62 +782,61 @@ export default function Children() {
       <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Информация за дете</DialogTitle>
+            <DialogTitle>{t("children.detailsTitle")}</DialogTitle>
             <DialogDescription>
-              Детайли за {selectedChild?.fullName}
+              {t("children.detailsDesc")} {selectedChild?.fullName}
             </DialogDescription>
           </DialogHeader>
           {selectedChild && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm text-muted-foreground">Пълно име</p>
+                  <p className="text-sm text-muted-foreground">{t("label.fullName")}</p>
                   <p className="font-medium">{selectedChild.fullName}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Възраст</p>
-                  <p className="font-medium">{selectedChild.age} г.</p>
+                  <p className="text-sm text-muted-foreground">{t("label.age")}</p>
+                  <p className="font-medium">{selectedChild.age} {t("label.years")}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Рождена дата</p>
+                  <p className="text-sm text-muted-foreground">{t("label.birthDate")}</p>
                   <p className="font-medium">{formatDate(selectedChild.birthDate)}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Близнак</p>
-                  <p className="font-medium">{selectedChild.isTwin ? 'Да' : 'Не'}</p>
+                  <p className="text-sm text-muted-foreground">{t("label.twin")}</p>
+                  <p className="font-medium">{selectedChild.isTwin ? t("label.yes") : t("label.no")}</p>
                 </div>
               </div>
 
-              {/* Родителска информация */}
               {selectedChild.parentInfo && (
                 <Card className="p-4 bg-muted/30">
                   <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
                     <Users className="h-5 w-5" />
-                    Информация за Родител
+                    {t("children.parentInfoTitle")}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <p className="text-sm text-muted-foreground">Име</p>
+                      <p className="text-sm text-muted-foreground">{t("label.name")}</p>
                       <p className="font-medium">{selectedChild.parentInfo.name}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-muted-foreground">Телефон</p>
+                      <p className="text-sm text-muted-foreground">{t("label.phone")}</p>
                       <p className="font-medium">{selectedChild.parentInfo.phone}</p>
                     </div>
                     <div className="md:col-span-2">
-                      <p className="text-sm text-muted-foreground">Имейл</p>
+                      <p className="text-sm text-muted-foreground">{t("label.email")}</p>
                       <p className="font-medium">{selectedChild.parentInfo.email}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-muted-foreground">Съгласие за лични данни</p>
+                      <p className="text-sm text-muted-foreground">{t("label.personalDataConsent")}</p>
                       <Badge variant={selectedChild.parentInfo.personalDataConsent ? "default" : "secondary"}>
-                        {selectedChild.parentInfo.personalDataConsent ? 'Дадено' : 'Не е дадено'}
+                        {selectedChild.parentInfo.personalDataConsent ? t("children.consentGiven") : t("children.consentNotGiven")}
                       </Badge>
                     </div>
                     <div>
-                      <p className="text-sm text-muted-foreground">Съгласие за снимки</p>
+                      <p className="text-sm text-muted-foreground">{t("label.photographyConsent")}</p>
                       <Badge variant={selectedChild.parentInfo.photographyConsent ? "default" : "secondary"}>
-                        {selectedChild.parentInfo.photographyConsent ? 'Дадено' : 'Не е дадено'}
+                        {selectedChild.parentInfo.photographyConsent ? t("children.consentGiven") : t("children.consentNotGiven")}
                       </Badge>
                     </div>
                   </div>
@@ -878,16 +844,16 @@ export default function Children() {
               )}
 
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold">Активни записвания</h3>
+                <h3 className="text-lg font-semibold">{t("children.activeEnrollments")}</h3>
                 {selectedChild.enrollments && selectedChild.enrollments.length > 0 ? (
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Курс</TableHead>
-                        <TableHead>Преподавател</TableHead>
-                        <TableHead>Дата на Записване</TableHead>
-                        <TableHead>Дата на Започване</TableHead>
-                        <TableHead className="text-right">Действия</TableHead>
+                        <TableHead>{t("label.course")}</TableHead>
+                        <TableHead>{t("label.teacher")}</TableHead>
+                        <TableHead>{t("children.enrolledAt")}</TableHead>
+                        <TableHead>{t("children.startedAt")}</TableHead>
+                        <TableHead className="text-right">{t("label.actions")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -918,12 +884,12 @@ export default function Children() {
                     </TableBody>
                   </Table>
                 ) : (
-                  <p className="text-sm text-muted-foreground">Няма активни записвания</p>
+                  <p className="text-sm text-muted-foreground">{t("children.noEnrollments")}</p>
                 )}
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold">Завършени курсове</h3>
+                <h3 className="text-lg font-semibold">{t("children.completedCourses")}</h3>
                 {selectedChild.completedCourses && selectedChild.completedCourses.length > 0 ? (
                   <div className="space-y-2">
                     {selectedChild.completedCourses.map((course: any, idx: number) => {
@@ -942,12 +908,12 @@ export default function Children() {
                               <div>
                                 <p className="font-medium">{course.courseName}</p>
                                 <p className="text-sm text-muted-foreground">
-                                  Преподавател: {course.teacherName}
+                                  {t("label.teacher")}: {course.teacherName}
                                 </p>
                               </div>
                             </div>
                             <div className="text-right">
-                              <Badge variant="secondary">Завършен</Badge>
+                              <Badge variant="secondary">{t("status.completed")}</Badge>
                               <p className="text-xs font-mono text-muted-foreground mt-1">
                                 {certificateDisplay}
                               </p>
@@ -958,7 +924,7 @@ export default function Children() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">Няма завършени курсове</p>
+                  <p className="text-sm text-muted-foreground">{t("children.noCompletedCourses")}</p>
                 )}
               </div>
             </div>
@@ -968,7 +934,7 @@ export default function Children() {
               onClick={() => setIsDetailsDialogOpen(false)}
               data-testid="button-close-details"
             >
-              Затвори
+              {t("action.close")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -978,15 +944,15 @@ export default function Children() {
       <Dialog open={isEditEnrollmentDialogOpen} onOpenChange={setIsEditEnrollmentDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Редактирай Датите на Записването</DialogTitle>
+            <DialogTitle>{t("children.editEnrollmentTitle")}</DialogTitle>
             <DialogDescription>
-              Коригирайте датата на записване и датата на започване за{" "}
+              {t("children.editEnrollmentDesc")}{" "}
               {editingEnrollment?.courseName}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleEnrollmentSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Дата на Записване</Label>
+              <Label>{t("children.enrolledAt")}</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -995,7 +961,7 @@ export default function Children() {
                     data-testid="button-select-enrolled-at"
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {enrollmentFormData.enrolledAt || "Изберете дата"}
+                    {enrollmentFormData.enrolledAt || t("action.selectDate")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -1016,7 +982,7 @@ export default function Children() {
               </Popover>
             </div>
             <div className="space-y-2">
-              <Label>Дата на Започване</Label>
+              <Label>{t("children.startedAt")}</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -1025,7 +991,7 @@ export default function Children() {
                     data-testid="button-select-started-at"
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {enrollmentFormData.startedAt || "Изберете дата"}
+                    {enrollmentFormData.startedAt || t("action.selectDate")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -1052,14 +1018,14 @@ export default function Children() {
                 onClick={() => setIsEditEnrollmentDialogOpen(false)}
                 data-testid="button-cancel-edit-enrollment"
               >
-                Отказ
+                {t("action.cancel")}
               </Button>
               <Button
                 type="submit"
                 disabled={updateEnrollmentMutation.isPending}
                 data-testid="button-save-enrollment"
               >
-                {updateEnrollmentMutation.isPending ? "Записване..." : "Запази"}
+                {updateEnrollmentMutation.isPending ? t("children.saving") : t("action.save")}
               </Button>
             </DialogFooter>
           </form>

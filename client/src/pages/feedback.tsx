@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/lib/i18n";
 import { format } from "date-fns";
 import { bg } from "date-fns/locale";
 import { MessageSquare, Check } from "lucide-react";
@@ -26,44 +27,34 @@ type FeedbackMessage = {
   createdAt: string;
 };
 
-const PAYMENT_TYPE_LABELS: Record<string, string> = {
-  monthly: "Месечна",
-  quarterly: "Тримесечна",
-  yearly: "Годишна",
-  textbooks: "Учебници",
-};
-
-const MONTH_NAMES = [
-  "Януари", "Февруари", "Март", "Април", "Май", "Юни",
-  "Юли", "Август", "Септември", "Октомври", "Ноември", "Декември"
-];
-
 export default function Feedback() {
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const { data: messages = [], isLoading } = useQuery<FeedbackMessage[]>({
     queryKey: ["/api/feedback-messages"],
   });
 
   const sendMutation = useMutation({
-    mutationFn: async (id: string) => {
-      return await apiRequest("POST", `/api/feedback-messages/${id}/send`);
-    },
+    mutationFn: async (id: string) => await apiRequest("POST", `/api/feedback-messages/${id}/send`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/feedback-messages"] });
-      toast({
-        title: "Успех",
-        description: "Обратната връзка е изпратена успешно",
-      });
+      toast({ title: t("success.generic"), description: t("feedback.sent") });
     },
     onError: () => {
-      toast({
-        title: "Грешка",
-        description: "Грешка при изпращане на обратна връзка",
-        variant: "destructive",
-      });
+      toast({ title: t("error.generic"), description: t("feedback.errorSending"), variant: "destructive" });
     },
   });
+
+  const getPaymentTypeLabel = (type: string) => {
+    if (type === "monthly") return t("payment.monthly");
+    if (type === "quarterly") return t("payment.quarterly");
+    if (type === "yearly") return t("payment.yearly");
+    if (type === "textbooks") return t("payment.textbooks");
+    return type;
+  };
+
+  const getMonthName = (month: number) => t(`month.${month}`);
 
   const pendingMessages = messages.filter(m => m.status === "pending");
   const sentMessages = messages.filter(m => m.status === "sent");
@@ -82,75 +73,49 @@ export default function Feedback() {
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-feedback-title">
-          Обратна връзка
-        </h1>
-        <p className="text-muted-foreground text-sm sm:text-base mt-1">
-          Управление на съобщения за обратна връзка при плащания
-        </p>
+        <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-feedback-title">{t("feedback.title")}</h1>
+        <p className="text-muted-foreground text-sm sm:text-base mt-1">{t("feedback.subtitle")}</p>
       </div>
 
-      {/* Pending Messages Table */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MessageSquare className="h-5 w-5" />
-            За обратна връзка
-            {pendingMessages.length > 0 && (
-              <Badge variant="secondary">{pendingMessages.length}</Badge>
-            )}
+            {t("feedback.pending")}
+            {pendingMessages.length > 0 && <Badge variant="secondary">{pendingMessages.length}</Badge>}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {pendingMessages.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              Няма съобщения за обратна връзка
-            </div>
+            <div className="text-center py-8 text-muted-foreground">{t("feedback.noPending")}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left p-2 text-sm font-semibold">Дете</th>
-                    <th className="text-left p-2 text-sm font-semibold">Курс</th>
-                    <th className="text-left p-2 text-sm font-semibold">Месец</th>
-                    <th className="text-right p-2 text-sm font-semibold">Сума</th>
-                    <th className="text-left p-2 text-sm font-semibold">Тип</th>
-                    <th className="text-left p-2 text-sm font-semibold">Дата</th>
-                    <th className="text-center p-2 text-sm font-semibold">Действие</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.child")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.course")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.month")}</th>
+                    <th className="text-right p-2 text-sm font-semibold">{t("label.amount")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.type")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.date")}</th>
+                    <th className="text-center p-2 text-sm font-semibold">{t("dashboard.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pendingMessages.map((message) => (
                     <tr key={message.id} className="border-b hover-elevate" data-testid={`pending-message-${message.id}`}>
-                      <td className="p-2 text-sm" data-testid={`text-child-${message.id}`}>
-                        {message.childName}
-                      </td>
+                      <td className="p-2 text-sm" data-testid={`text-child-${message.id}`}>{message.childName}</td>
+                      <td className="p-2 text-sm">{message.courseName || "-"}</td>
+                      <td className="p-2 text-sm">{getMonthName(message.month)} {message.year}</td>
+                      <td className="p-2 text-sm text-right">{message.amountBGN} лв / {message.amountEUR} €</td>
                       <td className="p-2 text-sm">
-                        {message.courseName || "-"}
+                        <Badge variant="outline" className="text-xs">{getPaymentTypeLabel(message.paymentType)}</Badge>
                       </td>
-                      <td className="p-2 text-sm">
-                        {MONTH_NAMES[message.month - 1]} {message.year}
-                      </td>
-                      <td className="p-2 text-sm text-right">
-                        {message.amountBGN} лв / {message.amountEUR} €
-                      </td>
-                      <td className="p-2 text-sm">
-                        <Badge variant="outline" className="text-xs">
-                          {PAYMENT_TYPE_LABELS[message.paymentType]}
-                        </Badge>
-                      </td>
-                      <td className="p-2 text-sm">
-                        {format(new Date(message.paidAt), "dd.MM.yyyy", { locale: bg })}
-                      </td>
+                      <td className="p-2 text-sm">{format(new Date(message.paidAt), "dd.MM.yyyy", { locale: bg })}</td>
                       <td className="p-2 text-center">
-                        <Button
-                          size="sm"
-                          onClick={() => sendMutation.mutate(message.id)}
-                          disabled={sendMutation.isPending}
-                          data-testid={`button-send-${message.id}`}
-                        >
-                          ОВ
+                        <Button size="sm" onClick={() => sendMutation.mutate(message.id)} disabled={sendMutation.isPending} data-testid={`button-send-${message.id}`}>
+                          {t("feedback.sendFeedback")}
                         </Button>
                       </td>
                     </tr>
@@ -162,59 +127,42 @@ export default function Feedback() {
         </CardContent>
       </Card>
 
-      {/* Sent Messages Table */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Check className="h-5 w-5" />
-            Изпратена обратна връзка за плащане
-            {sentMessages.length > 0 && (
-              <Badge variant="secondary">{sentMessages.length}</Badge>
-            )}
+            {t("feedback.sent")}
+            {sentMessages.length > 0 && <Badge variant="secondary">{sentMessages.length}</Badge>}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {sentMessages.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              Няма изпратени съобщения
-            </div>
+            <div className="text-center py-8 text-muted-foreground">{t("feedback.noSent")}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left p-2 text-sm font-semibold">Дете</th>
-                    <th className="text-left p-2 text-sm font-semibold">Курс</th>
-                    <th className="text-left p-2 text-sm font-semibold">Месец</th>
-                    <th className="text-right p-2 text-sm font-semibold">Сума</th>
-                    <th className="text-left p-2 text-sm font-semibold">Тип</th>
-                    <th className="text-left p-2 text-sm font-semibold">Платено на</th>
-                    <th className="text-left p-2 text-sm font-semibold">Изпратено на</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.child")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.course")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.month")}</th>
+                    <th className="text-right p-2 text-sm font-semibold">{t("label.amount")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("label.type")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("feedback.paidAt")}</th>
+                    <th className="text-left p-2 text-sm font-semibold">{t("feedback.sentAt")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {sentMessages.map((message) => (
                     <tr key={message.id} className="border-b hover-elevate" data-testid={`sent-message-${message.id}`}>
-                      <td className="p-2 text-sm" data-testid={`text-sent-child-${message.id}`}>
-                        {message.childName}
-                      </td>
+                      <td className="p-2 text-sm" data-testid={`text-sent-child-${message.id}`}>{message.childName}</td>
+                      <td className="p-2 text-sm">{message.courseName || "-"}</td>
+                      <td className="p-2 text-sm">{getMonthName(message.month)} {message.year}</td>
+                      <td className="p-2 text-sm text-right">{message.amountBGN} лв / {message.amountEUR} €</td>
                       <td className="p-2 text-sm">
-                        {message.courseName || "-"}
+                        <Badge variant="outline" className="text-xs">{getPaymentTypeLabel(message.paymentType)}</Badge>
                       </td>
-                      <td className="p-2 text-sm">
-                        {MONTH_NAMES[message.month - 1]} {message.year}
-                      </td>
-                      <td className="p-2 text-sm text-right">
-                        {message.amountBGN} лв / {message.amountEUR} €
-                      </td>
-                      <td className="p-2 text-sm">
-                        <Badge variant="outline" className="text-xs">
-                          {PAYMENT_TYPE_LABELS[message.paymentType]}
-                        </Badge>
-                      </td>
-                      <td className="p-2 text-sm">
-                        {format(new Date(message.paidAt), "dd.MM.yyyy", { locale: bg })}
-                      </td>
+                      <td className="p-2 text-sm">{format(new Date(message.paidAt), "dd.MM.yyyy", { locale: bg })}</td>
                       <td className="p-2 text-sm">
                         {message.sentAt ? format(new Date(message.sentAt), "dd.MM.yyyy HH:mm", { locale: bg }) : "-"}
                       </td>

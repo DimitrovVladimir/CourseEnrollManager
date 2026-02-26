@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { format } from "date-fns";
+import { useLanguage } from "@/lib/i18n";
 
 interface MyChildRecord {
   childId: string;
@@ -27,6 +27,7 @@ interface MyChildRecord {
 
 export default function MyChildren() {
   const [searchTerm, setSearchTerm] = useState("");
+  const { t } = useLanguage();
 
   const { data: myChildren, isLoading } = useQuery<MyChildRecord[]>({
     queryKey: ["/api/my-children"],
@@ -60,10 +61,10 @@ export default function MyChildren() {
         <Users className="h-8 w-8 text-primary" />
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-my-children-title">
-            Мой деца
+            {t("myChildren.title")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Деца на които преподавам
+            {t("myChildren.noChildrenDesc")}
           </p>
         </div>
       </div>
@@ -73,7 +74,7 @@ export default function MyChildren() {
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Търси по име, телефон или имейл..."
+              placeholder={t("info.searchPlaceholder")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9"
@@ -82,15 +83,13 @@ export default function MyChildren() {
           </div>
           {filteredData && (
             <div className="text-sm text-muted-foreground whitespace-nowrap">
-              Общо: <span className="font-semibold text-foreground">{filteredData.length}</span>
+              {t("label.total")}: <span className="font-semibold text-foreground">{filteredData.length}</span>
             </div>
           )}
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
-              Зареждане...
-            </div>
+            <div className="text-center py-8 text-muted-foreground">{t("loading")}</div>
           ) : filteredData && filteredData.length > 0 ? (
             <>
               {/* Desktop view */}
@@ -98,12 +97,12 @@ export default function MyChildren() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Име на дете</TableHead>
-                      <TableHead>Възраст</TableHead>
-                      <TableHead>Курс</TableHead>
-                      <TableHead>Име на родител</TableHead>
-                      <TableHead>Телефон</TableHead>
-                      <TableHead>Email</TableHead>
+                      <TableHead>{t("label.child")}</TableHead>
+                      <TableHead>{t("label.age")}</TableHead>
+                      <TableHead>{t("label.course")}</TableHead>
+                      <TableHead>{t("label.parent")}</TableHead>
+                      <TableHead>{t("label.phone")}</TableHead>
+                      <TableHead>{t("label.email")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -113,7 +112,7 @@ export default function MyChildren() {
                           {record.childName}
                         </TableCell>
                         <TableCell data-testid={`text-age-${record.enrollmentId}`}>
-                          {calculateAge(record.birthDate)} г.
+                          {calculateAge(record.birthDate)} {t("label.years")}
                         </TableCell>
                         <TableCell data-testid={`text-course-${record.enrollmentId}`}>
                           {record.courseName}
@@ -144,43 +143,33 @@ export default function MyChildren() {
                             {record.childName}
                           </div>
                           <div className="text-sm text-muted-foreground" data-testid={`mobile-age-${record.enrollmentId}`}>
-                            {calculateAge(record.birthDate)} години
+                            {calculateAge(record.birthDate)} {t("label.years")}
                           </div>
                         </div>
                       </div>
-                      
                       <div className="text-sm">
-                        <span className="text-muted-foreground">Курс:</span>{" "}
+                        <span className="text-muted-foreground">{t("label.course")}:</span>{" "}
                         <span className="font-medium" data-testid={`mobile-course-${record.enrollmentId}`}>{record.courseName}</span>
                       </div>
-                      
                       <div className="pt-2 border-t space-y-1">
                         <div className="text-sm">
-                          <span className="text-muted-foreground">Родител:</span>{" "}
+                          <span className="text-muted-foreground">{t("label.parent")}:</span>{" "}
                           <span className="font-medium" data-testid={`mobile-parent-${record.enrollmentId}`}>
                             {record.parentName || "-"}
                           </span>
                         </div>
                         {record.gsm && (
                           <div className="text-sm">
-                            <span className="text-muted-foreground">Тел:</span>{" "}
-                            <a 
-                              href={`tel:${record.gsm}`} 
-                              className="text-primary hover:underline"
-                              data-testid={`mobile-phone-${record.enrollmentId}`}
-                            >
+                            <span className="text-muted-foreground">{t("label.phone")}:</span>{" "}
+                            <a href={`tel:${record.gsm}`} className="text-primary hover:underline" data-testid={`mobile-phone-${record.enrollmentId}`}>
                               {record.gsm}
                             </a>
                           </div>
                         )}
                         {record.email && (
                           <div className="text-sm">
-                            <span className="text-muted-foreground">Email:</span>{" "}
-                            <a 
-                              href={`mailto:${record.email}`} 
-                              className="text-primary hover:underline"
-                              data-testid={`mobile-email-${record.enrollmentId}`}
-                            >
+                            <span className="text-muted-foreground">{t("label.email")}:</span>{" "}
+                            <a href={`mailto:${record.email}`} className="text-primary hover:underline" data-testid={`mobile-email-${record.enrollmentId}`}>
                               {record.email}
                             </a>
                           </div>
@@ -193,7 +182,7 @@ export default function MyChildren() {
             </>
           ) : (
             <div className="text-center py-12 text-muted-foreground">
-              {searchTerm ? "Няма намерени резултати" : "Все още не преподавате на деца"}
+              {searchTerm ? t("label.noResults") : t("myChildren.noChildren")}
             </div>
           )}
         </CardContent>
